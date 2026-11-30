@@ -28,7 +28,7 @@ func parseRunFlags(name string, args []string) (runFlags, error) {
 	fs.StringVar(&f.manifest, "manifest", "", "manifest file")
 	fs.StringVar(&f.job, "job", "", "job JSON with input values")
 	fs.StringVar(&f.input, "input", "", "folder of input images (batch mode)")
-	fs.StringVar(&f.backend, "backend", "auto", "backend: auto, sdcpp or demo")
+	fs.StringVar(&f.backend, "backend", "sdcpp", "inference backend (sdcpp)")
 	fs.StringVar(&f.out, "out", "", "output folder (default: the app's)")
 	fs.IntVar(&f.runs, "runs", 3, "bench: number of runs")
 	if err := fs.Parse(args); err != nil {

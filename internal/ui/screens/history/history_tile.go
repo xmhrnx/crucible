@@ -23,6 +23,7 @@ func historyTile(s *store.Store, e jobs.HistoryEntry, open func(jobs.HistoryEntr
 		}
 		kids := []giode.Element{components.ImageFrame(img, img == nil)}
 		if ps.Hovered {
+			kids = append(kids, components.DeleteBadge("hist:"+e.Path, func() { s.DeleteOutput(e.Path) }))
 			kids = append(kids, giode.Stack(giode.Styles{Position: giode.PositionAbsolute, Left: giode.Flush, Right: giode.Flush, Bottom: giode.Flush,
 				Padding: giode.SymmetricInset(10, 8), Gap: 2, BackgroundGradient: giode.Linear(180, "#00000000", "#000000d0")},
 				giode.Text(e.Record.ManifestName, giode.Styles{FontSize: theme.SizeSM, FontWeight: giode.FontWeightSemiBold, Color: "#ffffff", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),

@@ -142,25 +142,4 @@ func (r *Root) dropFiles(paths []string) {
 	s.Go(store.ScreenRun)
 }
 
-func (r *Root) importManifest(p string) {
-	data, err := os.ReadFile(p)
-	if err != nil {
-		r.s.Error(err)
-		return
-	}
-	dest := filepath.Join(r.s.ManifestDir(), filepath.Base(p))
-	if store.FileExists(dest) {
-		r.s.Toast(giode.ToastWarning, "%s is already in the library", filepath.Base(p))
-		return
-	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		r.s.Error(err)
-		return
-	}
-	if err := os.WriteFile(dest, data, 0o644); err != nil {
-		r.s.Error(err)
-		return
-	}
-	r.s.RefreshEntry(dest)
-	r.s.Toast(giode.ToastSuccess, "Imported %s", filepath.Base(p))
-}
+func (r *Root) importManifest(p string) { r.s.ImportManifests([]string{p}) }

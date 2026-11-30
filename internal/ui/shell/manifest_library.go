@@ -20,6 +20,7 @@ type ManifestLibrary struct {
 	list    *giode.ScrollElement
 	menu    *ManifestMenu
 	add     *components.IconAction
+	imp     *components.IconAction
 	rescan  *components.IconAction
 	rename  *components.PromptDialog
 	confirm *components.ConfirmDialog
@@ -31,6 +32,7 @@ func NewManifestLibrary(s *store.Store, onNew func()) *ManifestLibrary {
 		rename: components.NewPromptDialog(), confirm: components.NewConfirmDialog()}
 	l.filter = giode.Input.Text("Filter models", theme.Field().With(giode.Styles{FontSize: theme.SizeSM, Padding: giode.SymmetricInset(10, 6)}))
 	l.add = components.NewIconAction("plus", "New manifest", onNew)
+	l.imp = components.NewIconAction("upload", "Import manifest files", s.PickManifests)
 	l.rescan = components.NewIconAction("refresh", "Rescan manifest folders", s.ReloadLibrary)
 	l.list = giode.Scroll(l.items, giode.Styles{ScrollBar: theme.ScrollBar()})
 	l.menu.OnRename = func(e *library.Entry) {
@@ -69,7 +71,7 @@ func (l *ManifestLibrary) items() giode.Element {
 		rows = append(rows, ManifestItem(l.s, e, l.menu))
 	}
 	if len(rows) == 0 {
-		msg := "No manifests yet. Create one with +, or add a folder in Settings."
+		msg := "No manifests yet. Create one with +, import one with ↑, or add a folder in Settings."
 		if q != "" {
 			msg = "Nothing matches."
 		}
@@ -86,7 +88,7 @@ func (l *ManifestLibrary) View() giode.Element {
 	return giode.Stack(giode.Styles{Width: -1, Height: -1, FlexGrow: 1, Gap: theme.Gap2},
 		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 10}},
 			giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(fmt.Sprintf("Models · %d", len(l.s.Entries)), theme.Overline())),
-			l.rescan.View(false), l.add.View(false)),
+			l.rescan.View(false), l.imp.View(false), l.add.View(false)),
 		l.filter,
 		giode.Box(giode.Styles{FlexGrow: 1, Width: -1}, l.list),
 		l.menu.View(), l.rename.View(), l.confirm.View(),

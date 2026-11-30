@@ -26,6 +26,7 @@ type Screen struct {
 	more   *giode.MenuElement
 	moreEl giode.Element
 	create *giode.ButtonElement
+	imp    *giode.ButtonElement
 	cur    *Draft
 }
 
@@ -56,6 +57,7 @@ func New(s *store.Store, onNew func()) *Screen {
 		Item(store.RevealLabel(), func() { s.Error(store.Reveal(sc.cur.Path)) })
 	sc.moreEl = sc.more.Trigger(components.NewIconAction("grip", "More", func() {}).View(false))
 	sc.create = components.NewButton(components.ButtonPrimary, "New manifest", "file-plus", onNew)
+	sc.imp = components.NewButton(components.ButtonSecondary, "Import…", "upload", s.PickManifests)
 	return sc
 }
 
@@ -139,7 +141,8 @@ func (sc *Screen) View() giode.Element {
 	d := sc.draft()
 	sc.cur = d
 	if d == nil {
-		return components.EmptyState("code", "No manifest to edit", "A manifest describes a model's files and the form to run it with.", sc.create)
+		return components.EmptyState("code", "No manifest to edit", "A manifest describes a model's files and the form to run it with.",
+			giode.Row(giode.Styles{Gap: theme.Gap2}, sc.imp, sc.create))
 	}
 	sc.shortcuts()
 	sc.save.Disabled(!d.Dirty())

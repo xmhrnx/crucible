@@ -36,7 +36,9 @@ var Binds = []BindInfo{
 var Samplers = []string{"euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd"}
 
 // Schedulers are the scheduler values the engine accepts.
-var Schedulers = []string{"default", "discrete", "karras", "exponential", "ays", "gits", "simple", "smoothstep", "minimax-h3-image"}
+var Schedulers = []string{"default", "discrete", "karras", "exponential", "ays", "gits", "simple", "smoothstep",
+	// sigma presets: the sdcpp backend expands them to fixed schedules
+	"minimax-h3-image", "p-h3-image", "qwen-image-2.1-turbo", "hyperflow-h3-flash-4", "hyperflow-h3-flash-6", "hyperflow-h3-flash-8"}
 
 // LookupBind finds a bind target by name.
 func LookupBind(name string) (BindInfo, bool) {

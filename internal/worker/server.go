@@ -124,6 +124,22 @@ func (s *server) async(req Request, fn func(ctx context.Context)) {
 	}()
 }
 
+var levels = []string{"debug", "verbose", "info", "warn", "error"}
+
+// engineLog forwards the engine's log lines; debug lines are dropped.
+func (s *server) engineLog(id string) func(level int, msg string) {
+	return func(level int, msg string) {
+		if level < 1 || msg == "" {
+			return
+		}
+		name := "info"
+		if level < len(levels) {
+			name = levels[level]
+		}
+		s.emit(Event{ID: id, Type: EvLog, Level: name, Msg: msg})
+	}
+}
+
 func (s *server) load(ctx context.Context, req Request) {
 	if req.Load == nil {
 		s.emit(Event{ID: req.ID, Type: EvError, Code: "bad_request", Msg: "load without spec"})
@@ -131,6 +147,7 @@ func (s *server) load(ctx context.Context, req Request) {
 	}
 	s.logf(req.ID, "info", "loading %s model", req.Load.Architecture)
 	err := s.b.Load(ctx, *req.Load, engine.Callbacks{
+		Log: s.engineLog(req.ID),
 		Loading: func(component string, done, total int64) {
 			s.emit(Event{ID: req.ID, Type: EvLoading, Component: component, BytesDone: done, BytesTotal: total})
 		},
@@ -153,6 +170,10 @@ func (s *server) generate(ctx context.Context, req Request) {
 	}
 	preview := 0
 	imgs, timings, err := s.b.Generate(ctx, *req.Params, engine.Callbacks{
+		Log: s.engineLog(req.ID),
+		Loading: func(component string, done, total int64) {
+			s.emit(Event{ID: req.ID, Type: EvLoading, Component: component, BytesDone: done, BytesTotal: total})
+		},
 		Progress: func(step, total int, phase string) {
 			s.emit(Event{ID: req.ID, Type: EvProgress, Step: step, Total: total, Phase: phase})
 		},

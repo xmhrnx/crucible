@@ -1,26 +1,33 @@
 # Architecture capabilities
 
-> **Provisional.** stable-diffusion.cpp isn't vendored in this repository yet (milestone 1), so
-> this table hasn't been checked against a pinned `stable-diffusion.h`. It is what the validator
-> and the manifest wizard use today (`internal/engine/capabilities.go`). When the submodule is
-> pinned, verify every row against the header and the sd.cpp docs, fix the code and this page
-> together, and remove this note.
+> The bind table below is checked against the pinned `stable-diffusion.h` (option keys, see
+> `third_party/stable-diffusion.cpp/docs/guides/c_api.md`). The per-architecture rows describe what
+> the validator and wizard allow (`internal/engine/capabilities.go`); rows other than MiniMax H3
+> Image haven't been run against real weights yet.
 
 Bind targets map to `engine.Params` fields; the sd.cpp field names are listed so the
 `internal/engine/sdcpp` adapter has one place to look.
 
-| Bind target | `engine.Params` | sd.cpp (expected) |
+| Bind target | `engine.Params` | sd.cpp image option key |
 | --- | --- | --- |
-| `prompt` / `negative_prompt` | `Prompt` / `NegativePrompt` | `sd_img_gen_params_t.prompt` / `.negative_prompt` |
-| `sample_steps` | `SampleSteps` | `.sample_params.sample_steps` |
-| `cfg_scale` / `img_cfg_scale` / `guidance` | `CFGScale` / `ImgCFGScale` / `Guidance` | `.sample_params.guidance.txt_cfg` / `.img_cfg` / `.distilled_guidance` |
-| `sample_method` / `scheduler` | `SampleMethod` / `Scheduler` | `.sample_params.sample_method` / `.scheduler` |
-| `width`, `height` | `Width`, `Height` | `.width`, `.height` |
-| `seed`, `batch_count` | `Seed`, `BatchCount` | `.seed`, `.batch_count` |
-| `strength` | `Strength` | `.strength` |
-| `clip_skip`, `eta`, `flow_shift` | `ClipSkip`, `Eta`, `FlowShift` | `.clip_skip`, `.sample_params.eta`, `.sample_params.shift` |
-| `init_image`, `ref_images`, `mask` | `InitImage`, `RefImages`, `Mask` | `.init_image`, `.ref_images`/`.ref_images_count`, `.mask_image` |
-| `loras` | `LoRAs` | prompt-embedded `<lora:…>` or the LoRA API of the pinned version |
+| `prompt` / `negative_prompt` | `Prompt` / `NegativePrompt` | `prompt` / `negative_prompt` |
+| `sample_steps` | `SampleSteps` | `sample.steps` |
+| `cfg_scale` / `img_cfg_scale` / `guidance` | `CFGScale` / `ImgCFGScale` / `Guidance` | `sample.guidance.txt_cfg` / `.img_cfg` / `.distilled_guidance` |
+| `sample_method` | `SampleMethod` | `sample.method` |
+| `scheduler` | `Scheduler` | `sample.scheduler`, or `sample.sigmas` for a sigma preset (`minimax-h3-image`, `p-h3-image`, `qwen-image-2.1-turbo`, `hyperflow-h3-flash-4/6/8`) |
+| `width`, `height` | `Width`, `Height` | `width`, `height` |
+| `seed`, `batch_count` | `Seed`, `BatchCount` | `seed`, `batch_count` |
+| `strength` | `Strength` | `strength` |
+| `clip_skip`, `eta`, `flow_shift` | `ClipSkip`, `Eta`, `FlowShift` | `clip_skip`, `sample.eta`, `sample.flow_shift` |
+| `init_image`, `ref_images`, `mask` | `InitImage`, `RefImages`, `Mask` | `init_image`, `ref_images`, `mask_image` (U8 tensors) |
+| `loras` | `LoRAs` | `loras` (`sd_lora_t` path + multiplier) |
+
+Load-time options map to context keys: components to `model_path`, `diffusion_model_path`,
+`vae_path`, `clip_l_path`, `clip_g_path`, `t5xxl_path`, `llm_path`, `llm_vision_path`,
+`clip_vision_path`, `taesd_path`; `flash_attention` to `flash_attn_mode=on`;
+`offload_params_to_cpu` to `params_backend=*=cpu`; `keep_text_encoder_on_cpu` /
+`keep_vae_on_cpu` to `backend=te=cpu,vae=cpu`; `weight_type` to `wtype`; `threads` to `n_threads`;
+`rng` to `rng_type`; `vae_tiling` to the per-job `vae_tiling.enabled`.
 
 ## Per architecture
 
@@ -44,9 +51,10 @@ Every architecture except `minimax-h3-image` also takes: `prompt`, `negative_pro
 | Question | Assumed now | Effect in the app |
 | --- | --- | --- |
 | Sharded weights | not supported for any component | validation offers "Convert to single GGUF" |
-| Clean mid-run cancel | no | Cancel kills and restarts the worker; the UI says the model will unload |
-| Swap LoRAs without reloading | no | LoRAs are per job; measure the reload cost and show it |
-| Memory reporting | backend-specific | the status bar shows "memory n/a" when unknown |
+| Clean mid-run cancel | yes: `sd_cancel_generation` | Cancel keeps the model loaded |
+| Swap LoRAs without reloading | yes: LoRAs are a per-generation option | no reload when LoRAs change |
+| Memory reporting | not in the C API | the status bar shows "memory n/a" |
+| Weight loading | lazy: on the first generation | the first job's "Loading model" phase includes the weight load |
 
 ## MiniMax H3 Image
 

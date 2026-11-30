@@ -3,7 +3,6 @@ package settings
 import (
 	"github.com/xmhrnx/giode"
 
-	"crucible/internal/engine"
 	"crucible/internal/jobs"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
@@ -18,8 +17,6 @@ type Screen struct {
 	output    *giode.ButtonElement
 	addFolder *giode.ButtonElement
 	themeSeg  *giode.SegmentedElement
-	backend   *giode.SelectElement
-	backends  []string
 	threads   *giode.NumberInputElement
 	keepAlive *giode.SwitchElement
 	restart   *giode.ButtonElement
@@ -51,19 +48,6 @@ func New(s *store.Store) *Screen {
 	sc.themeSeg.Styles(giode.Styles{Width: 220, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text})
 	if cfg.Theme == "light" {
 		sc.themeSeg.SetSelected(1)
-	}
-	sc.backends = append([]string{"auto"}, engine.Available()...)
-	sc.backend = giode.Input.Select(theme.Field().With(giode.Styles{Width: 220}), sc.backends...).HoverColor(theme.Hover).
-		OnChange(func(i int) {
-			cfg.Backend = sc.backends[i]
-			s.SaveSettings()
-			s.Runner.Client.Args = []string{"--worker", "--backend", cfg.Backend}
-			s.Toast(giode.ToastInfo, "Restart the worker to switch backends")
-		})
-	for i, b := range sc.backends {
-		if b == cfg.Backend {
-			sc.backend.SetSelected(i)
-		}
 	}
 	sc.threads = giode.Input.Number(float64(cfg.Threads), theme.Field().With(giode.Styles{Width: 160})).Decimals(0).Range(0, 256).Step(1).
 		OnChange(func(v float64) {
@@ -100,7 +84,6 @@ func (sc *Screen) content() giode.Element {
 		),
 		components.Section("Appearance", nil, settingRow("Theme", "Dark suits judging images; light is easier in bright rooms.", sc.themeSeg)),
 		components.Section("Engine", sc.restart,
-			settingRow("Backend", "auto uses stable-diffusion.cpp when this build has it, the demo backend otherwise.", sc.backend),
 			settingRow("CPU threads", threads, sc.threads),
 			settingRow("Keep the worker running", "Start the engine with the app and keep it between runs, so the first job starts sooner.", sc.keepAlive),
 		),

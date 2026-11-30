@@ -22,7 +22,7 @@ func Template(arch string) *Manifest {
 		Architecture:  arch,
 		Backend:       "sdcpp",
 		Tasks:         append([]string{}, cap.Tasks...),
-		EngineOptions: &engine.Options{FlashAttention: true},
+		EngineOptions: &engine.Options{FlashAttention: true, RNG: cap.RecommendedRNG},
 	}
 	if cap.SingleFile {
 		m.Components.Model = &Component{Path: File("")}

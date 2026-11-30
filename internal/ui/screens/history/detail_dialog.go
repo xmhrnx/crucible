@@ -1,8 +1,6 @@
 package history
 
 import (
-	"os"
-
 	"github.com/xmhrnx/giode"
 
 	"crucible/internal/jobs"
@@ -58,13 +56,7 @@ func newDetailDialog(s *store.Store, rerun func()) *detailDialog {
 	d.remove = components.NewIconAction("trash", "Delete the file", func() {
 		d.open = false
 		path := d.entry.Path
-		giode.AfterLayout(func() {
-			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				s.Error(err)
-				return
-			}
-			s.Error(s.Runner.History.Remove(path))
-		})
+		giode.AfterLayout(func() { s.DeleteOutput(path) })
 	}).Danger()
 	d.close = components.NewIconAction("x", "Close", func() { d.open = false })
 	d.json = giode.CopyButton(func() string { return store.RecordJSON(d.entry.Record) })

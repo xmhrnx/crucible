@@ -26,6 +26,8 @@ type Callbacks struct {
 	Loading  func(component string, done, total int64)
 	Progress func(step, total int, phase string)
 	Preview  func(img *image.RGBA)
+	// Log receives the engine's log lines (level 0 debug … 4 error).
+	Log func(level int, msg string)
 }
 
 // Memory is the backend's memory use, when it can tell.
@@ -34,8 +36,8 @@ type Memory struct {
 	Known       bool
 }
 
-// Backend runs models. sdcpp is the real one; demo draws procedural images
-// so the app can be developed without model files.
+// Backend runs models. sdcpp (stable-diffusion.cpp) is the one
+// implementation; the interface leaves room for others such as mlx.
 type Backend interface {
 	Name() string
 	Device() string

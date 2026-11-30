@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	_ "crucible/internal/engine/demo" // the procedural backend for development
+	_ "crucible/internal/engine/sdcpp" // stable-diffusion.cpp
 	"crucible/internal/ui"
 )
 

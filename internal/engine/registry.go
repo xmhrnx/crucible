@@ -11,14 +11,10 @@ var backends = map[string]func() (Backend, error){}
 // init in their own packages.
 func Register(name string, open func() (Backend, error)) { backends[name] = open }
 
-// Open creates a backend. "auto" picks sdcpp when this build has it and
-// the demo backend otherwise.
+// Open creates a backend; "" and "auto" mean sdcpp.
 func Open(name string) (Backend, error) {
 	if name == "" || name == "auto" {
 		name = "sdcpp"
-		if _, ok := backends[name]; !ok {
-			name = "demo"
-		}
 	}
 	open, ok := backends[name]
 	if !ok {

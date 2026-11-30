@@ -38,7 +38,7 @@ func newLoRARow(stack *loraStackField, index int) *loraRow {
 			r.update(func(l *jobs.LoRAValue) { l.Strength = v })
 		})
 	r.slider.SetValue(r.frac(l.Strength))
-	r.num = giode.Input.Number(l.Strength, theme.Field().With(giode.Styles{Width: 96, FontSize: theme.SizeSM})).Decimals(2).Range(r.rng.Min, r.rng.Max).Step(r.rng.Step).
+	r.num = giode.Input.Number(l.Strength, theme.Field().With(giode.Styles{Width: 140, FontSize: theme.SizeSM})).Decimals(2).Range(r.rng.Min, r.rng.Max).Step(r.rng.Step).
 		OnChange(func(v float64) {
 			r.slider.SetValue(r.frac(v))
 			r.update(func(l *jobs.LoRAValue) { l.Strength = v })

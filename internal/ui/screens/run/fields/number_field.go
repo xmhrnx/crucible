@@ -40,7 +40,7 @@ func newNumberField(c Ctx) Field {
 		dec = max(decimalsFor(f.step), 1)
 	}
 	v := f.value()
-	f.num = giode.Input.Number(v, theme.Field().With(giode.Styles{Width: 120})).Decimals(dec).Range(f.min, f.max).Step(f.step).
+	f.num = giode.Input.Number(v, theme.Field().With(giode.Styles{Width: 144})).Decimals(dec).Range(f.min, f.max).Step(f.step).
 		OnChange(func(x float64) {
 			f.set(x)
 			if f.slider != nil {

@@ -37,13 +37,34 @@ func Semantic(m *Manifest) Issues {
 		return is
 	}
 	if !cap.SDCpp && (m.Backend == "" || m.Backend == "sdcpp") {
-		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s; only the demo backend runs this manifest", cap.Label)
+		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s", cap.Label)
 	}
+	checkDistilled(&is, m, cap)
 	checkComponents(&is, m, cap)
 	ids := checkInputs(&is, m, cap)
 	checkFixed(&is, m, cap)
 	checkPresets(&is, m, ids)
 	return is
+}
+
+// checkDistilled warns when a distilled model's required settings are
+// changed or left editable: other values give broken images.
+func checkDistilled(is *Issues, m *Manifest, cap engine.Capability) {
+	for k, want := range cap.Fixed {
+		if got, ok := m.Fixed[k]; ok {
+			if fmt.Sprint(got) != fmt.Sprint(want) {
+				is.add(Warning, "/fixed/"+k, "%s is distilled for %s = %v; %v gives broken images", cap.Label, k, want, got)
+			}
+			continue
+		}
+		for i, in := range m.Inputs {
+			for _, b := range in.Bind {
+				if b == k {
+					is.add(Warning, fmt.Sprintf("/inputs/%d/bind", i), "%s is distilled for %s = %v; fix it in \"fixed\" instead of exposing it", cap.Label, k, want)
+				}
+			}
+		}
+	}
 }
 
 func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {

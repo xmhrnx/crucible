@@ -17,7 +17,7 @@ type Settings struct {
 	ManifestFolders []string `json:"manifest_folders"`
 	Theme           string   `json:"theme"` // "dark", "light"
 	Threads         int      `json:"threads"`
-	Backend         string   `json:"backend"` // "auto", "sdcpp", "demo"
+	Backend         string   `json:"backend"` // "sdcpp"
 	Device          string   `json:"device"`
 	KeepWorkerAlive bool     `json:"keep_worker_alive"`
 	LastManifest    string   `json:"last_manifest,omitempty"`
@@ -63,7 +63,7 @@ func Defaults() *Settings {
 		OutputFolder:    filepath.Join(pics, appinfo.Name),
 		ManifestFolders: []string{filepath.Join(ExeDir(), "manifests")},
 		Theme:           "dark",
-		Backend:         "auto",
+		Backend:         "sdcpp",
 		KeepWorkerAlive: true,
 	}
 }

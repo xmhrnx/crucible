@@ -1,0 +1,242 @@
+package sdcpp
+
+/*
+#include <stdlib.h>
+#include "stable-diffusion.h"
+#include "bridge.h"
+*/
+import "C"
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"crucible/internal/engine"
+)
+
+func init() {
+	engine.Register("sdcpp", func() (engine.Backend, error) { return New(), nil })
+}
+
+// Backend holds one sd.cpp context. Its weights live in C or GPU memory
+// and are freed by Unload.
+type Backend struct {
+	ctx  *C.sd_ctx_t
+	spec engine.LoadSpec
+}
+
+// New returns an unloaded backend.
+func New() *Backend {
+	C.crucible_install_log()
+	return &Backend{}
+}
+
+// Name is the backend's id.
+func (b *Backend) Name() string { return "sdcpp" }
+
+// Version is the pinned sd.cpp commit.
+func (b *Backend) Version() string { return C.GoString(C.sd_commit()) }
+
+// Device names the compute devices ggml found, e.g. "MTL0 (Apple M3 Max)".
+func (b *Backend) Device() string {
+	n := C.sd_list_devices(nil, 0)
+	if n == 0 {
+		return "CPU"
+	}
+	buf := (*C.char)(C.malloc(n + 1))
+	defer C.free(unsafePointer(buf))
+	C.sd_list_devices(buf, n+1)
+	var names []string
+	for _, line := range strings.Split(C.GoString(buf), "\n") {
+		if name, desc, ok := strings.Cut(line, "\t"); ok {
+			names = append(names, fmt.Sprintf("%s (%s)", name, desc))
+		}
+	}
+	if len(names) == 0 {
+		return "CPU"
+	}
+	return strings.Join(names, ", ")
+}
+
+// CanCancel: sd_cancel_generation stops a run cleanly.
+func (b *Backend) CanCancel() bool { return true }
+
+// Memory isn't reported by the C API.
+func (b *Backend) Memory() engine.Memory { return engine.Memory{} }
+
+// roleKeys maps manifest component roles to context option keys.
+var roleKeys = map[string]string{
+	"model":           "model_path",
+	"diffusion_model": "diffusion_model_path",
+	"vae":             "vae_path",
+	"clip_l":          "clip_l_path",
+	"clip_g":          "clip_g_path",
+	"t5xxl":           "t5xxl_path",
+	"llm":             "llm_path",
+	"llm_vision":      "llm_vision_path",
+	"clip_vision":     "clip_vision_path",
+	"preview_decoder": "taesd_path",
+}
+
+// Load creates the context. sd.cpp loads weights lazily on the first
+// generation; the model type is probed here so a wrong file fails now.
+func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Callbacks) error {
+	if err := b.Unload(); err != nil {
+		return err
+	}
+	o := opt{p: C.sd_ctx_opt_create()}
+	defer o.free()
+	for role, files := range spec.Files {
+		key, ok := roleKeys[role]
+		if !ok {
+			return fmt.Errorf("stable-diffusion.cpp has no %s component", role)
+		}
+		if len(files) != 1 {
+			return fmt.Errorf("%s: stable-diffusion.cpp loads one file per component, got %d", role, len(files))
+		}
+		o.str(key, files[0])
+	}
+	opts := spec.Options
+	threads := int64(opts.Threads)
+	if threads <= 0 {
+		threads = int64(C.sd_get_num_physical_cores())
+	}
+	o.int("n_threads", threads)
+	if opts.FlashAttention {
+		o.str("flash_attn_mode", "on")
+	}
+	if opts.WeightType != "" && opts.WeightType != "auto" {
+		o.str("wtype", opts.WeightType)
+	}
+	if opts.RNG != "" {
+		o.str("rng_type", opts.RNG)
+	}
+	var onCPU []string
+	if opts.KeepTextEncoderOnCPU {
+		onCPU = append(onCPU, "te=cpu")
+	}
+	if opts.KeepVAEOnCPU {
+		onCPU = append(onCPU, "vae=cpu")
+	}
+	if len(onCPU) > 0 {
+		o.str("backend", strings.Join(onCPU, ","))
+	}
+	if opts.OffloadParamsToCPU {
+		o.str("params_backend", "*=cpu")
+	}
+	if o.err != nil {
+		return o.err
+	}
+	setHooks(hooks{log: cb.Log})
+	defer setHooks(hooks{})
+	var sctx *C.sd_ctx_t
+	if err := statusErr("load", C.sd_ctx_create(o.p, &sctx)); err != nil {
+		return err
+	}
+	C.crucible_install_callbacks(sctx)
+	if !bool(C.sd_ctx_supports_image_generation(sctx)) {
+		msg := lastError()
+		C.sd_ctx_free(sctx)
+		return fmt.Errorf("these files can't generate images: %s", msg)
+	}
+	b.ctx, b.spec = sctx, spec
+	if cb.Loading != nil {
+		cb.Loading("model", 1, 1)
+	}
+	return nil
+}
+
+// Unload frees the context and its weights.
+func (b *Backend) Unload() error {
+	if b.ctx != nil {
+		C.sd_ctx_free(b.ctx)
+		b.ctx = nil
+	}
+	return nil
+}
+
+// ModelName is sd.cpp's name for the detected model family.
+func (b *Backend) ModelName() string {
+	if b.ctx == nil {
+		return ""
+	}
+	return C.GoString(C.sd_get_model_version_name(b.ctx))
+}
+
+// Generate runs one image job. It stops cleanly when ctx ends.
+func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callbacks) ([]*imageRGBA, engine.Timings, error) {
+	var t engine.Timings
+	if b.ctx == nil {
+		return nil, t, fmt.Errorf("no model loaded")
+	}
+	start := time.Now()
+	o := opt{p: C.sd_img_gen_opt_create()}
+	defer o.free()
+	var owned []*C.sd_tensor_t
+	defer func() {
+		for _, x := range owned {
+			C.sd_tensor_free(x)
+		}
+	}()
+	if err := setParams(&o, p, &owned); err != nil {
+		return nil, t, err
+	}
+	if b.spec.Options.VAETiling {
+		o.bool("vae_tiling.enabled", true)
+		if o.err != nil {
+			return nil, t, o.err
+		}
+	}
+
+	ph := newPhases(start, &t, cb)
+	setHooks(hooks{
+		log: func(level int, msg string) {
+			if cb.Log != nil {
+				cb.Log(level, msg)
+			}
+		},
+		stage: ph.event,
+		preview: func(img *imageRGBA) {
+			if cb.Preview != nil {
+				cb.Preview(img)
+			}
+		},
+	})
+	defer setHooks(hooks{})
+
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-ctx.Done():
+			C.sd_cancel_generation(b.ctx, C.SD_CANCEL_ALL)
+		case <-done:
+		}
+	}()
+	C.sd_cancel_generation(b.ctx, C.SD_CANCEL_RESET)
+
+	var res *C.sd_result_t
+	st := C.sd_generate_image(b.ctx, o.p, &res)
+	if err := statusErr("generate", st); err != nil {
+		if err == errCancelled || ctx.Err() != nil {
+			return nil, t, engine.ErrCanceled
+		}
+		return nil, t, err
+	}
+	defer C.sd_result_free(res)
+	n := int(C.sd_result_get_image_count(res))
+	out := make([]*imageRGBA, 0, n)
+	for i := 0; i < n; i++ {
+		if img := tensorToRGBA(C.sd_result_get_image(res, C.size_t(i))); img != nil {
+			out = append(out, img)
+		}
+	}
+	if len(out) == 0 {
+		return nil, t, fmt.Errorf("generate: no images returned: %s", lastError())
+	}
+	ph.finish()
+	t.Total = time.Since(start)
+	return out, t, nil
+}

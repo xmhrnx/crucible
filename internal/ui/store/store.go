@@ -265,3 +265,52 @@ func FileExists(p string) bool {
 	_, err := os.Stat(p)
 	return err == nil
 }
+
+// DeleteOutput removes an output's file and its history entry.
+func (s *Store) DeleteOutput(path string) {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		s.Error(err)
+		return
+	}
+	if err := s.Runner.History.Remove(path); err != nil {
+		s.Error(err)
+	}
+	if s.Viewing == path {
+		s.Viewing = ""
+	}
+	if s.LastOutput == path {
+		s.LastOutput = ""
+		if n := len(s.Runner.History.Entries); n > 0 {
+			s.LastOutput = s.Runner.History.Entries[n-1].Path
+		}
+	}
+}
+
+// ImportManifests copies manifest files into the manifest folder and
+// selects the last one.
+func (s *Store) ImportManifests(paths []string) {
+	last := ""
+	for _, p := range paths {
+		dest, err := library.Import(p, s.ManifestDir())
+		if err != nil {
+			s.Error(fmt.Errorf("%s: %w", filepath.Base(p), err))
+			continue
+		}
+		s.RefreshEntry(dest)
+		last = dest
+	}
+	if last == "" {
+		return
+	}
+	s.Select(last)
+	if len(paths) == 1 {
+		s.Toast(giode.ToastSuccess, "Imported %s", filepath.Base(paths[0]))
+	} else {
+		s.Toast(giode.ToastSuccess, "Imported %d manifests", len(paths))
+	}
+}
+
+// PickManifests asks for manifest files and imports them.
+func (s *Store) PickManifests() {
+	s.PickFiles([]string{"json"}, true, s.ImportManifests)
+}

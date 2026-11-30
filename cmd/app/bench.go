@@ -60,9 +60,10 @@ func report(h *headless, runs []*jobs.Job) {
 		total = append(total, t.Total)
 		peak = max(peak, t.PeakMemory)
 	}
-	load := time.Duration(0)
+	// sd.cpp loads weights lazily, inside the first generation.
+	load := runs[0].Timings.Load
 	if h.runner.Loaded != nil {
-		load = h.runner.Loaded.LoadTime
+		load += h.runner.Loaded.LoadTime
 	}
 	fmt.Printf("backend        %s · %s\n", h.runner.Backend, h.runner.Device)
 	fmt.Printf("runs           %d\n", len(runs))
@@ -72,7 +73,11 @@ func report(h *headless, runs []*jobs.Job) {
 	fmt.Printf("sampling step  mean %s · p95 %s · %d steps\n", ms(mean(steps)), ms(p95(steps)), len(steps))
 	fmt.Printf("VAE decode     mean %s\n", ms(mean(decode)))
 	fmt.Printf("total per run  mean %s · p95 %s\n", ms(mean(total)), ms(p95(total)))
-	fmt.Printf("peak memory    %.2f GB\n", float64(peak)/(1<<30))
+	if peak > 0 {
+		fmt.Printf("peak memory    %.2f GB\n", float64(peak)/(1<<30))
+	} else {
+		fmt.Printf("peak memory    not reported by this backend\n")
+	}
 }
 
 func mean(d []time.Duration) time.Duration {

@@ -44,6 +44,8 @@ type Capability struct {
 	// MatchInputPixels is the pixel count "match_input" scales the first
 	// input image to (keeping its aspect); 0 only shrinks to 1600×1600.
 	MatchInputPixels int
+	// RecommendedRNG is the noise RNG the model's docs use.
+	RecommendedRNG string
 	// SDCpp reports whether the pinned stable-diffusion.cpp can run it.
 	SDCpp bool
 }
@@ -120,9 +122,11 @@ var capabilities = []Capability{
 		Binds: []string{"prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "batch_count", "ref_images", "loras"},
 		Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef}, MaxRefs: 16, VAECount: 1,
 		DefaultSize: "2048x2048", MatchInputPixels: 2048 * 2048, DefaultSteps: 6, DefaultCFG: 1, DefaultSampler: "euler", MultipleOf: 32,
-		Fixed:       map[string]any{"sample_steps": 6, "sample_method": "euler", "scheduler": "simple"},
-		SizeOptions: []string{"match_input", "4096x4096", "4736x3552", "3552x4736", "5024x3360", "3360x5024", "5472x3072", "3072x5472", "6272x2688", "2048x2048", "2368x1760"},
-		PromptHelp:  "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added.",
+		Fixed: map[string]any{"sample_steps": 6, "cfg_scale": 1, "sample_method": "euler", "scheduler": "minimax-h3-image"},
+		SizeOptions: []string{"match_input", "1024x1024", "2048x2048", "2368x1760", "1760x2368", "2720x1536", "1536x2720",
+			"4096x4096", "4736x3552", "3552x4736", "5472x3072", "3072x5472"},
+		RecommendedRNG: "cpu",
+		PromptHelp:     "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added.",
 	},
 }
 
