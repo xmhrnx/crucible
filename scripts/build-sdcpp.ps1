@@ -1,14 +1,14 @@
 # Builds the pinned stable-diffusion.cpp on Windows as one static library
 # for cgo: third_party\build\lib\libsdcpp.a. No Python, no installers.
 #
-#   powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1 [cpu|vulkan]
+#   powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1 [cpu|vulkan] [-Jobs N]
 #
 # Go's cgo compiles with MinGW GCC on Windows, so the library is built with
 # the same compiler: an MSVC build would not link. When CMake or GCC isn't
 # on PATH, portable copies are downloaded into third_party\tools and checked
 # against pinned SHA-256 sums. The script writes third_party\build\env.ps1;
 # dot-source it in each new shell before go build or giode run.
-param([string]$Backend = "")
+param([string]$Backend = "", [int]$Jobs = 0)
 
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -20,7 +20,9 @@ $tools = Join-Path $root "third_party\tools"
 if ($Backend -eq "") {
     if ($env:VULKAN_SDK) { $Backend = "vulkan" } else { $Backend = "cpu" }
 }
-$flags = @("-DSD_BUILD_EXAMPLES=OFF", "-DSD_WEBP=OFF", "-DSD_WEBM=OFF", "-DSD_BUILD_SHARED_LIBS=OFF",
+# GCC's precompiled header for sd.cpp is huge and every parallel compiler
+# loads it: with it on, a many-core machine runs out of memory.
+$flags = @("-DSD_BUILD_EXAMPLES=OFF", "-DSD_WEBP=OFF", "-DSD_WEBM=OFF", "-DSD_BUILD_SHARED_LIBS=OFF", "-DSD_BUILD_PCH=OFF",
     "-DCMAKE_BUILD_TYPE=Release", "-DGGML_NATIVE=ON", "-DCMAKE_POSITION_INDEPENDENT_CODE=ON")
 switch ($Backend) {
     "cpu" { }
@@ -78,7 +80,14 @@ if (Get-Command ninja -ErrorAction SilentlyContinue) { $generator = "Ninja" } el
 $build = Join-Path $root "third_party\build\$Backend"
 cmake -S $src -B $build -G $generator @flags
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
-cmake --build $build --config Release -j $env:NUMBER_OF_PROCESSORS
+# One compiler per CPU thread runs out of memory on sd.cpp's large C++
+# files: allow one per ~3 GB of RAM, at most one per thread.
+if ($Jobs -le 0) {
+    $ramGB = [math]::Floor((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+    $Jobs = [math]::Max(1, [math]::Min([int]$env:NUMBER_OF_PROCESSORS, [math]::Floor($ramGB / 3)))
+}
+Write-Host "building with $Jobs parallel jobs (override with -Jobs N)"
+cmake --build $build --config Release -j $Jobs
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
 # Merge every static library into one archive so Go links a single -lsdcpp.

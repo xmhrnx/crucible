@@ -2,7 +2,7 @@
 # Builds the pinned stable-diffusion.cpp as one static library for cgo:
 # third_party/build/lib/libsdcpp.a. No Python is involved.
 #
-#   scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]
+#   scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]      (JOBS=N to set parallel jobs)
 #
 # Default: metal on macOS, cpu elsewhere.
 set -euo pipefail
@@ -65,7 +65,21 @@ if [ -z "$generator" ]; then
 fi
 build="$root/third_party/build/$backend"
 cmake -S "$src" -B "$build" -G "$generator" "${flags[@]}"
-cmake --build "$build" --config Release -j "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+# One compiler per CPU thread can run out of memory on sd.cpp's large C++
+# files: allow one per ~3 GB of RAM, at most one per thread.
+if [ -z "${JOBS:-}" ]; then
+  cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+  if [ "$(uname -s)" = "Darwin" ]; then
+    mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+  else
+    mem_gb=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1048576 ))
+  fi
+  JOBS=$(( mem_gb / 3 ))
+  [ "$JOBS" -gt "$cpus" ] && JOBS=$cpus
+  [ "$JOBS" -lt 1 ] && JOBS=1
+fi
+echo "building with $JOBS parallel jobs (override with JOBS=N)"
+cmake --build "$build" --config Release -j "$JOBS"
 
 # Merge every static library the build produced into one archive, so the
 # Go side links a single -lsdcpp whatever backend was chosen.
