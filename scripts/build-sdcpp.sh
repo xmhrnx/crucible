@@ -72,7 +72,9 @@ cmake --build "$build" --config Release -j "$(getconf _NPROCESSORS_ONLN 2>/dev/n
 out="$root/third_party/build/lib"
 mkdir -p "$out"
 rm -f "$out/libsdcpp.a"
-mapfile -t libs < <(find "$build" -name '*.a' -not -name 'libsdcpp.a' | sort)
+# macOS ships bash 3.2, which has no mapfile.
+libs=()
+while IFS= read -r lib; do libs+=("$lib"); done < <(find "$build" -name '*.a' -not -name 'libsdcpp.a' | sort)
 if [ "$(uname -s)" = "Darwin" ]; then
   libtool -static -o "$out/libsdcpp.a" "${libs[@]}"
 else
