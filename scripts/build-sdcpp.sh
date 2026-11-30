@@ -24,11 +24,41 @@ esac
 if [ ! -f "$src/CMakeLists.txt" ] || [ ! -f "$src/ggml/CMakeLists.txt" ]; then
   git -C "$root" submodule update --init --recursive third_party/stable-diffusion.cpp
 fi
-command -v cmake >/dev/null || {
-  echo "cmake not found. macOS: brew install cmake (or install CMake.app from cmake.org);" >&2
-  echo "Debian/Ubuntu: sudo apt install cmake; Windows: winget install Kitware.CMake" >&2
-  exit 1
+# Without a system CMake, fetch Kitware's portable build into
+# third_party/tools (no installer, no admin rights), checked against pinned
+# SHA-256 sums.
+cmake_version=3.31.6
+fetch_cmake() {
+  local name sum
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-*) name="cmake-$cmake_version-macos-universal"; sum=330b9514f5112e5ed4fb08b8b05803b776fd9b539a6ae12927d14dcc0ee2ba8d ;;
+    Linux-x86_64) name="cmake-$cmake_version-linux-x86_64"; sum=5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf ;;
+    Linux-aarch64 | Linux-arm64) name="cmake-$cmake_version-linux-aarch64"; sum=b4cc788d63112b2749b40627e719eb5d3b8ed8f00c36d77189f4019cfe64bc9e ;;
+    *) echo "cmake not found; install CMake $cmake_version or newer and run this again" >&2; exit 1 ;;
+  esac
+  local tools="$root/third_party/tools"
+  local bin="$tools/$name/bin"
+  [ -d "$tools/$name/CMake.app" ] && bin="$tools/$name/CMake.app/Contents/bin"
+  if [ ! -x "$bin/cmake" ]; then
+    echo "cmake not found; downloading portable CMake $cmake_version into third_party/tools" >&2
+    mkdir -p "$tools"
+    local tgz="$tools/$name.tar.gz"
+    curl -fL --retry 3 -o "$tgz" "https://github.com/Kitware/CMake/releases/download/v$cmake_version/$name.tar.gz"
+    local got
+    if command -v shasum >/dev/null; then got=$(shasum -a 256 "$tgz" | cut -d' ' -f1); else got=$(sha256sum "$tgz" | cut -d' ' -f1); fi
+    if [ "$got" != "$sum" ]; then
+      rm -f "$tgz"
+      echo "CMake download checksum mismatch ($got)" >&2
+      exit 1
+    fi
+    tar -xzf "$tgz" -C "$tools"
+    rm -f "$tgz"
+    bin="$tools/$name/bin"
+    [ -d "$tools/$name/CMake.app" ] && bin="$tools/$name/CMake.app/Contents/bin"
+  fi
+  export PATH="$bin:$PATH"
 }
+command -v cmake >/dev/null || fetch_cmake
 generator="${CMAKE_GENERATOR:-}"
 if [ -z "$generator" ]; then
   if command -v ninja >/dev/null; then generator=Ninja; else generator="Unix Makefiles"; fi

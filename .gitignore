@@ -1,3 +1,4 @@
 dist/
 *.test
 third_party/build/
+third_party/tools/
