@@ -1,0 +1,111 @@
+# Builds the pinned stable-diffusion.cpp on Windows as one static library
+# for cgo: third_party\build\lib\libsdcpp.a. No Python, no installers.
+#
+#   powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1 [cpu|vulkan]
+#
+# Go's cgo compiles with MinGW GCC on Windows, so the library is built with
+# the same compiler: an MSVC build would not link. When CMake or GCC isn't
+# on PATH, portable copies are downloaded into third_party\tools and checked
+# against pinned SHA-256 sums. The script writes third_party\build\env.ps1;
+# dot-source it in each new shell before go build or giode run.
+param([string]$Backend = "")
+
+$ErrorActionPreference = "Stop"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$root = Split-Path -Parent $PSScriptRoot
+$src = Join-Path $root "third_party\stable-diffusion.cpp"
+$tools = Join-Path $root "third_party\tools"
+
+if ($Backend -eq "") {
+    if ($env:VULKAN_SDK) { $Backend = "vulkan" } else { $Backend = "cpu" }
+}
+$flags = @("-DSD_BUILD_EXAMPLES=OFF", "-DSD_WEBP=OFF", "-DSD_WEBM=OFF", "-DSD_BUILD_SHARED_LIBS=OFF",
+    "-DCMAKE_BUILD_TYPE=Release", "-DGGML_NATIVE=ON", "-DCMAKE_POSITION_INDEPENDENT_CODE=ON")
+switch ($Backend) {
+    "cpu" { }
+    "vulkan" {
+        if (-not $env:VULKAN_SDK) { throw "The vulkan backend needs the Vulkan SDK (https://vulkan.lunarg.com); VULKAN_SDK isn't set." }
+        $flags += "-DSD_VULKAN=ON"
+    }
+    "cuda" { throw "CUDA isn't available here: nvcc only works with MSVC on Windows, and Go's cgo links with MinGW GCC. Use vulkan for the GPU." }
+    default { throw "unknown backend '$Backend' (cpu, vulkan)" }
+}
+
+if (-not (Test-Path (Join-Path $src "ggml\CMakeLists.txt"))) {
+    git -C $root submodule update --init --recursive third_party/stable-diffusion.cpp
+    if ($LASTEXITCODE -ne 0) { throw "git submodule update failed" }
+}
+
+function Get-Portable([string]$Name, [string]$Url, [string]$Sha256) {
+    $dir = Join-Path $tools $Name
+    if (Test-Path $dir) { return $dir }
+    New-Item -ItemType Directory -Force -Path $tools | Out-Null
+    $zip = Join-Path $tools "$Name.zip"
+    Write-Host "downloading $Name into third_party\tools"
+    Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $zip
+    $got = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+    if ($got -ne $Sha256) {
+        Remove-Item $zip
+        throw "$Name download checksum mismatch ($got)"
+    }
+    $tmp = Join-Path $tools "$Name.tmp"
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Expand-Archive -Path $zip -DestinationPath $tmp
+    Remove-Item $zip
+    Move-Item $tmp $dir
+    return $dir
+}
+
+$paths = @()
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+    $v = "3.31.6"
+    $dir = Get-Portable "cmake-$v" "https://github.com/Kitware/CMake/releases/download/v$v/cmake-$v-windows-x86_64.zip" `
+        "d163cd3ab4959b0a53fa8988f2ddbd2e6c501658201e6a154386bad9dbe4f836"
+    $paths += Join-Path $dir "cmake-$v-windows-x86_64\bin"
+}
+if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) {
+    $dir = Get-Portable "winlibs-gcc-14.2.0" `
+        "https://github.com/brechtsanders/winlibs_mingw/releases/download/14.2.0posix-12.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-14.2.0-mingw-w64ucrt-12.0.0-r3.zip" `
+        "88868d745b807f083a117ff69348d8bc021ad7389aa503379dbed1866efcaeb9"
+    $paths += Join-Path $dir "mingw64\bin"
+}
+if ($paths.Count -gt 0) { $env:Path = ($paths -join ";") + ";" + $env:Path }
+$env:CC = "gcc"
+$env:CXX = "g++"
+
+if (Get-Command ninja -ErrorAction SilentlyContinue) { $generator = "Ninja" } else { $generator = "MinGW Makefiles" }
+$build = Join-Path $root "third_party\build\$Backend"
+cmake -S $src -B $build -G $generator @flags
+if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
+cmake --build $build --config Release -j $env:NUMBER_OF_PROCESSORS
+if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+# Merge every static library into one archive so Go links a single -lsdcpp.
+$out = Join-Path $root "third_party\build\lib"
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+$lib = Join-Path $out "libsdcpp.a"
+if (Test-Path $lib) { Remove-Item $lib }
+$libs = Get-ChildItem -Path $build -Recurse -Filter *.a | Where-Object { $_.Name -ne "libsdcpp.a" } | Sort-Object FullName
+$script = @("CREATE " + ($lib -replace '\\', '/'))
+foreach ($l in $libs) { $script += "ADDLIB " + ($l.FullName -replace '\\', '/') }
+$script += "SAVE", "END"
+$script -join "`n" | ar -M
+if ($LASTEXITCODE -ne 0) { throw "ar failed" }
+Set-Content -Path (Join-Path $out "backend") -Value $Backend
+git -C $src rev-parse --short=12 HEAD | Set-Content -Path (Join-Path $out "commit")
+
+# env.ps1 puts the same compiler in front of Go, and the Vulkan library
+# path and build tag when needed.
+$envFile = Join-Path $root "third_party\build\env.ps1"
+$lines = @("`$env:CGO_ENABLED = '1'", "`$env:CC = 'gcc'", "`$env:CXX = 'g++'")
+if ($paths.Count -gt 0) { $lines += "`$env:Path = '" + ($paths -join ";") + ";' + `$env:Path" }
+if ($Backend -eq "vulkan") {
+    $lines += "`$env:CGO_LDFLAGS = '-L" + ($env:VULKAN_SDK -replace '\\', '/') + "/Lib'"
+    $lines += "`$env:GOFLAGS = '-tags=vulkan'"
+}
+Set-Content -Path $envFile -Value $lines
+
+Write-Host "built $lib ($Backend) from $($libs.Count) libraries"
+Write-Host "In each new PowerShell window, before go build or giode run:"
+Write-Host "  . .\third_party\build\env.ps1"

@@ -7,9 +7,10 @@ package sdcpp
 #cgo CFLAGS: -I${SRCDIR}/../../../third_party/stable-diffusion.cpp/include
 #cgo LDFLAGS: -L${SRCDIR}/../../../third_party/build/lib -lsdcpp -lm
 #cgo linux LDFLAGS: -lstdc++ -fopenmp -lpthread -ldl
-#cgo windows LDFLAGS: -lstdc++ -fopenmp -lpthread
+#cgo windows LDFLAGS: -static -lstdc++ -fopenmp -lpthread
 #cgo darwin LDFLAGS: -lc++ -framework Accelerate -framework Foundation -framework Metal -framework MetalKit
-#cgo vulkan LDFLAGS: -lvulkan
+#cgo vulkan,!windows LDFLAGS: -lvulkan
+#cgo vulkan,windows LDFLAGS: -lvulkan-1
 #cgo cuda LDFLAGS: -lcudart -lcublas -lcublasLt -lcuda
 */
 import "C"

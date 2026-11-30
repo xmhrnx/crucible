@@ -23,6 +23,27 @@ scripts/build-sdcpp.sh            # metal on macOS, cpu elsewhere; or: cpu | met
 giode run                         # or: go run ./cmd/app
 ```
 
+To get an app instead of running from the terminal (`giode build` makes a universal app by
+default; the library above is built for your Mac's CPU only, hence `-arch arm64` on Apple Silicon):
+
+```bash
+giode build -arch arm64 macos     # → dist/macos/Crucible.app
+```
+
+On Windows, in PowerShell (downloads portable CMake and MinGW GCC when missing; `cpu` or `vulkan`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1
+```
+
+```powershell
+. .\third_party\build\env.ps1
+```
+
+```powershell
+giode run
+```
+
 CUDA and Vulkan builds also need the Go build tag: `go build -tags vulkan ./cmd/app` (or `tags = "vulkan"` in
 `giode.toml`). stable-diffusion.cpp is pinned as a submodule in `third_party/stable-diffusion.cpp`.
 
