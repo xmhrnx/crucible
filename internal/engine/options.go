@@ -19,6 +19,17 @@ type Options struct {
 	// ModelArgs is passed to stable-diffusion.cpp as is (its --model-args),
 	// e.g. "qwen_image_zero_cond_t=true" for Qwen Image Edit 2511.
 	ModelArgs string `json:"model_args,omitempty"`
+	// MaxVRAM is stable-diffusion.cpp's --max-vram: a GiB budget, "0" for
+	// the device's free memory, or a negative number to reserve that many
+	// GiB. Unset uses the device's own budget (on Apple GPUs, Metal's
+	// recommended working set).
+	MaxVRAM string `json:"max_vram,omitempty"`
+	// DisableSegmentedCompute runs each model in one piece instead of
+	// streaming weights in segments when it looks too big for the budget.
+	DisableSegmentedCompute bool `json:"disable_segmented_compute,omitempty"`
+	// LoRAApplyMode is "auto", "immediately" (merge into the weights at
+	// load) or "at_runtime" (extra work every step).
+	LoRAApplyMode string `json:"lora_apply_mode,omitempty"`
 }
 
 // Threads is a thread count; 0 means "auto".

@@ -66,7 +66,53 @@ type Job struct {
 	Err     string
 	Timings *engine.Timings
 
+	// Activity is the engine's latest log message for this job.
+	Activity string
+	// Reading is set while the engine reads a model file's weights, which
+	// it does lazily, also after sampling has started.
+	Reading *Reading
+	// Segments > 1 means the engine streams the model through the GPU in
+	// that many pieces because it doesn't fit the memory budget.
+	Segments int
+	// Phases are the finished phases with how long each took.
+	Phases     []PhaseTime
+	phaseStart time.Time
+
 	reqID string
+}
+
+// Reading is a model file whose weights are being read: Tensors of the
+// file's Total are needed.
+type Reading struct {
+	File           string
+	Tensors, Total int
+	Since          time.Time
+}
+
+// PhaseTime is how long one phase of a job took.
+type PhaseTime struct {
+	Phase string
+	Took  time.Duration
+}
+
+// PhaseElapsed is how long the current phase has been running.
+func (j *Job) PhaseElapsed() time.Duration {
+	if j.phaseStart.IsZero() {
+		return 0
+	}
+	return time.Since(j.phaseStart)
+}
+
+// enterPhase records the end of the current phase and starts the next.
+func (j *Job) enterPhase(phase string) {
+	if phase == j.Phase {
+		return
+	}
+	now := time.Now()
+	if j.Phase != "" && !j.phaseStart.IsZero() {
+		j.Phases = append(j.Phases, PhaseTime{j.Phase, now.Sub(j.phaseStart)})
+	}
+	j.Phase, j.phaseStart = phase, now
 }
 
 // Base is the folder relative paths of the job's manifest resolve against.

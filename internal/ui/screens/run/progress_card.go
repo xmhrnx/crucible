@@ -12,51 +12,54 @@ import (
 	"crucible/internal/ui/theme"
 )
 
-// progressCard shows the running job: phase, step progress, the job and
-// its batch, and the time left.
+// progressCard shows the running job: what it's doing with counts, the
+// engine's latest message, how long each phase took, the job and its
+// batch, and the time left.
 func progressCard(r *jobs.Runner) giode.Element {
 	j := r.Current
 	if j == nil {
 		return components.Hidden()
 	}
-	phase := "Starting…"
 	stepFrac := 0.0
 	switch j.Phase {
 	case engine.PhaseLoad:
-		phase = "Loading model"
-		if j.LoadComponent != "" {
-			phase += " · " + j.LoadComponent
-		}
 		if j.LoadTotal > 0 {
 			stepFrac = float64(j.LoadDone) / float64(j.LoadTotal)
 		}
-	case engine.PhaseEncode:
-		phase = "Encoding prompt"
 	case engine.PhaseSample:
-		phase = fmt.Sprintf("Sampling · step %d of %d", j.Step, j.Total)
 		if j.Total > 0 {
 			stepFrac = float64(j.Step) / float64(j.Total)
 		}
 	case engine.PhaseDecode:
-		phase, stepFrac = "Decoding image", 1
+		stepFrac = 1
 	}
-	if b := j.Params.BatchCount; b > 1 {
-		phase += fmt.Sprintf(" · image %d of %d", min(len(j.Outputs)+1, b), b)
+	right := dur(j.PhaseElapsed())
+	if j.Reading != nil {
+		right = ""
+	} else if j.Phase == engine.PhaseSample && j.ETA() > 0 {
+		right = "ETA " + dur(j.ETA())
 	}
 	done, total := groupProgress(r, j)
 	rows := []giode.Element{
 		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: theme.Gap2, Wrap: giode.WrapNoWrap},
-			giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(phase, giode.Styles{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text})),
-			giode.Text("ETA "+dur(j.ETA()), giode.Styles{FontSize: theme.SizeXS, Color: theme.Muted})),
+			giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(phaseLabel(j), giode.Styles{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text})),
+			giode.Text(right, giode.Styles{FontSize: theme.SizeXS, Color: theme.Muted})),
 		components.ProgressBar(stepFrac, 6),
-		progressLine("Job", j.Fraction(), fmt.Sprintf("%s elapsed", dur(time.Since(j.Started)))),
 	}
+	if j.Activity != "" {
+		rows = append(rows, giode.Text(j.Activity, theme.Mono(11).With(giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})))
+	}
+	rows = append(rows,
+		progressLine("Job", j.Fraction(), fmt.Sprintf("%s elapsed", dur(time.Since(j.Started)))),
+		phaseSummary(j),
+	)
 	if total > 1 {
 		rows = append(rows, progressLine("Batch", (float64(done)+j.Fraction())/float64(total), fmt.Sprintf("%d of %d", done+1, total)))
 	}
 	if r.Notice != "" {
 		rows = append(rows, giode.Text(r.Notice, giode.Styles{FontSize: theme.SizeXS, Color: theme.Warning}))
 	}
+	rows = append(rows, segmentWarning(j))
 	return giode.Stack(giode.Styles{Width: -1, Gap: 8, Padding: giode.UniformInset(12), Background: theme.Raised,
 		BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}, rows...)
 }

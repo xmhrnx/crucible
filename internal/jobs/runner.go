@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
 	"time"
 
 	"crucible/internal/engine"
@@ -253,7 +256,7 @@ func (r *Runner) pump() {
 			r.Notice = "Reloading: " + reason
 		}
 	}
-	j.Phase = engine.PhaseLoad
+	j.enterPhase(engine.PhaseLoad)
 	r.Loading = true
 	r.loadStart = time.Now()
 	r.pending = &Loaded{ManifestPath: j.ManifestPath, Name: j.Manifest.Name, Key: key, Spec: spec}
@@ -274,7 +277,9 @@ func (r *Runner) pump() {
 }
 
 func (r *Runner) generate(j *Job) {
-	j.Phase = engine.PhaseEncode
+	if j.Phase == "" {
+		j.enterPhase(engine.PhaseEncode)
+	}
 	p := j.Params
 	id, err := r.Client.Send(worker.Request{Type: worker.ReqGenerate, Params: &p, OutDir: r.TempDir})
 	if err != nil {
@@ -284,7 +289,31 @@ func (r *Runner) generate(j *Job) {
 	j.reqID = id
 }
 
+var (
+	readingRe     = regexp.MustCompile(`loading (\d+)/(\d+) tensors from (.+?)(?: ---|$)`)
+	readingDoneRe = regexp.MustCompile(`loading tensors completed`)
+)
+
+// parseReading follows stable-diffusion.cpp's "loading N/M tensors from
+// FILE" and "loading tensors completed" messages.
+func parseReading(msg string, cur *Reading) *Reading {
+	if m := readingRe.FindStringSubmatch(msg); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		total, _ := strconv.Atoi(m[2])
+		return &Reading{File: filepath.Base(strings.TrimSpace(m[3])), Tensors: n, Total: total, Since: time.Now()}
+	}
+	if readingDoneRe.MatchString(msg) {
+		return nil
+	}
+	return cur
+}
+
+// segmentsRe matches stable-diffusion.cpp's "using N segments" and
+// "(peak across N segments)" messages.
+var segmentsRe = regexp.MustCompile(`(?:using|peak across) (\d+) segments`)
+
 func (r *Runner) finish(j *Job, s Status, msg string) {
+	j.enterPhase("")
 	j.Status = s
 	j.Err = msg
 	j.Finished = time.Now()
@@ -337,7 +366,20 @@ func (r *Runner) onEvent(ev worker.Event) {
 				}
 				j.lastStep = now
 			}
-			j.Phase, j.Step, j.Total = ev.Phase, ev.Step, ev.Total
+			if ev.Phase != "" {
+				j.enterPhase(ev.Phase)
+			}
+			j.Step, j.Total = ev.Step, ev.Total
+		}
+	case worker.EvLog:
+		if mine && ev.Msg != "" {
+			j.Activity = ev.Msg
+			j.Reading = parseReading(ev.Msg, j.Reading)
+			if m := segmentsRe.FindStringSubmatch(ev.Msg); m != nil {
+				if n, err := strconv.Atoi(m[1]); err == nil && n > j.Segments {
+					j.Segments = n
+				}
+			}
 		}
 	case worker.EvPreview:
 		if mine {

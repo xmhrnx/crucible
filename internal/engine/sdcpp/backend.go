@@ -116,6 +116,15 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 	if opts.ModelArgs != "" {
 		o.str("model_args", opts.ModelArgs)
 	}
+	if opts.MaxVRAM != "" {
+		o.str("max_vram", opts.MaxVRAM)
+	}
+	if opts.DisableSegmentedCompute {
+		o.bool("disable_segmented_compute", true)
+	}
+	if opts.LoRAApplyMode != "" && opts.LoRAApplyMode != "auto" {
+		o.str("lora_apply_mode", opts.LoRAApplyMode)
+	}
 	var onCPU []string
 	if opts.KeepTextEncoderOnCPU {
 		onCPU = append(onCPU, "te=cpu")

@@ -3,12 +3,14 @@
 package settings
 
 import (
-	"crucible/internal/appinfo"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
+
+	"crucible/internal/appinfo"
 )
 
 // Settings are the user's preferences.
@@ -50,6 +52,26 @@ func ExeDir() string {
 	return filepath.Dir(exe)
 }
 
+// DefaultManifestDir is where manifests live unless the user adds other
+// folders: next to the executable in portable mode, else in the data
+// folder. Never inside a macOS app bundle, which a rebuild replaces.
+func DefaultManifestDir() string {
+	if portable() {
+		return filepath.Join(ExeDir(), "manifests")
+	}
+	return filepath.Join(Dir(), "manifests")
+}
+
+func portable() bool {
+	_, err := os.Stat(filepath.Join(ExeDir(), "portable"))
+	return err == nil
+}
+
+// insideBundle reports whether a path is inside a macOS .app bundle.
+func insideBundle(p string) bool {
+	return strings.Contains(filepath.ToSlash(p), ".app/Contents/")
+}
+
 // Defaults are the settings on first start.
 func Defaults() *Settings {
 	home, _ := os.UserHomeDir()
@@ -61,7 +83,7 @@ func Defaults() *Settings {
 	}
 	return &Settings{
 		OutputFolder:    filepath.Join(pics, appinfo.Name),
-		ManifestFolders: []string{filepath.Join(ExeDir(), "manifests")},
+		ManifestFolders: []string{DefaultManifestDir()},
 		Theme:           "dark",
 		Backend:         "sdcpp",
 		KeepWorkerAlive: true,
@@ -82,7 +104,56 @@ func Load() (*Settings, error) {
 	if err := json.Unmarshal(data, s); err != nil {
 		return s, err
 	}
+	s.migrate()
 	return s, nil
+}
+
+// migrate moves manifest folders that point inside an app bundle (what
+// earlier versions used) to the data folder, copying any manifests that
+// are still there.
+func (s *Settings) migrate() {
+	var kept []string
+	moved := false
+	for _, f := range s.ManifestFolders {
+		if !insideBundle(f) {
+			kept = append(kept, f)
+			continue
+		}
+		moved = true
+		copyManifests(f, DefaultManifestDir())
+	}
+	if !moved {
+		return
+	}
+	def := DefaultManifestDir()
+	for _, f := range kept {
+		if f == def {
+			s.ManifestFolders = kept
+			return
+		}
+	}
+	s.ManifestFolders = append([]string{def}, kept...)
+	_ = s.Save()
+}
+
+// copyManifests copies *.json from src into dst, skipping names that exist.
+func copyManifests(src, dst string) {
+	files, _ := filepath.Glob(filepath.Join(src, "*.json"))
+	if len(files) == 0 {
+		return
+	}
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		return
+	}
+	for _, f := range files {
+		to := filepath.Join(dst, filepath.Base(f))
+		if _, err := os.Stat(to); err == nil {
+			continue
+		}
+		if data, err := os.ReadFile(f); err == nil {
+			_ = os.WriteFile(to, data, 0o644)
+		}
+	}
 }
 
 // Save writes the settings.

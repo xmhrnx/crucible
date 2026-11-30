@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"crucible/internal/appinfo"
 	"fmt"
 	"image"
 	"os"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/xmhrnx/giode"
 
+	"crucible/internal/appinfo"
 	"crucible/internal/jobs"
 	"crucible/internal/settings"
 	"crucible/internal/ui/screens/run"
@@ -84,7 +84,7 @@ func Launch() error {
 }
 
 func pollMemory(app *giode.App, r *jobs.Runner) {
-	for range time.Tick(2 * time.Second) {
+	for range time.Tick(time.Second) {
 		app.Post(r.PollMemory)
 	}
 }

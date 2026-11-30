@@ -210,7 +210,7 @@ func (s *Store) ManifestDir() string {
 	if len(s.Settings.ManifestFolders) > 0 {
 		return s.Settings.ManifestFolders[0]
 	}
-	return filepath.Join(settings.ExeDir(), "manifests")
+	return settings.DefaultManifestDir()
 }
 
 // RestoreFromPNG reads the job record in an output PNG and puts its

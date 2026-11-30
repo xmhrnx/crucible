@@ -1,12 +1,10 @@
 package run
 
 import (
-	"fmt"
 	"github.com/xmhrnx/giode/styles/properties"
 
 	"github.com/xmhrnx/giode"
 
-	"crucible/internal/engine"
 	"crucible/internal/jobs"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
@@ -20,16 +18,9 @@ func livePreview(s *store.Store, j *jobs.Job) giode.Element {
 	if img == nil && len(j.InputImages) > 0 {
 		img = s.Images.Thumb(j.InputImages[0], 512)
 	}
-	label := "Preparing"
-	switch j.Phase {
-	case engine.PhaseLoad:
-		label = "Loading model"
-	case engine.PhaseEncode:
-		label = "Encoding"
-	case engine.PhaseSample:
-		label = fmt.Sprintf("Step %d / %d", j.Step, j.Total)
-	case engine.PhaseDecode:
-		label = "Decoding"
+	label := phaseLabel(j)
+	if j.Reading == nil {
+		label += " · " + dur(j.PhaseElapsed())
 	}
 	badge := giode.Row(giode.Styles{Position: giode.PositionAbsolute, Top: 14, Left: 14, Gap: 8, Align: giode.AlignCenter,
 		Padding: giode.SymmetricInset(12, 6), BorderRadius: 99, Background: "#000000b0"},

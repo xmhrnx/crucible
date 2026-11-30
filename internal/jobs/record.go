@@ -1,7 +1,6 @@
 package jobs
 
 import (
-	"crucible/internal/appinfo"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -11,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"crucible/internal/appinfo"
 	"crucible/internal/engine"
 	"crucible/internal/manifest"
 )

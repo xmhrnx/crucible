@@ -164,6 +164,9 @@ the model, and the run view says why.
 | `weight_type` | string | `"auto"` | Convert weights to this type on load: `auto` (keep each file's own types), `f32`, `f16`, `bf16`, `q8_0`, `q5_0`, `q5_1`, `q4_0`, `q4_1`, `q4_K`, `q5_K`, `q6_K`, `q3_K`, `q2_K`. |
 | `threads` | integer or `"auto"` | `"auto"` | CPU threads for work on the CPU. `"auto"` uses the physical core count (or the app's thread setting). |
 | `model_args` | string | `""` | Passed to stable-diffusion.cpp as its `--model-args`, for model variants that need a switch: Qwen Image Edit 2511 needs `qwen_image_zero_cond_t=true`. |
+| `max_vram` | string | unset | GPU memory budget in GiB for stable-diffusion.cpp (`--max-vram`): `"24"`, `"0"` (the device's free memory), or `"-2"` (free memory minus 2 GiB). Unset uses the device's own budget; on Apple GPUs that's Metal's recommended working set, often well below your RAM. |
+| `disable_segmented_compute` | boolean | `false` | When a model looks too big for the budget, stable-diffusion.cpp runs it in segments and streams weights every step, which is much slower. This runs it in one piece instead; it can fail if memory really runs out. |
+| `lora_apply_mode` | string | `"auto"` | `immediately` merges LoRAs into the weights at load (fast steps, slower load), `at_runtime` adds work every step. `auto` picks `at_runtime` for quantized weights. |
 | `rng` | string | `"cuda"` | Random number generator for the initial noise: `cuda` (matches other tools' seeds), `cpu`, or `std_default`. Keep it fixed to reproduce images. |
 
 ---
