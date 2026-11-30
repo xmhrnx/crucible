@@ -160,7 +160,7 @@ the model, and the run view says why.
 | `vae_tiling` | boolean | `false` | Decode the VAE in tiles. Much less peak memory at large sizes; can show faint seams. |
 | `offload_params_to_cpu` | boolean | `false` | Keep weights in system memory and move them to the GPU as needed. Fits bigger models into small VRAM at the cost of speed. No effect with unified memory. |
 | `keep_text_encoder_on_cpu` | boolean | `false` | Run the text encoders on the CPU, saving GPU memory for the diffusion model. |
-| `keep_vae_on_cpu` | boolean | `false` | Run the VAE on the CPU. |
+| `keep_vae_on_cpu` | boolean | `false` | Run the VAE on the CPU. On Apple GPUs, `minimax-h3-image`'s VAE always runs on the CPU: Metal has no fast path for its 3-D convolutions, and on the GPU encoding one reference image or decoding one result takes minutes. |
 | `weight_type` | string | `"auto"` | Convert weights to this type on load: `auto` (keep each file's own types), `f32`, `f16`, `bf16`, `q8_0`, `q5_0`, `q5_1`, `q4_0`, `q4_1`, `q4_K`, `q5_K`, `q6_K`, `q3_K`, `q2_K`. |
 | `threads` | integer or `"auto"` | `"auto"` | CPU threads for work on the CPU. `"auto"` uses the physical core count (or the app's thread setting). |
 | `model_args` | string | `""` | Passed to stable-diffusion.cpp as its `--model-args`, for model variants that need a switch: Qwen Image Edit 2511 needs `qwen_image_zero_cond_t=true`. |

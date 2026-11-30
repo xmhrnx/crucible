@@ -10,6 +10,7 @@ import "C"
 import (
 	"context"
 	"fmt"
+	"runtime"
 	"strings"
 	"time"
 
@@ -129,7 +130,7 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 	if opts.KeepTextEncoderOnCPU {
 		onCPU = append(onCPU, "te=cpu")
 	}
-	if opts.KeepVAEOnCPU {
+	if opts.KeepVAEOnCPU || b.vae3DOnMetal(spec.Architecture) {
 		onCPU = append(onCPU, "vae=cpu")
 	}
 	if len(onCPU) > 0 {
@@ -158,6 +159,15 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 		cb.Loading("model", 1, 1)
 	}
 	return nil
+}
+
+// vae3DOnMetal reports a video-style (3-D convolution) VAE on a Metal
+// build. ggml's Metal backend has no im2col_3d, so each of those
+// convolutions falls back to a scalar kernel that takes minutes per image;
+// the CPU's im2col + GEMM path is far faster.
+func (b *Backend) vae3DOnMetal(arch string) bool {
+	c, _ := engine.Lookup(arch)
+	return c.VAE3D && runtime.GOOS == "darwin" && strings.Contains(b.Device(), "MTL")
 }
 
 // refShortSide is the manifest's reference_size, or the architecture's

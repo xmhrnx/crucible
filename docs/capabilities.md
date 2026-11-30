@@ -81,6 +81,9 @@ sd-cli --diffusion-model minimax_h3_image_pruned_bf16.safetensors \
   changes it): sd.cpp feeds each one to the Qwen3-VL vision tower at up to ~12.8 MP and keeps its
   latent at up to a 2048 px short edge, so a full-size photo costs thousands of tokens in the 32B
   encoder and in every diffusion step.
+- On Apple GPUs the VAE runs on the CPU whatever `keep_vae_on_cpu` says. It is built from 3-D
+  convolutions, and ggml's Metal backend has no `im2col_3d`, so on the GPU each one falls back to a
+  scalar kernel (`kernel_conv_3d`) and VAE-encoding one reference took over five minutes.
 - Width and height are aligned up to a multiple of 32. Start at 1024–2048; the model is native at
   about 16 MP, and larger canvases and more references use more memory.
 - No mask input is documented, so there is no `mask` bind.
