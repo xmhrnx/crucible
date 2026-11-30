@@ -12,3 +12,7 @@ package sdcpp
 #cgo darwin LDFLAGS: -lc++ -framework Accelerate -framework Foundation -framework Metal -framework MetalKit
 */
 import "C"
+
+// builtBackend is the backend the static library was built for, set by the
+// generated zz_backend_gen.go; empty when that file predates it.
+var builtBackend string

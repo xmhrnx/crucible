@@ -102,6 +102,7 @@ case "$backend" in
   vulkan) printf '\n// #cgo LDFLAGS: -lvulkan\nimport "C"\n' >> "$gen" ;;
   cuda) printf '\n// #cgo LDFLAGS: -lcudart -lcublas -lcublasLt -lcuda\nimport "C"\n' >> "$gen" ;;
 esac
+printf '\nfunc init() { builtBackend = "%s" }\n' "$backend" >> "$gen"
 echo "$backend" > "$out/backend"
 git -C "$src" rev-parse --short=12 HEAD > "$out/commit"
 echo "built $out/libsdcpp.a ($backend, sd.cpp $(cat "$out/commit")) from ${#libs[@]} libraries"

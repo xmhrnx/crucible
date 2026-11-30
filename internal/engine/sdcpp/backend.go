@@ -56,9 +56,20 @@ func (b *Backend) Device() string {
 		}
 	}
 	if len(names) == 0 {
-		return "CPU"
+		names = []string{"CPU"}
 	}
-	return strings.Join(names, ", ")
+	out := strings.Join(names, ", ")
+	if !strings.Contains(out, "Vulkan") && !strings.Contains(out, "CUDA") && !strings.Contains(out, "MTL") {
+		switch builtBackend {
+		case "vulkan", "cuda":
+			out += " — this " + builtBackend + " build found no GPU (check the graphics driver)"
+		case "cpu":
+			out += " — CPU-only build; rebuild with scripts/build-sdcpp for the GPU"
+		default:
+			out += " — CPU-only build, or built before the build script recorded it; rebuild with scripts/build-sdcpp"
+		}
+	}
+	return out
 }
 
 // CanCancel: sd_cancel_generation stops a run cleanly.
