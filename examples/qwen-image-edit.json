@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "qwen-image-edit-q4",
+  "name": "Qwen Image Edit · Q4_K_M",
+  "description": "Instruction-based edits, 4-step Lightning LoRA available",
+  "architecture": "qwen-image-edit",
+  "backend": "sdcpp",
+  "tasks": ["edit"],
+  "components": {
+    "diffusion_model": { "path": "./models/qwen-edit/qwen-image-edit-Q4_K_M.gguf" },
+    "vae": { "path": "./models/qwen-edit/vae/qwen_image_vae.safetensors" },
+    "text_encoders": [
+      { "role": "llm", "path": "./models/qwen-edit/te/Qwen2.5-VL-7B-Instruct-Q8_0.gguf" },
+      { "role": "llm_vision", "path": "./models/qwen-edit/te/mmproj-F16.gguf" }
+    ],
+    "preview_decoder": { "path": "./models/qwen-edit/vae/tae_qwen.safetensors", "optional": true },
+    "loras": [
+      { "id": "lightning4", "name": "Lightning 4-step", "path": "./models/qwen-edit/loras/qwen-edit-lightning-4step.safetensors",
+        "default_strength": 1, "enabled_by_default": false, "notes": "Use steps=4, cfg=1" }
+    ]
+  },
+  "engine_options": { "flash_attention": true, "vae_tiling": false, "offload_params_to_cpu": false, "keep_text_encoder_on_cpu": false, "weight_type": "auto", "threads": "auto" },
+  "fixed": { "flow_shift": 3 },
+  "inputs": [
+    { "id": "images", "type": "image", "bind": "ref_images", "label": "Input image(s)", "modes": ["single", "batch", "multi_ref"], "default_mode": "single", "max_refs": 3, "required": true },
+    { "id": "mask", "type": "mask", "bind": "mask", "for": "images", "optional": true },
+    { "id": "prompt", "type": "text", "bind": "prompt", "label": "Instruction", "multiline": true },
+    { "id": "negative", "type": "text", "bind": "negative_prompt", "label": "Negative prompt", "advanced": true },
+    { "id": "steps", "type": "int", "bind": "sample_steps", "label": "Steps", "min": 1, "max": 100, "default": 20 },
+    { "id": "cfg", "type": "float", "bind": "cfg_scale", "label": "CFG scale", "min": 1, "max": 10, "step": 0.1, "default": 2.5 },
+    { "id": "sampler", "type": "enum", "bind": "sample_method", "label": "Sampler", "options": ["euler", "euler_a", "dpm++2m"], "default": "euler" },
+    { "id": "size", "type": "size", "bind": ["width", "height"], "label": "Size", "options": ["match_input", "1024x1024", "1328x1328", "1664x928"], "default": "match_input", "multiple_of": 16 },
+    { "id": "seed", "type": "seed", "bind": "seed", "label": "Seed", "default": -1, "seed_modes": ["random", "fixed", "increment"] },
+    { "id": "batch_count", "type": "int", "bind": "batch_count", "label": "Batch count", "min": 1, "max": 16, "default": 1 },
+    { "id": "loras", "type": "lora_stack", "bind": "loras", "label": "LoRAs", "allow_manifest_loras": true, "allow_external": true, "max": 4, "strength": { "min": -2, "max": 2, "step": 0.05 } }
+  ],
+  "presets": [
+    { "name": "Fast (Lightning)", "values": { "steps": 4, "cfg": 1.0, "loras": [{ "id": "lightning4", "strength": 1.0 }] } }
+  ]
+}

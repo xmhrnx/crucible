@@ -1,0 +1,256 @@
+package jobs
+
+import (
+	"errors"
+	"fmt"
+	"image"
+	_ "image/jpeg" // decode JPEG inputs
+	_ "image/png"  // decode PNG inputs
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+
+	_ "golang.org/x/image/webp" // decode WebP inputs
+
+	"crucible/internal/engine"
+	"crucible/internal/manifest"
+)
+
+// ImageExts are the file types image inputs accept.
+var ImageExts = []string{".png", ".jpg", ".jpeg", ".webp"}
+
+// Resolve builds engine parameters from a manifest, the form values and
+// the images of one job. images are the image input's files for this job
+// (one file in single and batch mode, several in multi_ref mode).
+func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed int64) (engine.Params, error) {
+	var p engine.Params
+	p.BatchCount = 1
+	for k, val := range m.Fixed {
+		if err := setBind(&p, k, val); err != nil {
+			return p, fmt.Errorf("fixed %s: %w", k, err)
+		}
+	}
+	for _, in := range m.Inputs {
+		if !Visible(in, v) {
+			continue
+		}
+		val := v[in.ID]
+		switch in.Type {
+		case manifest.TypeImage:
+			if len(images) == 0 && in.Required {
+				return p, fmt.Errorf("%s needs an image", in.DisplayLabel())
+			}
+			if in.Bind.First() == "init_image" && len(images) > 0 {
+				p.InitImage = images[0]
+			} else {
+				p.RefImages = images
+			}
+		case manifest.TypeSize:
+			cap, _ := engine.Lookup(m.Architecture)
+			w, h, err := resolveSize(fmt.Sprint(val), in, images, cap.MatchInputPixels)
+			if err != nil {
+				return p, err
+			}
+			p.Width, p.Height = w, h
+		case manifest.TypeSeed:
+			p.Seed = seed
+		case manifest.TypeLoRAStack:
+			list, _ := val.([]LoRAValue)
+			for _, l := range list {
+				if l.Enabled {
+					p.LoRAs = append(p.LoRAs, engine.LoRA{ID: l.ID, Path: manifest.ResolvePath(base, l.Path), Strength: l.Strength})
+				}
+			}
+		case manifest.TypeMask:
+			if s, _ := val.(string); s != "" {
+				p.Mask = s
+			}
+		default:
+			if in.Required && isEmpty(val) {
+				return p, fmt.Errorf("%s is required", in.DisplayLabel())
+			}
+			if err := setBind(&p, in.Bind.First(), val); err != nil {
+				return p, fmt.Errorf("%s: %w", in.DisplayLabel(), err)
+			}
+		}
+	}
+	if p.Width == 0 || p.Height == 0 {
+		p.Width, p.Height = 1024, 1024
+	}
+	if p.SampleSteps == 0 {
+		p.SampleSteps = 20
+	}
+	if p.SampleMethod == "" {
+		p.SampleMethod = "euler"
+	}
+	return p, nil
+}
+
+func isEmpty(v any) bool {
+	s, ok := v.(string)
+	return v == nil || (ok && strings.TrimSpace(s) == "")
+}
+
+func setBind(p *engine.Params, name string, v any) error {
+	f, isNum := number(v)
+	s := fmt.Sprint(v)
+	needNum := func() error {
+		if !isNum {
+			return fmt.Errorf("expected a number, got %v", v)
+		}
+		return nil
+	}
+	switch name {
+	case "prompt":
+		p.Prompt = s
+	case "negative_prompt":
+		p.NegativePrompt = s
+	case "sample_method":
+		p.SampleMethod = s
+	case "scheduler":
+		p.Scheduler = s
+	case "sample_steps":
+		p.SampleSteps = int(f)
+		return needNum()
+	case "cfg_scale":
+		p.CFGScale = f
+		return needNum()
+	case "img_cfg_scale":
+		p.ImgCFGScale = f
+		return needNum()
+	case "guidance":
+		p.Guidance = f
+		return needNum()
+	case "batch_count":
+		p.BatchCount = max(int(f), 1)
+		return needNum()
+	case "strength":
+		p.Strength = f
+		return needNum()
+	case "clip_skip":
+		p.ClipSkip = int(f)
+		return needNum()
+	case "eta":
+		p.Eta = f
+		return needNum()
+	case "flow_shift":
+		p.FlowShift = f
+		return needNum()
+	case "width":
+		p.Width = int(f)
+		return needNum()
+	case "height":
+		p.Height = int(f)
+		return needNum()
+	case "seed":
+		p.Seed = int64(f)
+		return needNum()
+	default:
+		return fmt.Errorf("can't set %s here", name)
+	}
+	return nil
+}
+
+// ParseSize reads "WIDTHxHEIGHT".
+func ParseSize(s string) (int, int, bool) {
+	a, b, ok := strings.Cut(strings.ToLower(strings.TrimSpace(s)), "x")
+	if !ok {
+		return 0, 0, false
+	}
+	w, err1 := strconv.Atoi(strings.TrimSpace(a))
+	h, err2 := strconv.Atoi(strings.TrimSpace(b))
+	return w, h, err1 == nil && err2 == nil && w > 0 && h > 0
+}
+
+func resolveSize(s string, in manifest.Input, images []string, matchPixels int) (int, int, error) {
+	mult := in.MultipleOf
+	if mult <= 0 {
+		mult = 8
+	}
+	var w, h int
+	if s == "match_input" {
+		if len(images) == 0 {
+			return 0, 0, errors.New("size is \"match input\" but there is no input image")
+		}
+		cfg, err := ImageSize(images[0])
+		if err != nil {
+			return 0, 0, err
+		}
+		w, h = cfg.X, cfg.Y
+		if matchPixels > 0 {
+			// Models with a native resolution generate at it, in the
+			// input's aspect ratio.
+			scale := math.Sqrt(float64(matchPixels) / float64(w*h))
+			w, h = int(float64(w)*scale), int(float64(h)*scale)
+		} else {
+			for w*h > 1600*1600 {
+				w, h = w*3/4, h*3/4
+			}
+		}
+	} else {
+		var ok bool
+		w, h, ok = ParseSize(s)
+		if !ok {
+			return 0, 0, fmt.Errorf("size %q isn't WIDTHxHEIGHT", s)
+		}
+	}
+	round := func(v int) int { return max(mult, (v+mult/2)/mult*mult) }
+	return round(w), round(h), nil
+}
+
+// ImageSize reads an image's dimensions without decoding it.
+func ImageSize(path string) (image.Point, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return image.Point{}, err
+	}
+	defer f.Close()
+	cfg, _, err := image.DecodeConfig(f)
+	if err != nil {
+		return image.Point{}, fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return image.Pt(cfg.Width, cfg.Height), nil
+}
+
+// ExpandImages lists the image files of an image value, sorted by name.
+func ExpandImages(iv ImageValue) ([]string, error) {
+	if iv.Folder == "" {
+		return iv.Paths, nil
+	}
+	glob := iv.Glob
+	if glob == "" {
+		glob = "*"
+	}
+	var out []string
+	err := filepath.WalkDir(iv.Folder, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if path != iv.Folder && !iv.Recursive {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if ok, _ := filepath.Match(glob, d.Name()); ok && IsImage(path) {
+			out = append(out, path)
+		}
+		return nil
+	})
+	sort.Strings(out)
+	return append(append([]string{}, iv.Paths...), out...), err
+}
+
+// IsImage reports whether a path has an accepted image extension.
+func IsImage(path string) bool {
+	ext := strings.ToLower(filepath.Ext(path))
+	for _, e := range ImageExts {
+		if e == ext {
+			return true
+		}
+	}
+	return false
+}

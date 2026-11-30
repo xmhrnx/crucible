@@ -1,0 +1,124 @@
+package editor
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode"
+
+	"crucible/internal/engine"
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+var roleHelp = map[string]string{
+	"clip_l": "CLIP-L text encoder", "clip_g": "CLIP-G text encoder", "t5xxl": "T5-XXL text encoder",
+	"llm": "Language model text encoder (Qwen2.5-VL)", "llm_vision": "Vision projector (mmproj) of the language model",
+	"clip_vision": "CLIP vision encoder",
+}
+
+// componentsSection edits the model files the architecture needs.
+func componentsSection(s *store.Store, d *Draft) giode.Element {
+	m := d.M
+	cap, _ := engine.Lookup(m.Architecture)
+	c := &m.Components
+	rows := []giode.Element{}
+	if cap.SingleFile {
+		rows = append(rows, componentSlot(s, d, "/components/model", "Checkpoint (all-in-one)", "A single file with UNet, VAE and text encoders. Leave empty to use separate files.",
+			func() manifest.PathSpec { return pathOf(c.Model) },
+			func(p manifest.PathSpec) { c.Model = setPath(c.Model, p) }))
+	}
+	if !cap.SingleFile || c.Model == nil {
+		rows = append(rows, componentSlot(s, d, "/components/diffusion_model", "Diffusion model", "The UNet or DiT weights, GGUF or safetensors.",
+			func() manifest.PathSpec { return pathOf(c.DiffusionModel) },
+			func(p manifest.PathSpec) { c.DiffusionModel = setPath(c.DiffusionModel, p) }))
+	}
+	rows = append(rows, componentSlot(s, d, "/components/vae", "VAE", "Decodes latents to pixels.",
+		func() manifest.PathSpec {
+			if len(c.VAE.Items) == 0 {
+				return manifest.PathSpec{}
+			}
+			return c.VAE.Items[0].Path
+		},
+		func(p manifest.PathSpec) {
+			if p.IsEmpty() {
+				c.VAE = manifest.ComponentList{}
+				return
+			}
+			if len(c.VAE.Items) == 0 {
+				c.VAE = manifest.One(manifest.Component{})
+			}
+			c.VAE.Items[0].Path = p
+		}))
+	if c.Model == nil {
+		for _, role := range cap.TextEncoders {
+			idx := encoderIndex(m, role)
+			ptr := "/components/text_encoders"
+			if idx >= 0 {
+				ptr = fmt.Sprintf("/components/text_encoders/%d", idx)
+			}
+			rows = append(rows, componentSlot(s, d, ptr, "Text encoder · "+role, roleHelp[role],
+				func() manifest.PathSpec {
+					if i := encoderIndex(m, role); i >= 0 {
+						return c.TextEncoders[i].Path
+					}
+					return manifest.PathSpec{}
+				},
+				func(p manifest.PathSpec) {
+					if i := encoderIndex(m, role); i >= 0 {
+						c.TextEncoders[i].Path = p
+						return
+					}
+					c.TextEncoders = append(c.TextEncoders, manifest.TextEncoder{Role: role, Path: p, Optional: !required(cap, role)})
+				}))
+		}
+	}
+	rows = append(rows, componentSlot(s, d, "/components/preview_decoder", "Preview decoder (optional)", "A tiny decoder (TAESD) for the live preview while sampling.",
+		func() manifest.PathSpec { return pathOf(c.PreviewDecoder) },
+		func(p manifest.PathSpec) {
+			c.PreviewDecoder = setPath(c.PreviewDecoder, p)
+			if c.PreviewDecoder != nil {
+				c.PreviewDecoder.Optional = true
+			}
+		}))
+	return components.Section("Model files", components.Badge(cap.Label, theme.ArchColor(m.Architecture)),
+		append(rows, components.IssueList(d.Issues.Exactly("/components")))...)
+}
+
+func pathOf(c *manifest.Component) manifest.PathSpec {
+	if c == nil {
+		return manifest.PathSpec{}
+	}
+	return c.Path
+}
+
+// setPath sets a component's path, dropping the component when emptied.
+func setPath(c *manifest.Component, p manifest.PathSpec) *manifest.Component {
+	if p.IsEmpty() {
+		return nil
+	}
+	if c == nil {
+		c = &manifest.Component{}
+	}
+	c.Path = p
+	return c
+}
+
+func encoderIndex(m *manifest.Manifest, role string) int {
+	for i, te := range m.Components.TextEncoders {
+		if te.Role == role {
+			return i
+		}
+	}
+	return -1
+}
+
+func required(cap engine.Capability, role string) bool {
+	for _, r := range cap.RequiredRoles {
+		if r == role {
+			return true
+		}
+	}
+	return false
+}

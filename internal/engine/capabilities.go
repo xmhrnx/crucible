@@ -1,0 +1,165 @@
+package engine
+
+// Mode is how an image input feeds jobs.
+type Mode string
+
+// Image input modes.
+const (
+	ModeSingle   Mode = "single"
+	ModeBatch    Mode = "batch"
+	ModeMultiRef Mode = "multi_ref"
+)
+
+// Capability describes what one architecture supports. It is the table
+// docs/capabilities.md documents; the validator and the manifest wizard
+// read it.
+type Capability struct {
+	Key             string
+	Label           string
+	Tasks           []string
+	SingleFile      bool     // accepts an all-in-one checkpoint in components.model
+	TextEncoders    []string // roles, in the order the wizard shows them
+	RequiredRoles   []string // roles that must be present when SingleFile isn't used
+	Binds           []string // valid bind targets
+	Modes           []Mode
+	MaxRefs         int
+	VAECount        int // how many VAE files the architecture can take
+	ShardedWeights  bool
+	MidRunCancel    bool
+	LoRAHotSwap     bool
+	DefaultSize     string
+	DefaultSteps    int
+	DefaultCFG      float64
+	DefaultSampler  string
+	UsesGuidance    bool // distilled guidance instead of CFG
+	HeaderSignature []string
+	// Fixed are per-job values the template forces (distilled models).
+	Fixed map[string]any
+	// MultipleOf is the size granularity in pixels.
+	MultipleOf int
+	// SizeOptions are the template's size choices.
+	SizeOptions []string
+	// PromptHelp is the template's help text for the prompt.
+	PromptHelp string
+	// MatchInputPixels is the pixel count "match_input" scales the first
+	// input image to (keeping its aspect); 0 only shrinks to 1600×1600.
+	MatchInputPixels int
+	// SDCpp reports whether the pinned stable-diffusion.cpp can run it.
+	SDCpp bool
+}
+
+var commonBinds = []string{
+	"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler",
+	"width", "height", "seed", "batch_count", "strength", "eta", "init_image", "mask", "loras",
+}
+
+func with(base []string, extra ...string) []string {
+	out := append([]string{}, base...)
+	return append(out, extra...)
+}
+
+var capabilities = []Capability{
+	{
+		Key: "sd1", SDCpp: true, Label: "Stable Diffusion 1.x", Tasks: []string{"generate", "edit", "inpaint"},
+		SingleFile: true, TextEncoders: []string{"clip_l"}, RequiredRoles: []string{"clip_l"},
+		Binds: with(commonBinds, "clip_skip"), Modes: []Mode{ModeSingle, ModeBatch}, VAECount: 1,
+		DefaultSize: "512x512", DefaultSteps: 25, DefaultCFG: 7, DefaultSampler: "euler_a",
+		MidRunCancel: false, LoRAHotSwap: false,
+		HeaderSignature: []string{"model.diffusion_model.input_blocks", "cond_stage_model"},
+	},
+	{
+		Key: "sdxl", SDCpp: true, Label: "Stable Diffusion XL", Tasks: []string{"generate", "edit", "inpaint"},
+		SingleFile: true, TextEncoders: []string{"clip_l", "clip_g"}, RequiredRoles: []string{"clip_l", "clip_g"},
+		Binds: with(commonBinds, "clip_skip"), Modes: []Mode{ModeSingle, ModeBatch}, VAECount: 1,
+		DefaultSize: "1024x1024", DefaultSteps: 30, DefaultCFG: 6, DefaultSampler: "dpm++2m",
+		HeaderSignature: []string{"conditioner.embedders.1", "model.diffusion_model.label_emb"},
+	},
+	{
+		Key: "sd3", SDCpp: true, Label: "Stable Diffusion 3.x", Tasks: []string{"generate", "edit"},
+		TextEncoders: []string{"clip_l", "clip_g", "t5xxl"}, RequiredRoles: []string{"clip_l", "clip_g", "t5xxl"},
+		Binds: with(commonBinds, "flow_shift"), Modes: []Mode{ModeSingle, ModeBatch}, VAECount: 1,
+		DefaultSize: "1024x1024", DefaultSteps: 28, DefaultCFG: 4.5, DefaultSampler: "euler",
+		HeaderSignature: []string{"joint_blocks"},
+	},
+	{
+		Key: "flux-dev", SDCpp: true, Label: "Flux.1 dev / schnell", Tasks: []string{"generate", "edit"},
+		TextEncoders: []string{"clip_l", "t5xxl"}, RequiredRoles: []string{"clip_l", "t5xxl"},
+		Binds: with(commonBinds, "guidance", "flow_shift"), Modes: []Mode{ModeSingle, ModeBatch}, VAECount: 1,
+		DefaultSize: "1024x1024", DefaultSteps: 20, DefaultCFG: 1, DefaultSampler: "euler", UsesGuidance: true,
+		HeaderSignature: []string{"double_blocks", "single_blocks"},
+	},
+	{
+		Key: "flux-kontext", SDCpp: true, Label: "Flux.1 Kontext", Tasks: []string{"edit"},
+		TextEncoders: []string{"clip_l", "t5xxl"}, RequiredRoles: []string{"clip_l", "t5xxl"},
+		Binds: with(commonBinds, "guidance", "flow_shift", "ref_images"), Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef},
+		MaxRefs: 4, VAECount: 1, DefaultSize: "match_input", DefaultSteps: 20, DefaultCFG: 1, DefaultSampler: "euler",
+		UsesGuidance: true, HeaderSignature: []string{"double_blocks", "single_blocks"},
+	},
+	{
+		Key: "qwen-image", SDCpp: true, Label: "Qwen-Image", Tasks: []string{"generate"},
+		TextEncoders: []string{"llm"}, RequiredRoles: []string{"llm"},
+		Binds: with(commonBinds, "flow_shift"), Modes: []Mode{ModeSingle, ModeBatch}, VAECount: 1,
+		DefaultSize: "1328x1328", DefaultSteps: 20, DefaultCFG: 2.5, DefaultSampler: "euler",
+		HeaderSignature: []string{"transformer_blocks", "img_in"},
+	},
+	{
+		Key: "qwen-image-edit", SDCpp: true, Label: "Qwen-Image-Edit", Tasks: []string{"edit"},
+		TextEncoders: []string{"llm", "llm_vision"}, RequiredRoles: []string{"llm", "llm_vision"},
+		Binds: with(commonBinds, "flow_shift", "ref_images"), Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef},
+		MaxRefs: 3, VAECount: 1, DefaultSize: "match_input", DefaultSteps: 20, DefaultCFG: 2.5, DefaultSampler: "euler",
+		HeaderSignature: []string{"transformer_blocks", "img_in"},
+	},
+	{
+		// MiniMax H3-Image: single-stream DiT, MiniMax-H3's Qwen3-VL-32B
+		// text encoder, dedicated image VAE, distilled to 6 steps at CFG 1
+		// (no negative prompt), edges on multiples of 32, up to 16
+		// references addressed as <Picture N>. sd.cpp runs it with
+		// --sigmas minimax-h3-image; it has no prompt expansion.
+		Key: "minimax-h3-image", Label: "MiniMax H3 Image", SDCpp: true, Tasks: []string{"generate", "edit"},
+		TextEncoders: []string{"llm"}, RequiredRoles: []string{"llm"},
+		Binds: []string{"prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "batch_count", "ref_images", "loras"},
+		Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef}, MaxRefs: 16, VAECount: 1,
+		DefaultSize: "2048x2048", MatchInputPixels: 2048 * 2048, DefaultSteps: 6, DefaultCFG: 1, DefaultSampler: "euler", MultipleOf: 32,
+		Fixed:       map[string]any{"sample_steps": 6, "sample_method": "euler", "scheduler": "simple"},
+		SizeOptions: []string{"match_input", "4096x4096", "4736x3552", "3552x4736", "5024x3360", "3360x5024", "5472x3072", "3072x5472", "6272x2688", "2048x2048", "2368x1760"},
+		PromptHelp:  "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added.",
+	},
+}
+
+// Capabilities lists every supported architecture in display order.
+func Capabilities() []Capability { return capabilities }
+
+// Lookup returns the capability for an architecture key.
+func Lookup(key string) (Capability, bool) {
+	for _, c := range capabilities {
+		if c.Key == key {
+			return c, true
+		}
+	}
+	return Capability{}, false
+}
+
+// HasBind reports whether the architecture accepts a bind target.
+func (c Capability) HasBind(name string) bool { return contains(c.Binds, name) }
+
+// HasRole reports whether the architecture takes a text encoder role.
+func (c Capability) HasRole(role string) bool { return contains(c.TextEncoders, role) }
+
+// HasMode reports whether the architecture supports an image mode.
+func (c Capability) HasMode(m Mode) bool {
+	for _, x := range c.Modes {
+		if x == m {
+			return true
+		}
+	}
+	return false
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}

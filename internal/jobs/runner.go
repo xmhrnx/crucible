@@ -1,0 +1,441 @@
+package jobs
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"crucible/internal/engine"
+	"crucible/internal/settings"
+	"crucible/internal/worker"
+)
+
+// WorkerState is the worker process's state as the UI shows it.
+type WorkerState int
+
+// Worker states.
+const (
+	WorkerStopped WorkerState = iota
+	WorkerStarting
+	WorkerReady
+	WorkerCrashed
+)
+
+// Loaded describes the model the worker holds.
+type Loaded struct {
+	ManifestPath string
+	Name         string
+	Key          string
+	Spec         engine.LoadSpec
+	LoadTime     time.Duration
+}
+
+// Runner owns the queue and drives the worker. Every method and field is
+// used on the UI goroutine only; worker events arrive there through the
+// client's Post.
+type Runner struct {
+	Client   *worker.Client
+	Settings *settings.Settings
+	History  *History
+	TempDir  string
+
+	Queue   []*Job // pending, in order
+	Current *Job
+	Recent  []*Job // finished, newest first
+	Paused  bool
+
+	State     WorkerState
+	Backend   string
+	Device    string
+	Commit    string
+	CanCancel bool
+	Memory    engine.Memory
+	Loaded    *Loaded
+	Loading   bool
+	CrashMsg  string
+	Notice    string // why the model is being reloaded
+
+	// OnChange runs after any state change; the UI requests a frame.
+	OnChange func()
+	// OnOutput runs for every saved output.
+	OnOutput func(j *Job, e HistoryEntry)
+	// OnError reports errors that don't belong to a job.
+	OnError func(err error)
+
+	loadReq   string
+	loadStart time.Time
+	pending   *Loaded
+}
+
+// NewRunner wires a runner to a worker client.
+func NewRunner(c *worker.Client, s *settings.Settings, h *History, tempDir string) *Runner {
+	r := &Runner{Client: c, Settings: s, History: h, TempDir: tempDir}
+	c.OnEvent = r.onEvent
+	c.OnExit = r.onExit
+	return r
+}
+
+func (r *Runner) changed() {
+	if r.OnChange != nil {
+		r.OnChange()
+	}
+}
+
+func (r *Runner) fail(err error) {
+	if r.OnError != nil {
+		r.OnError(err)
+	}
+}
+
+// StartWorker launches the worker if it isn't running.
+func (r *Runner) StartWorker() {
+	if r.Client.Alive() {
+		return
+	}
+	r.State = WorkerStarting
+	r.CrashMsg = ""
+	if err := r.Client.Start(); err != nil {
+		r.State = WorkerCrashed
+		r.CrashMsg = err.Error()
+	}
+	r.changed()
+}
+
+// RestartWorker kills and restarts the worker; the model is unloaded.
+func (r *Runner) RestartWorker() {
+	if r.Client.Alive() {
+		r.Client.Kill()
+		return // onExit restarts it
+	}
+	r.StartWorker()
+}
+
+// Enqueue adds jobs at the end of the queue and starts them when idle.
+func (r *Runner) Enqueue(js ...*Job) {
+	r.Queue = append(r.Queue, js...)
+	r.pump()
+	r.changed()
+}
+
+// Remove drops a pending job.
+func (r *Runner) Remove(id string) {
+	for i, j := range r.Queue {
+		if j.ID == id {
+			r.Queue = append(r.Queue[:i], r.Queue[i+1:]...)
+			break
+		}
+	}
+	r.changed()
+}
+
+// Move shifts a pending job by delta places.
+func (r *Runner) Move(id string, delta int) {
+	for i, j := range r.Queue {
+		if j.ID != id {
+			continue
+		}
+		k := min(max(i+delta, 0), len(r.Queue)-1)
+		r.Queue = append(r.Queue[:i], r.Queue[i+1:]...)
+		r.Queue = append(r.Queue[:k], append([]*Job{j}, r.Queue[k:]...)...)
+		break
+	}
+	r.changed()
+}
+
+// TogglePause holds or releases one pending job.
+func (r *Runner) TogglePause(id string) {
+	for _, j := range r.Queue {
+		if j.ID == id {
+			j.Paused = !j.Paused
+		}
+	}
+	r.pump()
+	r.changed()
+}
+
+// SetPaused holds or releases the whole queue.
+func (r *Runner) SetPaused(p bool) {
+	r.Paused = p
+	r.pump()
+	r.changed()
+}
+
+// ClearQueue drops every pending job.
+func (r *Runner) ClearQueue() {
+	r.Queue = nil
+	r.changed()
+}
+
+// Cancel stops the running job. Without clean cancel in the backend the
+// worker is killed, which unloads the model.
+func (r *Runner) Cancel() {
+	j := r.Current
+	if j == nil {
+		return
+	}
+	if r.CanCancel && j.reqID != "" {
+		if _, err := r.Client.Send(worker.Request{Type: worker.ReqCancel, Target: j.reqID}); err == nil {
+			return
+		}
+	}
+	r.finish(j, Canceled, "")
+	r.Client.Kill()
+}
+
+// CancelAll cancels the running job and clears the queue.
+func (r *Runner) CancelAll() {
+	r.Queue = nil
+	r.Cancel()
+	r.changed()
+}
+
+// Unload frees the model now.
+func (r *Runner) Unload() {
+	if r.Loaded == nil || r.Current != nil {
+		return
+	}
+	if _, err := r.Client.Send(worker.Request{Type: worker.ReqUnload}); err != nil {
+		r.fail(err)
+		return
+	}
+	r.Loaded = nil
+	r.changed()
+}
+
+// Busy reports whether a job is running.
+func (r *Runner) Busy() bool { return r.Current != nil }
+
+// next returns the first runnable job.
+func (r *Runner) next() *Job {
+	if r.Paused {
+		return nil
+	}
+	for i, j := range r.Queue {
+		if !j.Paused {
+			r.Queue = append(r.Queue[:i], r.Queue[i+1:]...)
+			return j
+		}
+	}
+	return nil
+}
+
+func (r *Runner) pump() {
+	if r.Current != nil || r.State == WorkerStarting {
+		return
+	}
+	if r.State != WorkerReady {
+		if len(r.Queue) > 0 {
+			r.StartWorker()
+		}
+		return
+	}
+	j := r.next()
+	if j == nil {
+		return
+	}
+	r.Current = j
+	j.Status = Running
+	j.Started = time.Now()
+	spec, err := LoadSpec(j.Manifest, j.Base(), r.Settings.Threads)
+	if err != nil {
+		r.finish(j, Failed, err.Error())
+		return
+	}
+	key := SpecKey(spec)
+	if r.Loaded != nil && r.Loaded.Key == key {
+		r.generate(j)
+		return
+	}
+	r.Notice = ""
+	if r.Loaded != nil {
+		if reason := ReloadReason(r.Loaded.Spec, spec, r.Loaded.Key); reason != "" {
+			r.Notice = "Reloading: " + reason
+		}
+	}
+	j.Phase = engine.PhaseLoad
+	r.Loading = true
+	r.loadStart = time.Now()
+	r.pending = &Loaded{ManifestPath: j.ManifestPath, Name: j.Manifest.Name, Key: key, Spec: spec}
+	if r.Loaded != nil {
+		if _, err := r.Client.Send(worker.Request{Type: worker.ReqUnload}); err != nil {
+			r.finish(j, Failed, err.Error())
+			return
+		}
+		r.Loaded = nil
+	}
+	id, err := r.Client.Send(worker.Request{Type: worker.ReqLoad, Load: &spec})
+	if err != nil {
+		r.finish(j, Failed, err.Error())
+		return
+	}
+	r.loadReq = id
+	j.reqID = id
+}
+
+func (r *Runner) generate(j *Job) {
+	j.Phase = engine.PhaseEncode
+	p := j.Params
+	id, err := r.Client.Send(worker.Request{Type: worker.ReqGenerate, Params: &p, OutDir: r.TempDir})
+	if err != nil {
+		r.finish(j, Failed, err.Error())
+		return
+	}
+	j.reqID = id
+}
+
+func (r *Runner) finish(j *Job, s Status, msg string) {
+	j.Status = s
+	j.Err = msg
+	j.Finished = time.Now()
+	j.reqID = ""
+	if r.Current == j {
+		r.Current = nil
+	}
+	r.Recent = append([]*Job{j}, r.Recent...)
+	if len(r.Recent) > 50 {
+		r.Recent = r.Recent[:50]
+	}
+	r.changed()
+	r.pump()
+}
+
+func (r *Runner) onEvent(ev worker.Event) {
+	j := r.Current
+	mine := j != nil && ev.ID != "" && ev.ID == j.reqID
+	switch ev.Type {
+	case worker.EvReady:
+		r.State = WorkerReady
+		r.Backend, r.Device, r.Commit, r.CanCancel = ev.Backend, ev.Device, ev.SDCppCommit, ev.CanCancel
+		r.requestMemory()
+		r.pump()
+	case worker.EvMemory:
+		r.Memory = engine.Memory{Used: ev.MemUsed, Total: ev.MemTotal, Known: ev.MemKnown}
+	case worker.EvLoading:
+		if mine {
+			j.LoadComponent, j.LoadDone, j.LoadTotal = ev.Component, ev.BytesDone, ev.BytesTotal
+		}
+	case worker.EvLoaded:
+		r.Loading = false
+		if r.pending != nil {
+			r.pending.LoadTime = time.Since(r.loadStart)
+			r.Loaded, r.pending = r.pending, nil
+		}
+		r.Notice = ""
+		r.requestMemory()
+		if mine {
+			r.generate(j)
+		}
+	case worker.EvUnloaded:
+		r.requestMemory()
+	case worker.EvProgress:
+		if mine {
+			if ev.Phase == engine.PhaseSample && ev.Step > j.Step {
+				now := time.Now()
+				if !j.lastStep.IsZero() {
+					j.StepTimes = append(j.StepTimes, now.Sub(j.lastStep))
+				}
+				j.lastStep = now
+			}
+			j.Phase, j.Step, j.Total = ev.Phase, ev.Step, ev.Total
+		}
+	case worker.EvPreview:
+		if mine {
+			j.Preview = ev.Path
+		}
+	case worker.EvResult:
+		if mine {
+			r.saveOutputs(j, ev)
+			j.Timings = ev.Timings
+			r.finish(j, Done, "")
+		}
+	case worker.EvCanceled:
+		if mine {
+			r.finish(j, Canceled, "")
+		}
+	case worker.EvError:
+		if ev.Code == "protocol_mismatch" {
+			r.CrashMsg = ev.Msg
+			r.Client.Kill()
+		}
+		if mine {
+			if ev.ID == r.loadReq {
+				r.Loading, r.pending = false, nil
+			}
+			r.finish(j, Failed, ev.Msg)
+		} else if ev.Fatal || ev.ID == "" {
+			r.fail(fmt.Errorf("%s", ev.Msg))
+		}
+	}
+	r.changed()
+}
+
+func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
+	now := time.Now()
+	j.Finished = now
+	for i, raw := range ev.Paths {
+		out := Output{Seed: ev.Seed + int64(i), Index: i}
+		out.Path = OutputPath(r.Settings.OutputFolder, j, out, now)
+		rec, err := NewRecord(j, out, r.Backend, r.Commit)
+		if err == nil {
+			err = Finalize(raw, out.Path, rec)
+		}
+		if err != nil {
+			r.fail(fmt.Errorf("saving output: %w", err))
+			continue
+		}
+		j.Outputs = append(j.Outputs, out)
+		e := HistoryEntry{Path: out.Path, Record: rec}
+		if err := r.History.Add(e); err != nil {
+			r.fail(err)
+		}
+		if r.OnOutput != nil {
+			r.OnOutput(j, e)
+		}
+	}
+	if j.Preview != "" {
+		_ = os.Remove(j.Preview)
+		j.Preview = ""
+	}
+}
+
+func (r *Runner) onExit(err error) {
+	r.Loaded, r.pending, r.Loading = nil, nil, false
+	r.Memory = engine.Memory{}
+	if j := r.Current; j != nil && j.Status == Running {
+		msg := "the worker stopped"
+		if err != nil {
+			msg = "the worker crashed: " + err.Error()
+		}
+		r.Current = nil
+		j.Status, j.Err, j.Finished = Failed, msg, time.Now()
+		r.Recent = append([]*Job{j}, r.Recent...)
+	}
+	if err != nil {
+		r.State = WorkerCrashed
+		if r.CrashMsg == "" {
+			r.CrashMsg = err.Error()
+		}
+		r.changed()
+		return
+	}
+	r.State = WorkerStopped
+	r.changed()
+	// A deliberate kill (cancel, restart) brings the worker straight back.
+	r.StartWorker()
+}
+
+func (r *Runner) requestMemory() {
+	_, _ = r.Client.Send(worker.Request{Type: worker.ReqMemory})
+}
+
+// PollMemory asks the worker for its memory use; the UI calls it on a
+// timer.
+func (r *Runner) PollMemory() {
+	if r.State == WorkerReady {
+		r.requestMemory()
+	}
+}
+
+// TempPath returns a path in the session temp folder.
+func (r *Runner) TempPath(name string) string { return filepath.Join(r.TempDir, name) }

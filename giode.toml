@@ -1,0 +1,11 @@
+# giode.toml configures how the giode CLI builds this app.
+# Reference: https://github.com/xmhrnx/giode-cli#giodetoml
+
+[app]
+name = "Crucible"
+id = "app.crucible.desktop"
+version = "0.1.0"
+build = 1
+package = "./cmd/app"
+icon = "assets/icon.png"
+description = "Run AI models locally. Images first."

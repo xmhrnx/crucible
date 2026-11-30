@@ -1,0 +1,103 @@
+package jobs
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"crucible/internal/manifest"
+	"crucible/internal/pngmeta"
+)
+
+// OutputPath expands a manifest's filename template for one output and
+// returns a path that doesn't exist yet.
+func OutputPath(defaultFolder string, j *Job, out Output, now time.Time) string {
+	folder := defaultFolder
+	tmpl := manifest.DefaultFilenameTemplate
+	if o := j.Manifest.Output; o != nil {
+		if o.Folder != "" {
+			folder = manifest.ResolvePath(defaultFolder, o.Folder)
+		}
+		if o.FilenameTemplate != "" {
+			tmpl = o.FilenameTemplate
+		}
+	}
+	r := strings.NewReplacer(
+		"{date}", now.Format("2006-01-02"),
+		"{time}", now.Format("150405"),
+		"{manifest}", safe(j.Manifest.ID),
+		"{input_name}", safe(j.InputName),
+		"{seed}", strconv.FormatInt(out.Seed, 10),
+		"{index}", strconv.Itoa(out.Index),
+		"{job}", j.ID,
+	)
+	name := filepath.FromSlash(r.Replace(tmpl))
+	if !strings.EqualFold(filepath.Ext(name), ".png") {
+		name += ".png"
+	}
+	return unique(filepath.Join(folder, name))
+}
+
+func safe(s string) string {
+	return strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`/\:*?"<>|`, r) {
+			return '_'
+		}
+		return r
+	}, s)
+}
+
+func unique(path string) string {
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return path
+	}
+	ext := filepath.Ext(path)
+	stem := strings.TrimSuffix(path, ext)
+	for i := 2; ; i++ {
+		p := fmt.Sprintf("%s (%d)%s", stem, i, ext)
+		if _, err := os.Stat(p); os.IsNotExist(err) {
+			return p
+		}
+	}
+}
+
+// Finalize moves a raw worker PNG to its output path with the job record
+// embedded.
+func Finalize(raw string, dest string, rec Record) error {
+	data, err := os.ReadFile(raw)
+	if err != nil {
+		return err
+	}
+	meta, err := json.Marshal(rec)
+	if err != nil {
+		return err
+	}
+	out, err := pngmeta.Insert(data, string(meta))
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(dest, out, 0o644); err != nil {
+		return err
+	}
+	return os.Remove(raw)
+}
+
+// ReadRecord reads the job record from an output PNG.
+func ReadRecord(path string) (Record, error) {
+	text, err := pngmeta.ReadFile(path)
+	if err != nil {
+		return Record{}, err
+	}
+	var rec Record
+	if err := json.Unmarshal([]byte(text), &rec); err != nil {
+		return Record{}, fmt.Errorf("job metadata: %w", err)
+	}
+	return rec, nil
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "sdxl-base",
+  "name": "SDXL Base 1.0",
+  "description": "Text to image, img2img and inpainting",
+  "architecture": "sdxl",
+  "backend": "sdcpp",
+  "tasks": ["generate", "edit", "inpaint"],
+  "components": {
+    "model": { "path": "./models/sdxl/sd_xl_base_1.0.safetensors" },
+    "vae": { "path": "./models/sdxl/sdxl_vae_fp16_fix.safetensors", "optional": true },
+    "preview_decoder": { "path": "./models/sdxl/taesdxl.safetensors", "optional": true },
+    "loras": [
+      { "id": "lcm", "name": "LCM-LoRA SDXL", "path": "./models/sdxl/loras/lcm-lora-sdxl.safetensors",
+        "default_strength": 1, "notes": "steps 4-8, cfg 1-2, sampler lcm" }
+    ]
+  },
+  "engine_options": { "flash_attention": true, "vae_tiling": false, "weight_type": "auto", "threads": "auto" },
+  "inputs": [
+    { "id": "init", "type": "image", "bind": "init_image", "label": "Init image", "modes": ["single", "batch"], "optional": true },
+    { "id": "mask", "type": "mask", "bind": "mask", "for": "init", "optional": true },
+    { "id": "prompt", "type": "text", "bind": "prompt", "label": "Prompt", "multiline": true, "placeholder": "A lighthouse on a cliff at dusk, volumetric light" },
+    { "id": "negative", "type": "text", "bind": "negative_prompt", "label": "Negative prompt", "multiline": true, "advanced": true, "default": "blurry, low quality" },
+    { "id": "steps", "type": "int", "bind": "sample_steps", "label": "Steps", "min": 1, "max": 100, "default": 30 },
+    { "id": "cfg", "type": "float", "bind": "cfg_scale", "label": "CFG scale", "min": 1, "max": 20, "step": 0.5, "default": 6 },
+    { "id": "strength", "type": "float", "bind": "strength", "label": "Denoise strength", "help": "How much of the init image is replaced.", "min": 0, "max": 1, "step": 0.01, "default": 0.75 },
+    { "id": "sampler", "type": "enum", "bind": "sample_method", "label": "Sampler", "options": ["euler", "euler_a", "dpm++2m", "heun", "lcm"], "default": "dpm++2m" },
+    { "id": "scheduler", "type": "enum", "bind": "scheduler", "label": "Scheduler", "advanced": true, "options": ["default", "karras", "exponential"], "default": "karras" },
+    { "id": "size", "type": "size", "bind": ["width", "height"], "label": "Size", "options": ["1024x1024", "1152x896", "896x1152", "1344x768", "768x1344"], "default": "1024x1024", "multiple_of": 8 },
+    { "id": "seed", "type": "seed", "bind": "seed", "label": "Seed", "default": -1, "seed_modes": ["random", "fixed", "increment"] },
+    { "id": "batch_count", "type": "int", "bind": "batch_count", "label": "Batch count", "advanced": true, "min": 1, "max": 16, "default": 1 },
+    { "id": "clip_skip", "type": "int", "bind": "clip_skip", "label": "CLIP skip", "advanced": true, "min": -1, "max": 4, "default": -1 },
+    { "id": "loras", "type": "lora_stack", "bind": "loras", "label": "LoRAs", "allow_external": true, "max": 4, "strength": { "min": -2, "max": 2, "step": 0.05 } }
+  ],
+  "presets": [
+    { "name": "Quality", "values": { "steps": 30, "cfg": 6, "sampler": "dpm++2m", "loras": [] } },
+    { "name": "Fast (LCM)", "description": "6 steps with the LCM LoRA", "values": { "steps": 6, "cfg": 1.5, "sampler": "lcm", "loras": [{ "id": "lcm", "strength": 1 }] } }
+  ],
+  "output": { "filename_template": "{date}/{manifest}_{input_name}_{seed}_{index}.png" }
+}

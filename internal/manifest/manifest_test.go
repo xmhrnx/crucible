@@ -1,0 +1,85 @@
+package manifest
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestExamplesValidate(t *testing.T) {
+	files, _ := filepath.Glob("../../examples/*.json")
+	if len(files) < 4 {
+		t.Fatalf("expected at least 4 examples, got %d", len(files))
+	}
+	for _, f := range files {
+		doc, err := Load(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if issues := Validate(doc, false); issues.HasErrors() {
+			t.Errorf("%s:\n%v", f, issues)
+		}
+	}
+}
+
+func TestRoundTrip(t *testing.T) {
+	files, _ := filepath.Glob("../../examples/*.json")
+	for _, f := range files {
+		doc, _ := Load(f)
+		a, _ := Encode(doc.Manifest)
+		m, err := Parse(a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := Encode(m)
+		if string(a) != string(b) {
+			t.Errorf("%s doesn't round-trip", f)
+		}
+	}
+}
+
+func TestTemplatesValidate(t *testing.T) {
+	for _, arch := range []string{"sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image"} {
+		m := Template(arch)
+		m.ID = "t"
+		fillPaths(m)
+		raw, _ := Encode(m)
+		doc := &Doc{Path: "/tmp/x.json", Raw: raw, Manifest: m}
+		if issues := Validate(doc, false); issues.HasErrors() {
+			t.Errorf("%s template:\n%v", arch, issues)
+		}
+	}
+}
+
+func TestBadBindListsValidNames(t *testing.T) {
+	m := Template("flux-dev")
+	m.Inputs[0].Bind = Bind{"nonsense"}
+	is := Semantic(m)
+	if len(is.Exactly("/inputs/0/bind")) == 0 {
+		t.Fatalf("no issue at /inputs/0/bind: %v", is)
+	}
+}
+
+func TestResolvePath(t *testing.T) {
+	if got := ResolvePath("/m", `.\vae\x.safetensors`); got != "/m/vae/x.safetensors" {
+		t.Errorf("got %s", got)
+	}
+	if got := ResolvePath("/m", `D:\models\x.gguf`); got != "D:/models/x.gguf" {
+		t.Errorf("got %s", got)
+	}
+}
+
+func fillPaths(m *Manifest) {
+	c := &m.Components
+	if c.Model != nil {
+		c.Model.Path = File("m.gguf")
+	}
+	if c.DiffusionModel != nil {
+		c.DiffusionModel.Path = File("d.gguf")
+	}
+	for i := range c.VAE.Items {
+		c.VAE.Items[i].Path = File("v.safetensors")
+	}
+	for i := range c.TextEncoders {
+		c.TextEncoders[i].Path = File("te.gguf")
+	}
+}

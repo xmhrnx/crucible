@@ -1,0 +1,51 @@
+package engine
+
+import (
+	"encoding/json"
+	"fmt"
+	"strconv"
+)
+
+// Options are load-time engine options (manifest "engine_options").
+type Options struct {
+	FlashAttention       bool    `json:"flash_attention,omitempty"`
+	VAETiling            bool    `json:"vae_tiling,omitempty"`
+	OffloadParamsToCPU   bool    `json:"offload_params_to_cpu,omitempty"`
+	KeepTextEncoderOnCPU bool    `json:"keep_text_encoder_on_cpu,omitempty"`
+	KeepVAEOnCPU         bool    `json:"keep_vae_on_cpu,omitempty"`
+	WeightType           string  `json:"weight_type,omitempty"`
+	Threads              Threads `json:"threads,omitzero"`
+	RNG                  string  `json:"rng,omitempty"`
+}
+
+// Threads is a thread count; 0 means "auto".
+type Threads int
+
+// MarshalJSON writes "auto" for 0.
+func (t Threads) MarshalJSON() ([]byte, error) {
+	if t <= 0 {
+		return []byte(`"auto"`), nil
+	}
+	return []byte(strconv.Itoa(int(t))), nil
+}
+
+// UnmarshalJSON accepts "auto" or a positive integer.
+func (t *Threads) UnmarshalJSON(b []byte) error {
+	var s string
+	if json.Unmarshal(b, &s) == nil {
+		if s != "auto" {
+			return fmt.Errorf(`threads must be "auto" or a number, got %q`, s)
+		}
+		*t = 0
+		return nil
+	}
+	var n int
+	if err := json.Unmarshal(b, &n); err != nil {
+		return err
+	}
+	*t = Threads(n)
+	return nil
+}
+
+// IsZero lets omitempty-style encoders skip "auto".
+func (t Threads) IsZero() bool { return t <= 0 }

@@ -1,0 +1,255 @@
+package manifest
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"crucible/internal/engine"
+)
+
+// Validate runs every check: the schema, the rules the schema can't
+// express (bind targets per architecture, roles, references between
+// inputs) and, with checkFiles, the files on disk and their headers.
+func Validate(doc *Doc, checkFiles bool) Issues {
+	issues := ValidateSchema(doc.Raw)
+	if doc.ParseErr != nil {
+		issues.add(Error, "", "%v", doc.ParseErr)
+		return issues
+	}
+	issues = append(issues, Semantic(doc.Manifest)...)
+	if checkFiles {
+		issues = append(issues, CheckFiles(doc.Manifest, doc.Dir())...)
+	}
+	return dedupe(issues)
+}
+
+// Semantic checks the rules that depend on the capability table.
+func Semantic(m *Manifest) Issues {
+	var is Issues
+	cap, ok := engine.Lookup(m.Architecture)
+	if !ok {
+		keys := make([]string, 0, len(engine.Capabilities()))
+		for _, c := range engine.Capabilities() {
+			keys = append(keys, c.Key)
+		}
+		is.add(Error, "/architecture", "unknown architecture %q; valid: %s", m.Architecture, strings.Join(keys, ", "))
+		return is
+	}
+	if !cap.SDCpp && (m.Backend == "" || m.Backend == "sdcpp") {
+		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s; only the demo backend runs this manifest", cap.Label)
+	}
+	checkComponents(&is, m, cap)
+	ids := checkInputs(&is, m, cap)
+	checkFixed(&is, m, cap)
+	checkPresets(&is, m, ids)
+	return is
+}
+
+func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
+	c := m.Components
+	if c.Model != nil && !cap.SingleFile {
+		is.add(Error, "/components/model", "%s has no single-file checkpoints; use diffusion_model", cap.Label)
+	}
+	if c.Model == nil && c.DiffusionModel == nil {
+		is.add(Error, "/components", "needs model or diffusion_model")
+	}
+	if len(c.VAE.Items) > max(cap.VAECount, 1) {
+		is.add(Error, "/components/vae", "%s takes %d VAE file(s), got %d", cap.Label, cap.VAECount, len(c.VAE.Items))
+	}
+	seen := map[string]bool{}
+	for i, te := range c.TextEncoders {
+		p := fmt.Sprintf("/components/text_encoders/%d/role", i)
+		if !cap.HasRole(te.Role) {
+			is.add(Error, p, "role %q isn't used by %s; valid: %s", te.Role, cap.Label, strings.Join(cap.TextEncoders, ", "))
+		}
+		if seen[te.Role] {
+			is.add(Error, p, "role %q appears twice", te.Role)
+		}
+		seen[te.Role] = true
+	}
+	if c.Model == nil {
+		for _, r := range cap.RequiredRoles {
+			if !seen[r] {
+				is.add(Error, "/components/text_encoders", "missing the %s text encoder %s needs", r, cap.Label)
+			}
+		}
+	}
+	loraIDs := map[string]bool{}
+	for i, l := range c.LoRAs {
+		if loraIDs[l.ID] {
+			is.add(Error, fmt.Sprintf("/components/loras/%d/id", i), "LoRA id %q is used twice", l.ID)
+		}
+		loraIDs[l.ID] = true
+	}
+}
+
+func checkInputs(is *Issues, m *Manifest, cap engine.Capability) map[string]Input {
+	ids := map[string]Input{}
+	bound := map[string]string{}
+	for i, in := range m.Inputs {
+		base := fmt.Sprintf("/inputs/%d", i)
+		if _, dup := ids[in.ID]; dup {
+			is.add(Error, base+"/id", "input id %q is used twice", in.ID)
+		}
+		ids[in.ID] = in
+		for _, b := range in.Bind {
+			info, known := engine.LookupBind(b)
+			if !known || !cap.HasBind(b) {
+				is.add(Error, base+"/bind", "%q isn't a bind target for %s; valid: %s", b, cap.Label, strings.Join(cap.Binds, ", "))
+				continue
+			}
+			if !containsStr(info.Types, in.Type) {
+				is.add(Error, base+"/bind", "%q can't be bound by a %s input (use %s)", b, in.Type, strings.Join(info.Types, " or "))
+			}
+			if other, dup := bound[b]; dup {
+				is.add(Error, base+"/bind", "%q is already bound by input %q", b, other)
+			}
+			bound[b] = in.ID
+		}
+		if in.Type == TypeSize && len(in.Bind) != 2 {
+			is.add(Error, base+"/bind", `a size input binds ["width", "height"]`)
+		}
+		if in.Min != nil && in.Max != nil && *in.Min > *in.Max {
+			is.add(Error, base+"/max", "max is below min")
+		}
+		for j, mode := range in.Modes {
+			if !cap.HasMode(mode) {
+				is.add(Warning, fmt.Sprintf("%s/modes/%d", base, j), "%s can't do %s; the mode will be hidden", cap.Label, mode)
+			}
+		}
+		if in.MaxRefs > 0 && cap.MaxRefs > 0 && in.MaxRefs > cap.MaxRefs {
+			is.add(Warning, base+"/max_refs", "%s takes at most %d reference images", cap.Label, cap.MaxRefs)
+		}
+		if in.Type == TypeEnum {
+			checkEnum(is, base, in)
+		}
+	}
+	for i, in := range m.Inputs {
+		base := fmt.Sprintf("/inputs/%d", i)
+		if in.Type == TypeMask {
+			if target, ok := ids[in.For]; !ok || target.Type != TypeImage {
+				is.add(Error, base+"/for", "%q isn't an image input", in.For)
+			}
+		}
+		for k := range in.VisibleIf {
+			if _, ok := ids[k]; !ok {
+				is.add(Error, base+"/visible_if", "%q isn't an input id", k)
+			}
+		}
+	}
+	return ids
+}
+
+func checkEnum(is *Issues, base string, in Input) {
+	var valid []string
+	switch in.Bind.First() {
+	case "sample_method":
+		valid = engine.Samplers
+	case "scheduler":
+		valid = engine.Schedulers
+	default:
+		return
+	}
+	for j, o := range in.Options {
+		if !containsStr(valid, o.Value) {
+			is.add(Error, fmt.Sprintf("%s/options/%d", base, j), "%q isn't a known %s; valid: %s", o.Value, in.Bind.First(), strings.Join(valid, ", "))
+		}
+	}
+}
+
+func checkFixed(is *Issues, m *Manifest, cap engine.Capability) {
+	for k := range m.Fixed {
+		if !cap.HasBind(k) {
+			is.add(Error, "/fixed/"+k, "%q isn't a bind target for %s", k, cap.Label)
+		}
+		for _, in := range m.Inputs {
+			for _, b := range in.Bind {
+				if b == k {
+					is.add(Error, "/fixed/"+k, "%q is also bound by input %q", k, in.ID)
+				}
+			}
+		}
+	}
+}
+
+func checkPresets(is *Issues, m *Manifest, ids map[string]Input) {
+	names := map[string]bool{}
+	for i, p := range m.Presets {
+		base := fmt.Sprintf("/presets/%d", i)
+		if names[p.Name] {
+			is.add(Error, base+"/name", "preset name %q is used twice", p.Name)
+		}
+		names[p.Name] = true
+		for k := range p.Values {
+			if _, ok := ids[k]; !ok {
+				is.add(Error, base+"/values/"+k, "%q isn't an input id", k)
+			}
+		}
+	}
+}
+
+// CheckFiles checks that every component's files exist, are non-empty,
+// can be loaded as shards when there are several, and look like the
+// architecture says.
+func CheckFiles(m *Manifest, base string) Issues {
+	var is Issues
+	cap, _ := engine.Lookup(m.Architecture)
+	for _, slot := range Slots(m) {
+		files, err := slot.Path.Expand(base)
+		if err != nil {
+			is.add(Error, slot.Pointer+"/path", "%v", err)
+			continue
+		}
+		sev := Error
+		if slot.Optional {
+			sev = Warning
+		}
+		if len(files) == 0 {
+			is.add(sev, slot.Pointer+"/path", "no files match %s", slot.Path.String())
+			continue
+		}
+		if len(files) > 1 && !cap.ShardedWeights {
+			is = append(is, Issue{Path: slot.Pointer + "/path", Severity: Error, Fix: "convert_gguf",
+				Message: fmt.Sprintf("%d shards, but sharded weights can't be loaded for %s; convert to a single GGUF", len(files), slot.Role)})
+		}
+		for _, f := range files {
+			st, err := os.Stat(f)
+			switch {
+			case err != nil:
+				is.add(sev, slot.Pointer+"/path", "missing file: %s", f)
+			case st.IsDir():
+				is.add(Error, slot.Pointer+"/path", "%s is a folder", f)
+			case st.Size() < 1024:
+				is.add(Error, slot.Pointer+"/path", "%s is only %d bytes", f, st.Size())
+			default:
+				if msg := CheckHeader(f, slot.Role, cap); msg != "" {
+					is.add(Warning, slot.Pointer+"/path", "%s", msg)
+				}
+			}
+		}
+	}
+	return is
+}
+
+func dedupe(in Issues) Issues {
+	seen := map[string]bool{}
+	var out Issues
+	for _, i := range in {
+		k := i.String()
+		if !seen[k] {
+			seen[k] = true
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+func containsStr(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}

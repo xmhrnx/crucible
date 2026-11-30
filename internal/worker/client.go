@@ -1,0 +1,193 @@
+package worker
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os/exec"
+	"strconv"
+	"sync"
+)
+
+// Client starts the worker process and exchanges messages with it. Events
+// and the exit notice are delivered through post, which the UI sets to
+// app.Post so handlers run on the UI goroutine.
+type Client struct {
+	Exe  string
+	Args []string
+	Post func(func())
+
+	OnEvent func(Event)
+	OnExit  func(err error)
+
+	Logs *LogRing
+
+	mu      sync.Mutex
+	cmd     *exec.Cmd
+	stdin   io.WriteCloser
+	next    int
+	alive   bool
+	killing bool
+}
+
+// NewClient prepares a client; Start launches the process.
+func NewClient(exe string, args []string, post func(func())) *Client {
+	return &Client{Exe: exe, Args: args, Post: post, Logs: NewLogRing(500)}
+}
+
+// Start launches the worker and sends hello.
+func (c *Client) Start() error {
+	c.mu.Lock()
+	if c.alive {
+		c.mu.Unlock()
+		return nil
+	}
+	cmd := exec.Command(c.Exe, c.Args...)
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		c.mu.Unlock()
+		return fmt.Errorf("start worker: %w", err)
+	}
+	c.cmd, c.stdin, c.alive, c.killing = cmd, stdin, true, false
+	c.mu.Unlock()
+
+	c.Logs.Add(LogLine{"info", fmt.Sprintf("worker started (pid %d)", cmd.Process.Pid)})
+	var readers sync.WaitGroup
+	readers.Add(2)
+	go func() { defer readers.Done(); c.readEvents(stdout) }()
+	go func() { defer readers.Done(); c.readStderr(stderr) }()
+	go func() {
+		readers.Wait()
+		err := cmd.Wait()
+		c.mu.Lock()
+		c.alive = false
+		killed := c.killing
+		c.mu.Unlock()
+		if killed {
+			err = nil
+		} else if err == nil {
+			err = errors.New("worker exited unexpectedly")
+		}
+		if err != nil {
+			c.Logs.Add(LogLine{"error", "worker died: " + err.Error()})
+		}
+		c.deliver(func() {
+			if c.OnExit != nil {
+				c.OnExit(err)
+			}
+		})
+	}()
+	_, err = c.Send(Request{Type: ReqHello, Protocol: ProtocolVersion})
+	return err
+}
+
+func (c *Client) deliver(fn func()) {
+	if c.Post != nil {
+		c.Post(fn)
+	} else {
+		fn()
+	}
+}
+
+func (c *Client) readEvents(r io.Reader) {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 1<<20), 16<<20)
+	for sc.Scan() {
+		var ev Event
+		if err := json.Unmarshal(sc.Bytes(), &ev); err != nil {
+			c.Logs.Add(LogLine{"stdout", sc.Text()})
+			continue
+		}
+		if ev.Type == EvLog {
+			c.Logs.Add(LogLine{ev.Level, ev.Msg})
+		}
+		if ev.Type == EvError {
+			c.Logs.Add(LogLine{"error", ev.Code + ": " + ev.Msg})
+		}
+		c.deliver(func() {
+			if c.OnEvent != nil {
+				c.OnEvent(ev)
+			}
+		})
+	}
+}
+
+func (c *Client) readStderr(r io.Reader) {
+	sc := bufio.NewScanner(r)
+	for sc.Scan() {
+		c.Logs.Add(LogLine{"stderr", sc.Text()})
+	}
+}
+
+// Send writes a request, assigning it an id when it has none.
+func (c *Client) Send(req Request) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.alive {
+		return "", errors.New("worker isn't running")
+	}
+	if req.ID == "" {
+		c.next++
+		req.ID = "r" + strconv.Itoa(c.next)
+	}
+	data, err := json.Marshal(req)
+	if err != nil {
+		return "", err
+	}
+	if _, err := c.stdin.Write(append(data, '\n')); err != nil {
+		return "", err
+	}
+	return req.ID, nil
+}
+
+// Alive reports whether the worker process is running.
+func (c *Client) Alive() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.alive
+}
+
+// Pid is the worker's process id, 0 when not running.
+func (c *Client) Pid() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.alive || c.cmd == nil {
+		return 0
+	}
+	return c.cmd.Process.Pid
+}
+
+// Kill stops the worker at once (used to cancel when the backend can't,
+// and to unload everything). OnExit still runs, with a nil error.
+func (c *Client) Kill() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.alive && c.cmd != nil {
+		c.killing = true
+		_ = c.cmd.Process.Kill()
+	}
+}
+
+// Shutdown asks the worker to exit cleanly.
+func (c *Client) Shutdown() {
+	c.mu.Lock()
+	c.killing = true
+	c.mu.Unlock()
+	_, _ = c.Send(Request{Type: ReqShutdown})
+}

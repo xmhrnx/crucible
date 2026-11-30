@@ -1,0 +1,198 @@
+package worker
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/png"
+	"io"
+	"os"
+	"path/filepath"
+	"sync"
+
+	"crucible/internal/engine"
+)
+
+// Serve runs the worker loop: requests from r, events to w, until
+// shutdown or EOF. Long requests (load, generate) run one at a time on
+// their own goroutine so cancel and memory stay responsive.
+func Serve(r io.Reader, w io.Writer, b engine.Backend, sdcppCommit string) error {
+	s := &server{b: b, out: json.NewEncoder(w), commit: sdcppCommit}
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 1<<20), 16<<20)
+	for sc.Scan() {
+		var req Request
+		if err := json.Unmarshal(sc.Bytes(), &req); err != nil {
+			s.emit(Event{Type: EvError, Code: "bad_request", Msg: err.Error()})
+			continue
+		}
+		if req.Type == ReqShutdown {
+			s.wait()
+			_ = b.Unload()
+			return nil
+		}
+		s.handle(req)
+	}
+	s.wait()
+	return sc.Err()
+}
+
+type server struct {
+	b      engine.Backend
+	commit string
+
+	outMu sync.Mutex
+	out   *json.Encoder
+
+	mu      sync.Mutex
+	running map[string]context.CancelFunc
+	busy    sync.WaitGroup
+	serial  sync.Mutex
+}
+
+func (s *server) emit(e Event) {
+	s.outMu.Lock()
+	defer s.outMu.Unlock()
+	_ = s.out.Encode(e)
+}
+
+func (s *server) logf(id, level, format string, args ...any) {
+	s.emit(Event{ID: id, Type: EvLog, Level: level, Msg: fmt.Sprintf(format, args...)})
+}
+
+func (s *server) wait() { s.busy.Wait() }
+
+func (s *server) handle(req Request) {
+	switch req.Type {
+	case ReqHello:
+		if req.Protocol != ProtocolVersion {
+			s.emit(Event{ID: req.ID, Type: EvError, Code: "protocol_mismatch", Fatal: true,
+				Msg: fmt.Sprintf("UI speaks protocol %d, worker speaks %d", req.Protocol, ProtocolVersion)})
+			return
+		}
+		s.emit(Event{ID: req.ID, Type: EvReady, Protocol: ProtocolVersion, Backend: s.b.Name(),
+			Device: s.b.Device(), SDCppCommit: s.commit, CanCancel: s.b.CanCancel()})
+	case ReqMemory:
+		m := s.b.Memory()
+		s.emit(Event{ID: req.ID, Type: EvMemory, MemUsed: m.Used, MemTotal: m.Total, MemKnown: m.Known})
+	case ReqCancel:
+		s.mu.Lock()
+		cancel := s.running[req.Target]
+		s.mu.Unlock()
+		if cancel != nil {
+			cancel()
+		}
+	case ReqUnload:
+		s.async(req, func(ctx context.Context) {
+			if err := s.b.Unload(); err != nil {
+				s.emit(Event{ID: req.ID, Type: EvError, Code: "unload", Msg: err.Error()})
+				return
+			}
+			s.emit(Event{ID: req.ID, Type: EvUnloaded})
+		})
+	case ReqLoad:
+		s.async(req, func(ctx context.Context) { s.load(ctx, req) })
+	case ReqGenerate:
+		s.async(req, func(ctx context.Context) { s.generate(ctx, req) })
+	default:
+		s.emit(Event{ID: req.ID, Type: EvError, Code: "bad_request", Msg: "unknown request " + req.Type})
+	}
+}
+
+func (s *server) async(req Request, fn func(ctx context.Context)) {
+	ctx, cancel := context.WithCancel(context.Background())
+	s.mu.Lock()
+	if s.running == nil {
+		s.running = map[string]context.CancelFunc{}
+	}
+	s.running[req.ID] = cancel
+	s.mu.Unlock()
+	s.busy.Add(1)
+	go func() {
+		defer s.busy.Done()
+		s.serial.Lock()
+		defer s.serial.Unlock()
+		defer func() {
+			s.mu.Lock()
+			delete(s.running, req.ID)
+			s.mu.Unlock()
+			cancel()
+		}()
+		fn(ctx)
+	}()
+}
+
+func (s *server) load(ctx context.Context, req Request) {
+	if req.Load == nil {
+		s.emit(Event{ID: req.ID, Type: EvError, Code: "bad_request", Msg: "load without spec"})
+		return
+	}
+	s.logf(req.ID, "info", "loading %s model", req.Load.Architecture)
+	err := s.b.Load(ctx, *req.Load, engine.Callbacks{
+		Loading: func(component string, done, total int64) {
+			s.emit(Event{ID: req.ID, Type: EvLoading, Component: component, BytesDone: done, BytesTotal: total})
+		},
+	})
+	if err != nil {
+		s.emit(Event{ID: req.ID, Type: EvError, Code: "load", Msg: err.Error()})
+		return
+	}
+	s.emit(Event{ID: req.ID, Type: EvLoaded})
+}
+
+func (s *server) generate(ctx context.Context, req Request) {
+	if req.Params == nil {
+		s.emit(Event{ID: req.ID, Type: EvError, Code: "bad_request", Msg: "generate without params"})
+		return
+	}
+	if err := os.MkdirAll(req.OutDir, 0o755); err != nil {
+		s.emit(Event{ID: req.ID, Type: EvError, Code: "io", Msg: err.Error()})
+		return
+	}
+	preview := 0
+	imgs, timings, err := s.b.Generate(ctx, *req.Params, engine.Callbacks{
+		Progress: func(step, total int, phase string) {
+			s.emit(Event{ID: req.ID, Type: EvProgress, Step: step, Total: total, Phase: phase})
+		},
+		Preview: func(img *image.RGBA) {
+			preview++
+			p := filepath.Join(req.OutDir, fmt.Sprintf("%s-preview-%d.png", req.ID, preview%2))
+			if err := writePNG(p, img); err == nil {
+				s.emit(Event{ID: req.ID, Type: EvPreview, Path: p})
+			}
+		},
+	})
+	if err == engine.ErrCanceled {
+		s.emit(Event{ID: req.ID, Type: EvCanceled})
+		return
+	}
+	if err != nil {
+		s.emit(Event{ID: req.ID, Type: EvError, Code: "generate", Msg: err.Error()})
+		return
+	}
+	paths := make([]string, 0, len(imgs))
+	for i, img := range imgs {
+		p := filepath.Join(req.OutDir, fmt.Sprintf("%s-%d.png", req.ID, i))
+		if err := writePNG(p, img); err != nil {
+			s.emit(Event{ID: req.ID, Type: EvError, Code: "io", Msg: err.Error()})
+			return
+		}
+		paths = append(paths, p)
+	}
+	s.emit(Event{ID: req.ID, Type: EvResult, Paths: paths, Seed: req.Params.Seed, Timings: &timings})
+}
+
+func writePNG(path string, img image.Image) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	enc := png.Encoder{CompressionLevel: png.BestSpeed}
+	if err := enc.Encode(f, img); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}

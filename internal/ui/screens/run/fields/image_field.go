@@ -1,0 +1,265 @@
+package fields
+
+import (
+	"context"
+	"fmt"
+	"image/png"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/xmhrnx/giode"
+
+	"crucible/internal/engine"
+	"crucible/internal/jobs"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+var modeNames = map[engine.Mode]string{
+	engine.ModeSingle:   "Single",
+	engine.ModeBatch:    "Batch",
+	engine.ModeMultiRef: "Multi-ref",
+}
+
+// imageField takes input images: drop, paste, pick files or a folder, or
+// reuse the last output. Its mode decides how they become jobs.
+type imageField struct {
+	c      Ctx
+	modes  []engine.Mode
+	mode   *giode.SegmentedElement
+	add    *giode.ButtonElement
+	folder *giode.ButtonElement
+	paste  *components.IconAction
+	last   *components.IconAction
+	clear  *components.IconAction
+	batch  *batchFolder
+}
+
+func newImageField(c Ctx) Field {
+	f := &imageField{c: c}
+	cap, _ := engine.Lookup(c.F.Manifest.Architecture)
+	modes := c.In.Modes
+	if len(modes) == 0 {
+		modes = []engine.Mode{engine.ModeSingle}
+	}
+	for _, m := range modes {
+		if cap.HasMode(m) {
+			f.modes = append(f.modes, m)
+		}
+	}
+	if len(f.modes) == 0 {
+		f.modes = []engine.Mode{engine.ModeSingle}
+	}
+	if len(f.modes) > 1 {
+		labels := make([]string, len(f.modes))
+		for i, m := range f.modes {
+			labels[i] = modeNames[m]
+		}
+		f.mode = giode.Input.Segmented(labels...).OnChange(func(i int) {
+			v := f.value()
+			v.Mode = f.modes[i]
+			if v.Mode != engine.ModeBatch {
+				v.Folder = ""
+			}
+			f.set(v)
+		})
+		f.mode.Styles(giode.Styles{Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM})
+		for i, m := range f.modes {
+			if m == f.value().Mode {
+				f.mode.SetSelected(i)
+			}
+		}
+	}
+	f.add = components.NewButton(components.ButtonSecondary, "Add images", "plus", func() {
+		c.S.PickFiles(jobsImageTypes(), f.value().Mode != engine.ModeSingle, f.addPaths)
+	})
+	f.folder = components.NewButton(components.ButtonSecondary, "Folder", "folder-open", func() {
+		c.S.PickFolder("Folder of input images", func(p string) {
+			v := f.value()
+			v.Mode, v.Folder = engine.ModeBatch, p
+			if v.Glob == "" {
+				v.Glob = "*"
+			}
+			f.set(v)
+			f.syncMode()
+		})
+	})
+	f.paste = components.NewIconAction("clipboard", "Paste image from clipboard", f.pasteImage)
+	f.last = components.NewIconAction("rotate", "Use last output as input", func() {
+		if c.S.LastOutput == "" {
+			c.S.Toast(giode.ToastInfo, "No output yet")
+			return
+		}
+		f.addPaths([]string{c.S.LastOutput})
+	})
+	f.clear = components.NewIconAction("trash", "Remove all images", func() {
+		v := f.value()
+		v.Paths, v.Folder = nil, ""
+		f.set(v)
+	})
+	f.batch = newBatchFolder(f)
+	return f
+}
+
+func jobsImageTypes() []string { return []string{"png", "jpg", "jpeg", "webp"} }
+
+func (f *imageField) value() jobs.ImageValue {
+	v, _ := f.c.F.Values[f.c.In.ID].(jobs.ImageValue)
+	if v.Mode == "" {
+		v.Mode = f.modes[0]
+	}
+	return v
+}
+
+func (f *imageField) set(v jobs.ImageValue) {
+	f.c.F.Set(f.c.In.ID, v)
+	f.c.S.Viewing = ""
+}
+
+func (f *imageField) syncMode() {
+	if f.mode == nil {
+		return
+	}
+	for i, m := range f.modes {
+		if m == f.value().Mode {
+			f.mode.SetSelected(i)
+		}
+	}
+}
+
+func (f *imageField) limit() int { return f.limitFor(f.value().Mode) }
+
+func (f *imageField) limitFor(m engine.Mode) int {
+	switch m {
+	case engine.ModeSingle:
+		return 1
+	case engine.ModeMultiRef:
+		return max(f.c.In.MaxRefs, 1)
+	}
+	return 1 << 20
+}
+
+// addPaths adds images, replacing in single mode and capping multi_ref.
+func (f *imageField) addPaths(paths []string) {
+	v := f.value()
+	var ok []string
+	for _, p := range paths {
+		if st, err := os.Stat(p); err == nil && st.IsDir() {
+			v.Mode, v.Folder = engine.ModeBatch, p
+			continue
+		}
+		if jobs.IsImage(p) {
+			ok = append(ok, p)
+		} else {
+			f.c.S.Toast(giode.ToastWarning, "%s isn't a PNG, JPEG or WebP image", filepath.Base(p))
+		}
+	}
+	if len(ok) > 1 && v.Mode == engine.ModeSingle {
+		for _, m := range f.modes {
+			if m == engine.ModeMultiRef || (m == engine.ModeBatch && f.value().Mode == engine.ModeSingle) {
+				v.Mode = m
+				break
+			}
+		}
+	}
+	if v.Mode == engine.ModeSingle {
+		v.Paths = nil
+	}
+	v.Paths = append(v.Paths, ok...)
+	if n := f.limitFor(v.Mode); len(v.Paths) > n {
+		v.Paths = v.Paths[len(v.Paths)-n:]
+	}
+	f.set(v)
+	f.syncMode()
+}
+
+func (f *imageField) pasteImage() {
+	s := f.c.S
+	go func() {
+		img, err := s.App.ReadClipboardImage(context.Background())
+		if err == nil && img == nil {
+			err = fmt.Errorf("the clipboard has no image")
+		}
+		var path string
+		if err == nil {
+			path = filepath.Join(s.TempDir(), fmt.Sprintf("pasted-%d.png", time.Now().UnixNano()))
+			var out *os.File
+			if out, err = os.Create(path); err == nil {
+				err = png.Encode(out, img)
+				if cerr := out.Close(); err == nil {
+					err = cerr
+				}
+			}
+		}
+		s.App.Post(func() {
+			if err != nil {
+				s.Error(err)
+				return
+			}
+			f.addPaths([]string{path})
+		})
+	}()
+}
+
+func (f *imageField) remove(i int) {
+	giode.AfterLayout(func() {
+		v := f.value()
+		if i < len(v.Paths) {
+			v.Paths = append(append([]string{}, v.Paths[:i]...), v.Paths[i+1:]...)
+			f.set(v)
+		}
+	})
+}
+
+func (f *imageField) View() giode.Element {
+	v := f.value()
+	kids := []giode.Element{}
+	if f.mode != nil {
+		kids = append(kids, f.mode)
+	}
+	hint := "PNG, JPEG or WebP · drop, paste or browse"
+	switch v.Mode {
+	case engine.ModeBatch:
+		hint = "Drop many files or a folder; one job per image"
+	case engine.ModeMultiRef:
+		hint = fmt.Sprintf("Up to %d images, passed together to one job", f.limit())
+	}
+	content := func(over bool) giode.Element {
+		if len(v.Paths) == 0 && v.Folder == "" {
+			return dropSurface(over, "Drop images here", hint)
+		}
+		thumbs := make([]giode.Element, 0, len(v.Paths))
+		for i, p := range v.Paths {
+			thumbs = append(thumbs, imageThumb(f.c.S, p, i, func() { f.remove(i) }))
+		}
+		border := giode.Color("transparent")
+		if over {
+			border = theme.Primary
+		}
+		return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap2, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusLG},
+			components.If(len(thumbs) > 0, func() giode.Element { return giode.Row(giode.Styles{Gap: theme.Gap2, Width: -1}, thumbs...) }),
+			components.If(v.Folder != "", func() giode.Element { return f.batch.View() }),
+		)
+	}
+	kids = append(kids, dropZone(f.c.F.Path+"/"+f.c.In.ID, f.addPaths, content))
+	actions := []giode.Element{f.add}
+	if f.has(engine.ModeBatch) {
+		actions = append(actions, f.folder)
+	}
+	actions = append(actions, components.Spacer(), f.paste.View(false), f.last.View(false))
+	if len(v.Paths) > 0 || v.Folder != "" {
+		actions = append(actions, f.clear.View(false))
+	}
+	kids = append(kids, giode.Row(giode.Styles{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}, actions...))
+	return frame(f.c, giode.Stack(giode.Styles{Gap: theme.Gap2, Width: -1}, kids...))
+}
+
+func (f *imageField) has(m engine.Mode) bool {
+	for _, x := range f.modes {
+		if x == m {
+			return true
+		}
+	}
+	return false
+}

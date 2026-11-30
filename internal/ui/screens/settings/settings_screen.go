@@ -1,0 +1,121 @@
+package settings
+
+import (
+	"github.com/xmhrnx/giode"
+
+	"crucible/internal/engine"
+	"crucible/internal/jobs"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+	"crucible/internal/worker"
+)
+
+// Screen is the Settings screen.
+type Screen struct {
+	s         *store.Store
+	scroll    *giode.ScrollElement
+	output    *giode.ButtonElement
+	addFolder *giode.ButtonElement
+	themeSeg  *giode.SegmentedElement
+	backend   *giode.SelectElement
+	backends  []string
+	threads   *giode.NumberInputElement
+	keepAlive *giode.SwitchElement
+	restart   *giode.ButtonElement
+}
+
+// New builds the screen.
+func New(s *store.Store) *Screen {
+	sc := &Screen{s: s}
+	cfg := s.Settings
+	sc.output = components.NewButton(components.ButtonSecondary, "Change…", "folder-open", func() {
+		s.PickFolder("Where should outputs go?", func(p string) {
+			cfg.OutputFolder = p
+			s.SaveSettings()
+		})
+	})
+	sc.addFolder = components.NewButton(components.ButtonSecondary, "Add folder", "plus", func() {
+		s.PickFolder("Folder with manifest files", func(p string) {
+			cfg.ManifestFolders = append(cfg.ManifestFolders, p)
+			s.SaveSettings()
+			s.ReloadLibrary()
+		})
+	})
+	sc.themeSeg = giode.Input.Segmented("Dark", "Light").Icons(theme.Icon("moon", 14, ""), theme.Icon("sun", 14, "")).
+		OnChange(func(i int) {
+			cfg.Theme = []string{"dark", "light"}[i]
+			theme.SetMode(cfg.Theme)
+			s.SaveSettings()
+		})
+	sc.themeSeg.Styles(giode.Styles{Width: 220, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text})
+	if cfg.Theme == "light" {
+		sc.themeSeg.SetSelected(1)
+	}
+	sc.backends = append([]string{"auto"}, engine.Available()...)
+	sc.backend = giode.Input.Select(theme.Field().With(giode.Styles{Width: 220}), sc.backends...).HoverColor(theme.Hover).
+		OnChange(func(i int) {
+			cfg.Backend = sc.backends[i]
+			s.SaveSettings()
+			s.Runner.Client.Args = []string{"--worker", "--backend", cfg.Backend}
+			s.Toast(giode.ToastInfo, "Restart the worker to switch backends")
+		})
+	for i, b := range sc.backends {
+		if b == cfg.Backend {
+			sc.backend.SetSelected(i)
+		}
+	}
+	sc.threads = giode.Input.Number(float64(cfg.Threads), theme.Field().With(giode.Styles{Width: 160})).Decimals(0).Range(0, 256).Step(1).
+		OnChange(func(v float64) {
+			cfg.Threads = int(v)
+			s.SaveSettings()
+		})
+	sc.keepAlive = giode.Input.Switch("").OnChange(func(on bool) {
+		cfg.KeepWorkerAlive = on
+		s.SaveSettings()
+	})
+	sc.keepAlive.SetChecked(cfg.KeepWorkerAlive)
+	sc.restart = components.NewButton(components.ButtonOutline, "Restart worker", "refresh", s.Runner.RestartWorker)
+	sc.scroll = giode.Scroll(sc.content, giode.Styles{ScrollBar: theme.ScrollBar()})
+	return sc
+}
+
+func (sc *Screen) content() giode.Element {
+	s, cfg, r := sc.s, sc.s.Settings, sc.s.Runner
+	threads := "Threads for CPU work; 0 uses one per physical core."
+	return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap4, MaxWidth: 860, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}},
+		components.Section("Output", nil,
+			settingRow("Default output folder", cfg.OutputFolder, giode.Row(giode.Styles{Gap: 8},
+				components.TextLink("settings", "revealout", "Open", func() { s.Error(store.Reveal(cfg.OutputFolder + "/.")) }), sc.output)),
+		),
+		components.Section("Manifest folders", sc.addFolder,
+			giode.Text("Every .json manifest in these folders appears in the sidebar. A manifests folder next to the app is used in portable mode.", theme.Caption()),
+			folderList(s, func(i int) {
+				giode.AfterLayout(func() {
+					cfg.ManifestFolders = append(cfg.ManifestFolders[:i], cfg.ManifestFolders[i+1:]...)
+					s.SaveSettings()
+					s.ReloadLibrary()
+				})
+			}),
+		),
+		components.Section("Appearance", nil, settingRow("Theme", "Dark suits judging images; light is easier in bright rooms.", sc.themeSeg)),
+		components.Section("Engine", sc.restart,
+			settingRow("Backend", "auto uses stable-diffusion.cpp when this build has it, the demo backend otherwise.", sc.backend),
+			settingRow("CPU threads", threads, sc.threads),
+			settingRow("Keep the worker running", "Start the engine with the app and keep it between runs, so the first job starts sooner.", sc.keepAlive),
+		),
+		components.Section("About", nil,
+			components.KVRow("App version", jobs.AppVersion),
+			components.KVRow("Worker protocol", itoa(worker.ProtocolVersion)),
+			components.KVRow("Backend", or(r.Backend, "not started")+" · "+or(r.Device, "—")),
+			components.KVRow("sd.cpp commit", or(r.Commit, "—")),
+		),
+	)
+}
+
+// View lays the screen out.
+func (sc *Screen) View() giode.Element {
+	return giode.Stack(giode.Styles{Width: -1, Height: -1},
+		components.ScreenHeader("Settings", "Saved automatically"),
+		giode.Box(giode.Styles{FlexGrow: 1, Width: -1}, sc.scroll))
+}

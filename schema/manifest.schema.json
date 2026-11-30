@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://crucible.local/schema/manifest.schema.json",
+  "title": "Model manifest",
+  "description": "Describes a model's files and the run form built from it. See docs/manifest.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "architecture", "tasks", "components", "inputs"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "const": 1 },
+    "id": { "$ref": "#/$defs/slug" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "architecture": {
+      "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image"]
+    },
+    "backend": { "enum": ["sdcpp", "mlx"], "default": "sdcpp" },
+    "tasks": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "enum": ["generate", "edit", "inpaint"] }
+    },
+    "components": { "$ref": "#/$defs/components" },
+    "engine_options": { "$ref": "#/$defs/engine_options" },
+    "fixed": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/bindTarget" },
+      "additionalProperties": { "type": ["number", "string", "boolean"] }
+    },
+    "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" } },
+    "presets": { "type": "array", "items": { "$ref": "#/$defs/preset" } },
+    "output": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "folder": { "type": "string" },
+        "filename_template": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "pathString": { "type": "string", "minLength": 1 },
+    "path": {
+      "oneOf": [
+        { "$ref": "#/$defs/pathString" },
+        { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathString" } },
+        {
+          "type": "object", "additionalProperties": false, "required": ["dir"],
+          "properties": {
+            "dir": { "$ref": "#/$defs/pathString" },
+            "glob": { "type": "string", "default": "*" },
+            "recursive": { "type": "boolean", "default": false }
+          }
+        }
+      ]
+    },
+    "weightType": {
+      "enum": ["auto", "f32", "f16", "bf16", "q8_0", "q5_0", "q5_1", "q4_0", "q4_1", "q4_K", "q5_K", "q6_K", "q3_K", "q2_K"]
+    },
+    "component": {
+      "type": "object", "additionalProperties": false, "required": ["path"],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "optional": { "type": "boolean" },
+        "weight_type": { "$ref": "#/$defs/weightType" },
+        "notes": { "type": "string" }
+      }
+    },
+    "textEncoder": {
+      "type": "object", "additionalProperties": false, "required": ["role", "path"],
+      "properties": {
+        "role": { "enum": ["clip_l", "clip_g", "t5xxl", "llm", "llm_vision", "clip_vision"] },
+        "path": { "$ref": "#/$defs/path" },
+        "optional": { "type": "boolean" },
+        "weight_type": { "$ref": "#/$defs/weightType" },
+        "notes": { "type": "string" }
+      }
+    },
+    "lora": {
+      "type": "object", "additionalProperties": false, "required": ["id", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string" },
+        "path": { "$ref": "#/$defs/pathString" },
+        "default_strength": { "type": "number" },
+        "enabled_by_default": { "type": "boolean" },
+        "trigger_words": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" }
+      }
+    },
+    "components": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "model": { "$ref": "#/$defs/component" },
+        "diffusion_model": { "$ref": "#/$defs/component" },
+        "vae": {
+          "oneOf": [
+            { "$ref": "#/$defs/component" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/component" } }
+          ]
+        },
+        "text_encoders": { "type": "array", "items": { "$ref": "#/$defs/textEncoder" } },
+        "preview_decoder": { "$ref": "#/$defs/component" },
+        "loras": { "type": "array", "items": { "$ref": "#/$defs/lora" } }
+      },
+      "anyOf": [{ "required": ["model"] }, { "required": ["diffusion_model"] }]
+    },
+    "engine_options": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "flash_attention": { "type": "boolean" },
+        "vae_tiling": { "type": "boolean" },
+        "offload_params_to_cpu": { "type": "boolean" },
+        "keep_text_encoder_on_cpu": { "type": "boolean" },
+        "keep_vae_on_cpu": { "type": "boolean" },
+        "weight_type": { "$ref": "#/$defs/weightType" },
+        "threads": { "oneOf": [{ "const": "auto" }, { "type": "integer", "minimum": 1 }] },
+        "rng": { "enum": ["cuda", "cpu", "std_default"] }
+      }
+    },
+    "bindTarget": {
+      "enum": [
+        "prompt", "negative_prompt", "sample_steps", "cfg_scale", "img_cfg_scale", "guidance",
+        "sample_method", "scheduler", "width", "height", "seed", "batch_count", "strength",
+        "clip_skip", "eta", "flow_shift", "init_image", "ref_images", "mask", "loras"
+      ]
+    },
+    "visibleIf": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": ["string", "number", "boolean"] },
+          { "type": "array", "items": { "type": ["string", "number", "boolean"] } }
+        ]
+      }
+    },
+    "enumOption": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["value"],
+          "properties": { "value": { "type": "string" }, "label": { "type": "string" } }
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "required": ["id", "type", "bind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "type": { "enum": ["int", "float", "bool", "text", "enum", "seed", "size", "image", "mask", "lora_stack"] },
+        "bind": {
+          "oneOf": [
+            { "$ref": "#/$defs/bindTarget" },
+            { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/bindTarget" } }
+          ]
+        },
+        "label": { "type": "string" },
+        "help": { "type": "string" },
+        "group": { "type": "string" },
+        "advanced": { "type": "boolean" },
+        "visible_if": { "$ref": "#/$defs/visibleIf" },
+        "required": { "type": "boolean" },
+        "optional": { "type": "boolean" },
+        "default": {},
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "multiline": { "type": "boolean" },
+        "placeholder": { "type": "string" },
+        "options": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/enumOption" } },
+        "seed_modes": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["random", "fixed", "increment"] }
+        },
+        "multiple_of": { "type": "integer", "minimum": 1 },
+        "modes": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["single", "batch", "multi_ref"] }
+        },
+        "default_mode": { "enum": ["single", "batch", "multi_ref"] },
+        "max_refs": { "type": "integer", "minimum": 1 },
+        "for": { "$ref": "#/$defs/slug" },
+        "allow_manifest_loras": { "type": "boolean" },
+        "allow_external": { "type": "boolean" },
+        "strength": {
+          "type": "object", "additionalProperties": false,
+          "properties": { "min": { "type": "number" }, "max": { "type": "number" }, "step": { "type": "number" } }
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "enum" } } }, "then": { "required": ["options"] } },
+        { "if": { "properties": { "type": { "const": "mask" } } }, "then": { "required": ["for"] } },
+        { "if": { "properties": { "type": { "const": "size" } } }, "then": { "properties": { "bind": { "type": "array" } } } },
+        { "if": { "properties": { "type": { "not": { "const": "size" } } } }, "then": { "properties": { "bind": { "type": "string" } } } }
+      ]
+    },
+    "preset": {
+      "type": "object", "additionalProperties": false, "required": ["name", "values"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "values": { "type": "object" }
+      }
+    }
+  }
+}

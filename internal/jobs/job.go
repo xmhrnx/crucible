@@ -1,0 +1,228 @@
+package jobs
+
+import (
+	"fmt"
+	"math/rand"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"crucible/internal/engine"
+	"crucible/internal/manifest"
+)
+
+// Status of a job.
+type Status int
+
+// Job statuses.
+const (
+	Pending Status = iota
+	Running
+	Done
+	Failed
+	Canceled
+)
+
+func (s Status) String() string {
+	return [...]string{"pending", "running", "done", "failed", "canceled"}[s]
+}
+
+// Output is one image a job produced.
+type Output struct {
+	Path  string
+	Seed  int64
+	Index int
+}
+
+// Job is one engine run: one set of parameters, batch_count images.
+type Job struct {
+	ID           string
+	Group        string // jobs enqueued together (a batch folder) share it
+	GroupIndex   int
+	GroupSize    int
+	ManifestPath string
+	Manifest     *manifest.Manifest // snapshot taken at enqueue time
+	Values       Values
+	Params       engine.Params
+	InputName    string
+	InputImages  []string
+
+	Status Status
+	Paused bool
+
+	Phase         string
+	Step, Total   int
+	LoadComponent string
+	LoadDone      int64
+	LoadTotal     int64
+	Preview       string
+	Started       time.Time
+	Finished      time.Time
+	StepTimes     []time.Duration
+	lastStep      time.Time
+
+	Outputs []Output
+	Err     string
+	Timings *engine.Timings
+
+	reqID string
+}
+
+// Base is the folder relative paths of the job's manifest resolve against.
+func (j *Job) Base() string { return filepath.Dir(j.ManifestPath) }
+
+// Fraction is how far the job is, from 0 to 1, counting load as 10%.
+func (j *Job) Fraction() float64 {
+	switch j.Status {
+	case Done:
+		return 1
+	case Pending:
+		return 0
+	}
+	if j.Phase == engine.PhaseLoad {
+		if j.LoadTotal > 0 {
+			return 0.1 * float64(j.LoadDone) / float64(j.LoadTotal)
+		}
+		return 0
+	}
+	if j.Total == 0 {
+		return 0.1
+	}
+	batch := max(j.Params.BatchCount, 1)
+	done := len(j.Outputs)*j.Total + j.Step
+	return 0.1 + 0.9*float64(done)/float64(batch*j.Total)
+}
+
+// ETA estimates the time left from the mean step time so far.
+func (j *Job) ETA() time.Duration {
+	if len(j.StepTimes) == 0 || j.Total == 0 {
+		return 0
+	}
+	var sum time.Duration
+	for _, d := range j.StepTimes {
+		sum += d
+	}
+	mean := sum / time.Duration(len(j.StepTimes))
+	batch := max(j.Params.BatchCount, 1)
+	left := batch*j.Total - len(j.StepTimes)
+	return mean * time.Duration(max(left, 0))
+}
+
+var jobCounter atomic.Int64
+
+func newID() string {
+	return fmt.Sprintf("j%d-%04x", time.Now().Unix()%100000, jobCounter.Add(1))
+}
+
+// Plan turns the form into jobs: one per image in batch mode, one
+// otherwise. Seeds follow each seed input's mode.
+func Plan(doc *manifest.Doc, v Values) ([]*Job, error) {
+	m := manifest.Clone(doc.Manifest)
+	groups, err := imageGroups(m, v)
+	if err != nil {
+		return nil, err
+	}
+	seed := seedOf(m, v)
+	group := newID()
+	jobs := make([]*Job, 0, len(groups))
+	for i, imgs := range groups {
+		s := seed.next(i, v.batch(m))
+		p, err := Resolve(m, doc.Dir(), v, imgs, s)
+		if err != nil {
+			return nil, err
+		}
+		name := "txt2img"
+		if len(imgs) > 0 {
+			name = strings.TrimSuffix(filepath.Base(imgs[0]), filepath.Ext(imgs[0]))
+			if len(imgs) > 1 {
+				name += fmt.Sprintf("+%d", len(imgs)-1)
+			}
+		}
+		jobs = append(jobs, &Job{
+			ID: newID(), Group: group, GroupIndex: i, GroupSize: len(groups),
+			ManifestPath: doc.Path, Manifest: m, Values: v.Clone(), Params: p,
+			InputName: name, InputImages: imgs,
+		})
+	}
+	return jobs, nil
+}
+
+func imageGroups(m *manifest.Manifest, v Values) ([][]string, error) {
+	for i := range m.Inputs {
+		in := &m.Inputs[i]
+		if in.Type != manifest.TypeImage || !Visible(*in, v) {
+			continue
+		}
+		iv, _ := v[in.ID].(ImageValue)
+		files, err := ExpandImages(iv)
+		if err != nil {
+			return nil, err
+		}
+		if len(files) == 0 {
+			if in.Required {
+				return nil, fmt.Errorf("add an image to %q first", in.DisplayLabel())
+			}
+			return [][]string{nil}, nil
+		}
+		switch iv.Mode {
+		case engine.ModeBatch:
+			out := make([][]string, len(files))
+			for k, f := range files {
+				out[k] = []string{f}
+			}
+			return out, nil
+		case engine.ModeMultiRef:
+			n := in.MaxRefs
+			if n <= 0 {
+				n = 1
+			}
+			return [][]string{files[:min(n, len(files))]}, nil
+		default:
+			return [][]string{files[:1]}, nil
+		}
+	}
+	return [][]string{nil}, nil
+}
+
+type seedPlan struct {
+	base int64
+	mode string
+	rng  *rand.Rand
+}
+
+func seedOf(m *manifest.Manifest, v Values) seedPlan {
+	sp := seedPlan{mode: "random", rng: rand.New(rand.NewSource(time.Now().UnixNano()))}
+	for _, in := range m.Inputs {
+		if in.Type == manifest.TypeSeed {
+			if s, ok := v[in.ID].(SeedValue); ok {
+				sp.base, sp.mode = s.Seed, s.Mode
+			}
+		}
+	}
+	if sp.base < 0 {
+		sp.mode = "random"
+	}
+	return sp
+}
+
+func (s seedPlan) next(i, batch int) int64 {
+	switch s.mode {
+	case "fixed":
+		return s.base
+	case "increment":
+		return s.base + int64(i*batch)
+	}
+	return s.rng.Int63n(1 << 32)
+}
+
+func (v Values) batch(m *manifest.Manifest) int {
+	for _, in := range m.Inputs {
+		if in.Bind.First() == "batch_count" {
+			if n, ok := number(v[in.ID]); ok && n >= 1 {
+				return int(n)
+			}
+		}
+	}
+	return 1
+}

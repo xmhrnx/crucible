@@ -1,0 +1,89 @@
+package jobs
+
+import (
+	"bufio"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sync"
+)
+
+// HistoryEntry is one output in the history grid.
+type HistoryEntry struct {
+	Path   string `json:"path"`
+	Record Record `json:"record"`
+}
+
+// History is the list of outputs, newest last, stored as JSON lines.
+type History struct {
+	mu      sync.Mutex
+	path    string
+	Entries []HistoryEntry
+}
+
+// OpenHistory reads the history file in dir, dropping outputs whose file
+// is gone.
+func OpenHistory(dir string) (*History, error) {
+	h := &History{path: filepath.Join(dir, "history.jsonl")}
+	f, err := os.Open(h.path)
+	if os.IsNotExist(err) {
+		return h, nil
+	}
+	if err != nil {
+		return h, err
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 1<<20), 8<<20)
+	for sc.Scan() {
+		var e HistoryEntry
+		if json.Unmarshal(sc.Bytes(), &e) != nil {
+			continue
+		}
+		if _, err := os.Stat(e.Path); err == nil {
+			h.Entries = append(h.Entries, e)
+		}
+	}
+	return h, sc.Err()
+}
+
+// Add appends an entry and writes it to disk.
+func (h *History) Add(e HistoryEntry) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.Entries = append(h.Entries, e)
+	if err := os.MkdirAll(filepath.Dir(h.path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(h.path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return json.NewEncoder(f).Encode(e)
+}
+
+// Remove deletes an entry from the list and rewrites the file.
+func (h *History) Remove(path string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	kept := h.Entries[:0]
+	for _, e := range h.Entries {
+		if e.Path != path {
+			kept = append(kept, e)
+		}
+	}
+	h.Entries = kept
+	f, err := os.Create(h.path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	enc := json.NewEncoder(f)
+	for _, e := range h.Entries {
+		if err := enc.Encode(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
