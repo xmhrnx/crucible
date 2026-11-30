@@ -50,6 +50,8 @@ type Job struct {
 
 	Status Status
 	Paused bool
+	// Cancelling is set from the cancel request until the job ends.
+	Cancelling bool
 
 	Phase         string
 	Step, Total   int

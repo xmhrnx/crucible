@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -34,6 +35,9 @@ func runWorker(args []string) int {
 	}
 	if err := worker.Serve(os.Stdin, out, b, commit); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		if errors.Is(err, worker.ErrStillRunning) {
+			hardExit()
+		}
 		return 1
 	}
 	return 0

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"crucible/internal/engine"
 )
@@ -29,14 +31,46 @@ func Serve(r io.Reader, w io.Writer, b engine.Backend, sdcppCommit string) error
 			continue
 		}
 		if req.Type == ReqShutdown {
-			s.wait()
-			_ = b.Unload()
-			return nil
+			return s.stop()
 		}
 		s.handle(req)
 	}
-	s.wait()
+	// Stdin closed: the app quit or died. Don't outlive it.
+	if err := s.stop(); err != nil {
+		return err
+	}
 	return sc.Err()
+}
+
+// ErrStillRunning means work didn't stop within the grace period; the
+// caller must end the process without running exit handlers, which could
+// wait on the engine's threads.
+var ErrStillRunning = errors.New("engine still running after shutdown")
+
+// stopGrace is how long stop waits for running work after cancelling it.
+const stopGrace = 3 * time.Second
+
+// stop cancels running work and waits briefly for it. The caller exits the
+// process right after, which ends anything still running in the engine
+// and frees the GPU, so a stuck model load can't outlive the app.
+func (s *server) stop() error {
+	s.mu.Lock()
+	for _, cancel := range s.running {
+		cancel()
+	}
+	s.mu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		s.wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		_ = s.b.Unload()
+		return nil
+	case <-time.After(stopGrace):
+		return ErrStillRunning
+	}
 }
 
 type server struct {

@@ -170,19 +170,39 @@ func (r *Runner) ClearQueue() {
 	r.changed()
 }
 
-// Cancel stops the running job. Without clean cancel in the backend the
-// worker is killed, which unloads the model.
+// CancelGrace is how long a cancel request may take before the worker is
+// killed. The engine only checks for cancellation at some points (between
+// sampling steps); loading or encoding can run for minutes without one.
+var CancelGrace = 5 * time.Second
+
+// Cancel stops the running job: it asks the engine to stop, and kills the
+// worker (which frees the GPU and unloads the model) if the engine hasn't
+// stopped within CancelGrace.
 func (r *Runner) Cancel() {
 	j := r.Current
-	if j == nil {
+	if j == nil || j.Cancelling {
 		return
 	}
+	j.Cancelling = true
+	r.changed()
 	if r.CanCancel && j.reqID != "" {
 		if _, err := r.Client.Send(worker.Request{Type: worker.ReqCancel, Target: j.reqID}); err == nil {
+			time.AfterFunc(CancelGrace, func() {
+				r.Client.Post(func() {
+					if r.Current == j && j.Cancelling {
+						r.forceCancel(j)
+					}
+				})
+			})
 			return
 		}
 	}
-	r.finish(j, Canceled, "")
+	r.forceCancel(j)
+}
+
+// forceCancel ends a job by killing the worker; it restarts on its own.
+func (r *Runner) forceCancel(j *Job) {
+	r.finish(j, Canceled, "stopped by restarting the engine (the model will reload)")
 	r.Client.Kill()
 }
 

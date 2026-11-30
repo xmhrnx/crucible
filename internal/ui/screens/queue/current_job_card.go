@@ -15,6 +15,11 @@ import (
 // currentJobCard is the large card for the running job.
 func currentJobCard(s *store.Store, cancel *giode.ButtonElement) giode.Element {
 	j := s.Runner.Current
+	if j != nil && j.Cancelling {
+		cancel.Label("Cancelling…").Disabled(true)
+	} else {
+		cancel.Label("Cancel").Disabled(false)
+	}
 	if j == nil {
 		return components.Section("Running", nil,
 			giode.Row(giode.Styles{Gap: theme.Gap3, Align: giode.AlignCenter},

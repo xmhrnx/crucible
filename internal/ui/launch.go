@@ -39,6 +39,12 @@ func Launch() error {
 	hist, histErr := jobs.OpenHistory(settings.Dir())
 
 	var root *Root
+	var client *worker.Client
+	killWorker := func() {
+		if client != nil {
+			client.Kill()
+		}
+	}
 	app := giode.New(giode.Config{
 		Title:           appinfo.Name,
 		Size:            image.Pt(1440, 900),
@@ -49,13 +55,17 @@ func Launch() error {
 		Background:      "theme.background",
 		FileDropTargets: true,
 		OnFileDrop:      func(paths []string) { root.dropFiles(paths) },
+		// Stop the engine with the window, whatever it is doing, so it can't
+		// keep the GPU busy after the app is gone.
+		OnShutdown:    func() { killWorker() },
+		OnBeforeClose: func() { killWorker() },
 	})
 
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	client := worker.NewClient(exe, []string{"--worker", "--backend", cfg.Backend}, app.Post)
+	client = worker.NewClient(exe, []string{"--worker", "--backend", cfg.Backend}, app.Post)
 	runner := jobs.NewRunner(client, cfg, hist, tmp)
 	s := store.New(app, runner, cfg)
 	root = newRoot(s)
@@ -79,7 +89,7 @@ func Launch() error {
 			runner.StartWorker()
 		}
 	})
-	defer client.Shutdown()
+	defer client.Kill()
 	return app.Run(root.View)
 }
 
