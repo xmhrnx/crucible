@@ -30,7 +30,7 @@ default; the library above is built for your Mac's CPU only, hence `-arch arm64`
 giode build -arch arm64 macos     # → dist/macos/Crucible.app
 ```
 
-On Windows, in PowerShell (downloads portable CMake and MinGW GCC when missing; `cpu` or `vulkan`):
+On Windows, in PowerShell. It downloads portable CMake and MinGW GCC when missing, and builds the GPU (Vulkan) backend when it finds an NVIDIA, AMD or Intel Arc GPU, installing a pinned Vulkan SDK into `third_party\tools` if needed. Pass `cpu` to skip the GPU.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1

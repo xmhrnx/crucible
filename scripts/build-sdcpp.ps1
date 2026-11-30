@@ -3,6 +3,9 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1 [cpu|vulkan] [-Jobs N]
 #
+# Default: vulkan when an NVIDIA, AMD or Intel Arc GPU is present (the
+# Vulkan SDK is fetched if missing), cpu otherwise.
+#
 # Go's cgo compiles with MinGW GCC on Windows, so the library is built with
 # the same compiler: an MSVC build would not link. When CMake or GCC isn't
 # on PATH, portable copies are downloaded into third_party\tools and checked
@@ -11,14 +14,23 @@
 param([string]$Backend = "", [int]$Jobs = 0)
 
 $ErrorActionPreference = "Stop"
+# Windows PowerShell's progress bar slows large downloads many times over.
+$ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $root = Split-Path -Parent $PSScriptRoot
 $src = Join-Path $root "third_party\stable-diffusion.cpp"
 $tools = Join-Path $root "third_party\tools"
 
+# A discrete or Arc GPU gets the Vulkan backend; without one, the CPU.
 if ($Backend -eq "") {
-    if ($env:VULKAN_SDK) { $Backend = "vulkan" } else { $Backend = "cpu" }
+    $gpus = (Get-CimInstance Win32_VideoController).Name -join "; "
+    if ($env:VULKAN_SDK -or $gpus -cmatch "NVIDIA|GeForce|Radeon|AMD|\bArc\b") {
+        $Backend = "vulkan"
+        Write-Host "GPU found ($gpus): building the vulkan backend (pass cpu to build without it)"
+    } else {
+        $Backend = "cpu"
+    }
 }
 # GCC's precompiled header for sd.cpp is huge and every parallel compiler
 # loads it: with it on, a many-core machine runs out of memory.
@@ -26,10 +38,7 @@ $flags = @("-DSD_BUILD_EXAMPLES=OFF", "-DSD_WEBP=OFF", "-DSD_WEBM=OFF", "-DSD_BU
     "-DCMAKE_BUILD_TYPE=Release", "-DGGML_NATIVE=ON", "-DCMAKE_POSITION_INDEPENDENT_CODE=ON")
 switch ($Backend) {
     "cpu" { }
-    "vulkan" {
-        if (-not $env:VULKAN_SDK) { throw "The vulkan backend needs the Vulkan SDK (https://vulkan.lunarg.com); VULKAN_SDK isn't set." }
-        $flags += "-DSD_VULKAN=ON"
-    }
+    "vulkan" { $flags += "-DSD_VULKAN=ON" }
     "cuda" { throw "CUDA isn't available here: nvcc only works with MSVC on Windows, and Go's cgo links with MinGW GCC. Use vulkan for the GPU." }
     default { throw "unknown backend '$Backend' (cpu, vulkan)" }
 }
@@ -58,6 +67,34 @@ function Get-Portable([string]$Name, [string]$Url, [string]$Sha256) {
     Move-Item $tmp $dir
     return $dir
 }
+
+# The Vulkan SDK (headers, import library and the glslc shader compiler)
+# only ships as an installer. Run a pinned, checksummed copy unattended
+# into third_party\tools; Windows may ask for permission once.
+function Get-VulkanSDK {
+    $v = "1.4.363.1"
+    $dir = Join-Path $tools "VulkanSDK-$v"
+    if (-not (Test-Path (Join-Path $dir "Bin\glslc.exe"))) {
+        New-Item -ItemType Directory -Force -Path $tools | Out-Null
+        $exe = Join-Path $tools "vulkansdk-$v.exe"
+        Write-Host "downloading the Vulkan SDK $v (300 MB) into third_party\tools"
+        Invoke-WebRequest -UseBasicParsing -Uri "https://sdk.lunarg.com/sdk/download/$v/windows/vulkansdk-windows-X64-$v.exe" -OutFile $exe
+        $got = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+        if ($got -ne "c02932bd9a968b22d404536108adaacac908c081cd6b0113f5bfefc523dd0a6a") {
+            Remove-Item $exe
+            throw "Vulkan SDK download checksum mismatch ($got)"
+        }
+        Write-Host "installing the Vulkan SDK into $dir"
+        $p = Start-Process -FilePath $exe -Wait -PassThru -ArgumentList @(
+            "--root", "`"$dir`"", "--accept-licenses", "--default-answer", "--confirm-command", "install")
+        Remove-Item $exe
+        if ($p.ExitCode -ne 0 -or -not (Test-Path (Join-Path $dir "Bin\glslc.exe"))) {
+            throw "Vulkan SDK install failed (exit $($p.ExitCode)); install it from https://vulkan.lunarg.com and run this again"
+        }
+    }
+    return $dir
+}
+if ($Backend -eq "vulkan" -and -not $env:VULKAN_SDK) { $env:VULKAN_SDK = Get-VulkanSDK }
 
 $paths = @()
 if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
@@ -110,6 +147,7 @@ $envFile = Join-Path $root "third_party\build\env.ps1"
 $lines = @("`$env:CGO_ENABLED = '1'", "`$env:CC = 'gcc'", "`$env:CXX = 'g++'")
 if ($paths.Count -gt 0) { $lines += "`$env:Path = '" + ($paths -join ";") + ";' + `$env:Path" }
 if ($Backend -eq "vulkan") {
+    $lines += "`$env:VULKAN_SDK = '" + $env:VULKAN_SDK + "'"
     $lines += "`$env:CGO_LDFLAGS = '-L" + ($env:VULKAN_SDK -replace '\\', '/') + "/Lib'"
     $lines += "`$env:GOFLAGS = '-tags=vulkan'"
 }
