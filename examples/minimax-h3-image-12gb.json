@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "id": "minimax-h3-image-12gb",
+  "name": "MiniMax H3 Image (12–16 GB GPU)",
+  "description": "Tuned for NVIDIA/AMD GPUs with 12–16 GB of VRAM (Vulkan build)",
+  "architecture": "minimax-h3-image",
+  "backend": "sdcpp",
+  "tasks": [
+    "generate",
+    "edit"
+  ],
+  "components": {
+    "diffusion_model": {
+      "path": "./models/diffusion_models/minimax_h3_image_pruned-Q4_K_M.gguf",
+      "notes": "Q4_K_M (about 11 GB) or smaller fits a 12 GB card with room for the step's working memory; Q5_K and larger are streamed in segments every step, which is slower"
+    },
+    "vae": {
+      "path": "./models/vae/minimax_h3_image_vae_fp16.safetensors"
+    },
+    "text_encoders": [
+      {
+        "role": "llm",
+        "path": "./models/text_encoders/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+        "notes": "The Qwen3-VL-32B text encoder of MiniMax-H3"
+      }
+    ],
+    "loras": [
+      {
+        "id": "character-swap",
+        "name": "Character swap",
+        "path": "./models/loras/h3_image_character_swap_v1.safetensors",
+        "default_strength": 1,
+        "notes": "Third-party rank-16 LoRA: <Picture 1> is the scene, <Picture 2> the character"
+      }
+    ]
+  },
+  "engine_options": {
+    "flash_attention": true,
+    "vae_tiling": true,
+    "rng": "cpu",
+    "lora_apply_mode": "immediately",
+    "reference_size": 1024
+  },
+  "fixed": {
+    "sample_steps": 6,
+    "cfg_scale": 1,
+    "sample_method": "euler",
+    "scheduler": "minimax-h3-image"
+  },
+  "inputs": [
+    {
+      "id": "images",
+      "type": "image",
+      "bind": "ref_images",
+      "label": "Reference images (optional)",
+      "help": "The first image is <Picture 1>. References are scaled to a 1024 px short edge (engine option reference_size); raise it for more detail at the cost of speed.",
+      "modes": [
+        "single",
+        "batch",
+        "multi_ref"
+      ],
+      "default_mode": "multi_ref",
+      "max_refs": 16
+    },
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true,
+      "required": true,
+      "placeholder": "Edit <Picture 1>. Put a red scarf on the cat, preserving its face and the background.",
+      "help": "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added. No editing prefix is added for you."
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "help": "Start at 1024–2048; larger canvases and more references use more memory. Native is about 16 MP.",
+      "options": [
+        "match_input",
+        "1024x1024",
+        "1536x1536",
+        "2048x2048",
+        "2368x1760",
+        "1760x2368",
+        "2720x1536",
+        "1536x2720",
+        "4096x4096",
+        "4736x3552",
+        "3552x4736",
+        "5472x3072",
+        "3072x5472"
+      ],
+      "default": "1024x1024",
+      "multiple_of": 32,
+      "min": 128,
+      "max": 8192
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1
+    },
+    {
+      "id": "batch_count",
+      "type": "int",
+      "bind": "batch_count",
+      "label": "Batch count",
+      "advanced": true,
+      "min": 1,
+      "max": 8,
+      "default": 1
+    },
+    {
+      "id": "loras",
+      "type": "lora_stack",
+      "bind": "loras",
+      "label": "LoRAs",
+      "allow_external": true,
+      "max": 2,
+      "strength": {
+        "min": 0,
+        "max": 2,
+        "step": 0.05
+      }
+    }
+  ],
+  "presets": [
+    {
+      "name": "Quick (1 MP)",
+      "values": {
+        "size": "1024x1024"
+      }
+    },
+    {
+      "name": "Large (4 MP)",
+      "values": {
+        "size": "2048x2048"
+      }
+    },
+    {
+      "name": "Native (16 MP)",
+      "description": "Needs a lot of memory",
+      "values": {
+        "size": "4096x4096"
+      }
+    },
+    {
+      "name": "Character swap",
+      "values": {
+        "loras": [
+          {
+            "id": "character-swap",
+            "strength": 1
+          }
+        ]
+      }
+    }
+  ]
+}

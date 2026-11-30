@@ -19,7 +19,7 @@
         "default_strength": 1, "notes": "Third-party rank-16 LoRA: <Picture 1> is the scene, <Picture 2> the character" }
     ]
   },
-  "engine_options": { "flash_attention": true, "vae_tiling": true, "offload_params_to_cpu": true, "weight_type": "auto", "threads": "auto", "rng": "cpu" },
+  "engine_options": { "flash_attention": true, "rng": "cpu", "lora_apply_mode": "immediately", "reference_size": 1024 },
   "fixed": { "sample_steps": 6, "cfg_scale": 1, "sample_method": "euler", "scheduler": "minimax-h3-image" },
   "inputs": [
     { "id": "images", "type": "image", "bind": "ref_images", "label": "Reference images (optional)",
@@ -31,7 +31,7 @@
     { "id": "size", "type": "size", "bind": ["width", "height"], "label": "Size",
       "help": "Start at 1024–2048; larger canvases and more references use more memory. Native is about 16 MP.",
       "options": ["match_input", "1024x1024", "2048x2048", "2368x1760", "1760x2368", "2720x1536", "1536x2720", "4096x4096", "4736x3552", "3552x4736", "5472x3072", "3072x5472"],
-      "default": "2048x2048", "multiple_of": 32, "min": 128, "max": 8192 },
+      "default": "1024x1024", "multiple_of": 32, "min": 128, "max": 8192 },
     { "id": "seed", "type": "seed", "bind": "seed", "label": "Seed", "default": -1 },
     { "id": "batch_count", "type": "int", "bind": "batch_count", "label": "Batch count", "advanced": true, "min": 1, "max": 8, "default": 1 },
     { "id": "loras", "type": "lora_stack", "bind": "loras", "label": "LoRAs", "allow_external": true, "max": 2,

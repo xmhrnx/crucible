@@ -51,6 +51,10 @@ build tags are needed. stable-diffusion.cpp is pinned as a submodule in `third_p
 
 The app reads manifests from `manifests/` next to the executable and from the folders in Settings.
 Copy an example from `examples/`, point its paths at your model files, or use **New manifest**.
+For MiniMax H3 Image there are tuned versions: `minimax-h3-image-mac.json` (Apple Silicon, 48 GB or
+more) and `minimax-h3-image-12gb.json` (NVIDIA/AMD GPUs with 12–16 GB of VRAM). On a 12–16 GB card,
+leave "Never split the model into segments" off: the diffusion model is larger than the card and has
+to be streamed.
 
 ```bash
 go run ./cmd/app validate examples/*.json
