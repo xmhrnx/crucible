@@ -24,8 +24,17 @@ esac
 if [ ! -f "$src/CMakeLists.txt" ] || [ ! -f "$src/ggml/CMakeLists.txt" ]; then
   git -C "$root" submodule update --init --recursive third_party/stable-diffusion.cpp
 fi
+command -v cmake >/dev/null || {
+  echo "cmake not found. macOS: brew install cmake (or install CMake.app from cmake.org);" >&2
+  echo "Debian/Ubuntu: sudo apt install cmake; Windows: winget install Kitware.CMake" >&2
+  exit 1
+}
+generator="${CMAKE_GENERATOR:-}"
+if [ -z "$generator" ]; then
+  if command -v ninja >/dev/null; then generator=Ninja; else generator="Unix Makefiles"; fi
+fi
 build="$root/third_party/build/$backend"
-cmake -S "$src" -B "$build" -G "${CMAKE_GENERATOR:-Ninja}" "${flags[@]}"
+cmake -S "$src" -B "$build" -G "$generator" "${flags[@]}"
 cmake --build "$build" --config Release -j "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 
 # Merge every static library the build produced into one archive, so the

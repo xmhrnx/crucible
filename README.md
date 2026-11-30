@@ -9,7 +9,7 @@ a separate worker process so a crash in ggml never takes the window down.
 
 ## Build
 
-Needs Go, a C/C++ toolchain, CMake and Ninja. No Python.
+Needs Go, a C/C++ toolchain (Xcode Command Line Tools on macOS) and CMake; Ninja is used when present. No Python.
 
 ```bash
 git submodule update --init --recursive
