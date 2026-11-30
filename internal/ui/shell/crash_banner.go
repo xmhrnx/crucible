@@ -33,9 +33,11 @@ func (c *CrashBanner) View() giode.Element {
 	if r.State != jobs.WorkerCrashed {
 		return components.Hidden()
 	}
-	var tail []string
-	for _, l := range r.Client.Logs.Tail(4) {
-		tail = append(tail, l.Msg)
+	tail := r.Client.Causes()
+	if len(tail) == 0 {
+		for _, l := range r.Client.Logs.Tail(4) {
+			tail = append(tail, l.Msg)
+		}
 	}
 	return giode.Stack(giode.Styles{Width: -1, Padding: giode.Inset{Top: 12, Right: 16, Left: 16}},
 		giode.Stack(giode.Styles{Width: -1, Gap: 8},

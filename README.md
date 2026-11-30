@@ -44,8 +44,8 @@ powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1
 giode run
 ```
 
-CUDA and Vulkan builds also need the Go build tag: `go build -tags vulkan ./cmd/app` (or `tags = "vulkan"` in
-`giode.toml`). stable-diffusion.cpp is pinned as a submodule in `third_party/stable-diffusion.cpp`.
+The build script records the backend's link flags in `internal/engine/sdcpp/zz_backend_gen.go`, so no
+build tags are needed. stable-diffusion.cpp is pinned as a submodule in `third_party/stable-diffusion.cpp`.
 
 ## Use
 

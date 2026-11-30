@@ -30,11 +30,12 @@ type Client struct {
 	next    int
 	alive   bool
 	killing bool
+	causes  []string
 }
 
 // NewClient prepares a client; Start launches the process.
 func NewClient(exe string, args []string, post func(func())) *Client {
-	return &Client{Exe: exe, Args: args, Post: post, Logs: NewLogRing(500)}
+	return &Client{Exe: exe, Args: args, Post: post, Logs: NewLogRing(5000)}
 }
 
 // Start launches the worker and sends hello.
@@ -44,6 +45,7 @@ func (c *Client) Start() error {
 		c.mu.Unlock()
 		return nil
 	}
+	c.causes = nil
 	cmd := exec.Command(c.Exe, c.Args...)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -116,6 +118,9 @@ func (c *Client) readEvents(r io.Reader) {
 		}
 		if ev.Type == EvLog {
 			c.Logs.Add(LogLine{ev.Level, ev.Msg})
+			if ev.Level == "error" {
+				c.noteCause(ev.Msg)
+			}
 		}
 		if ev.Type == EvError {
 			c.Logs.Add(LogLine{"error", ev.Code + ": " + ev.Msg})
@@ -132,6 +137,7 @@ func (c *Client) readStderr(r io.Reader) {
 	sc := bufio.NewScanner(r)
 	for sc.Scan() {
 		c.Logs.Add(LogLine{"stderr", sc.Text()})
+		c.noteCause(sc.Text())
 	}
 }
 

@@ -2,3 +2,4 @@ dist/
 *.test
 third_party/build/
 third_party/tools/
+internal/engine/sdcpp/zz_backend_gen.go
