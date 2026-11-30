@@ -14,7 +14,7 @@ import (
 
 var roleHelp = map[string]string{
 	"clip_l": "CLIP-L text encoder", "clip_g": "CLIP-G text encoder", "t5xxl": "T5-XXL text encoder",
-	"llm": "Language model text encoder (Qwen2.5-VL)", "llm_vision": "Vision projector (mmproj) of the language model",
+	"llm": "Language-model text encoder (Qwen2.5-VL for Qwen-Image, Qwen3-VL for MiniMax H3)", "llm_vision": "Vision tower of the language model (the mmproj file); only needed when it isn't inside the text encoder file",
 	"clip_vision": "CLIP vision encoder",
 }
 

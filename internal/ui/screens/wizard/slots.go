@@ -10,7 +10,7 @@ type slot struct {
 
 var roleLabels = map[string]string{
 	"model": "Checkpoint", "diffusion_model": "Diffusion model", "vae": "VAE", "clip_l": "CLIP-L", "clip_g": "CLIP-G",
-	"t5xxl": "T5-XXL", "llm": "Language model", "llm_vision": "Vision projector", "preview_decoder": "Preview decoder",
+	"t5xxl": "T5-XXL", "llm": "Language model", "llm_vision": "Vision tower (mmproj)", "preview_decoder": "Preview decoder",
 }
 
 // slotsFor lists the files an architecture needs. Single-file

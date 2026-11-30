@@ -367,7 +367,7 @@ modes are valid. The authoritative table, with sd.cpp field names and known limi
 | `flux-kontext` | `diffusion_model`, `vae` | `clip_l`, `t5xxl` | single, batch, multi_ref | Reference-image editing. |
 | `qwen-image` | `diffusion_model`, `vae` | `llm` | single, batch | |
 | `qwen-image-edit` | `diffusion_model`, `vae` | `llm`, `llm_vision` | single, batch, multi_ref (3) | Instruction editing. |
-| `minimax-h3-image` | `diffusion_model`, `vae` | `llm` (Qwen3-VL-32B of MiniMax-H3) | single, batch, multi_ref (16) | Generation and editing. Distilled: 6 steps, CFG 1, euler with the `minimax-h3-image` sigma schedule, so these are `fixed` and there is no negative prompt, mask or strength. Sizes on multiples of 32; start at 1024–2048 (native is about 16 MP). Refer to references as `<Picture 1>`… in the prompt. |
+| `minimax-h3-image` | `diffusion_model`, `vae` | `llm` (Qwen3-VL-32B of MiniMax-H3), `llm_vision` (optional: its vision tower, the mmproj file, when it isn't inside the `llm` file; editing needs it) | single, batch, multi_ref (16) | Generation and editing. Distilled: 6 steps, CFG 1, euler with the `minimax-h3-image` sigma schedule, so these are `fixed` and there is no negative prompt, mask or strength. Sizes on multiples of 32; start at 1024–2048 (native is about 16 MP). Refer to references as `<Picture 1>`… in the prompt. |
 
 A complete manifest for each of `sdxl`, `flux-kontext`, `qwen-image-edit`, `flux-dev` and
 `minimax-h3-image` is in [`examples/`](../examples).

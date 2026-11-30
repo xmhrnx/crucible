@@ -118,7 +118,9 @@ var capabilities = []Capability{
 		// references addressed as <Picture N>. sd.cpp runs it with
 		// --sigmas minimax-h3-image; it has no prompt expansion.
 		Key: "minimax-h3-image", Label: "MiniMax H3 Image", SDCpp: true, Tasks: []string{"generate", "edit"},
-		TextEncoders: []string{"llm"}, RequiredRoles: []string{"llm"},
+		// llm_vision: the Qwen3-VL vision tower (an mmproj GGUF) when it
+		// isn't inside the llm file; reference-image editing needs it.
+		TextEncoders: []string{"llm", "llm_vision"}, RequiredRoles: []string{"llm"},
 		Binds: []string{"prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "batch_count", "ref_images", "loras"},
 		Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef}, MaxRefs: 16, VAECount: 1,
 		DefaultSize: "2048x2048", MatchInputPixels: 2048 * 2048, DefaultSteps: 6, DefaultCFG: 1, DefaultSampler: "euler", MultipleOf: 32,

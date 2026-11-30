@@ -40,7 +40,7 @@ Load-time options map to context keys: components to `model_path`, `diffusion_mo
 | `flux-kontext` | `diffusion_model`, `vae` | `clip_l`, `t5xxl` | single, batch, multi_ref | 4 | `guidance`, `flow_shift`, `ref_images` |
 | `qwen-image` | `diffusion_model`, `vae` | `llm` | single, batch | — | `flow_shift` |
 | `qwen-image-edit` | `diffusion_model`, `vae` | `llm`, `llm_vision` | single, batch, multi_ref | 3 | `flow_shift`, `ref_images` |
-| `minimax-h3-image` | `diffusion_model`, `vae` | `llm` | single, batch, multi_ref | 16 | see below |
+| `minimax-h3-image` | `diffusion_model`, `vae` | `llm`, `llm_vision` (optional) | single, batch, multi_ref | 16 | see below |
 
 Every architecture except `minimax-h3-image` also takes: `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`,
 `sample_method`, `scheduler`, `width`, `height`, `seed`, `batch_count`, `strength`, `eta`,
@@ -72,7 +72,9 @@ sd-cli --diffusion-model minimax_h3_image_pruned_bf16.safetensors \
 
 - The manifest fixes `sample_steps` 6, `cfg_scale` 1, `sample_method` euler and `scheduler`
   `minimax-h3-image` (the adapter passes it as the sigma schedule).
-- Text encoder: MiniMax-H3's Qwen3-VL-32B, as `--llm`. No prompt expansion in sd.cpp.
+- Text encoder: MiniMax-H3's Qwen3-VL-32B, as `--llm`, including its vision tower and DeepStack
+  mergers; when the vision tower is a separate file (an `mmproj` GGUF), pass it as `llm_vision`.
+  No prompt expansion in sd.cpp.
 - Up to 16 reference images (`-r`, repeatable), numbered `<Picture 1>`… in argument order; no
   editing prefix is added. Reference images work best with a short edge of 1024–2048 px.
 - Width and height are aligned up to a multiple of 32. Start at 1024–2048; the model is native at
