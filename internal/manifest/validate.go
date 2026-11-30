@@ -3,9 +3,11 @@ package manifest
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"crucible/internal/engine"
+	"crucible/internal/gguf"
 )
 
 // Validate runs every check: the schema, the rules the schema can't
@@ -40,6 +42,7 @@ func Semantic(m *Manifest) Issues {
 		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s", cap.Label)
 	}
 	checkDistilled(&is, m, cap)
+	checkModelArgs(&is, m)
 	checkComponents(&is, m, cap)
 	ids := checkInputs(&is, m, cap)
 	checkFixed(&is, m, cap)
@@ -247,6 +250,11 @@ func CheckFiles(m *Manifest, base string) Issues {
 				if msg := CheckHeader(f, slot.Role, cap); msg != "" {
 					is.add(Warning, slot.Pointer+"/path", "%s", msg)
 				}
+				if names := comfyOnly(f); len(names) > 0 {
+					is = append(is, Issue{Path: slot.Pointer + "/path", Severity: Error, Fix: FixComfyGGUF,
+						Message: fmt.Sprintf("%s was made for ComfyUI (%s stored in a ComfyUI-only layout); stable-diffusion.cpp can't load it until it's converted",
+							filepath.Base(f), strings.Join(names, ", "))})
+				}
 			}
 		}
 	}
@@ -273,4 +281,37 @@ func containsStr(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// FixComfyGGUF is the Issue.Fix for a GGUF that needs gguf.Fix.
+const FixComfyGGUF = "convert_comfy_gguf"
+
+// comfyOnly lists the tensors a GGUF stores in ComfyUI-GGUF's own layout.
+func comfyOnly(path string) []string {
+	if !strings.EqualFold(filepath.Ext(path), ".gguf") {
+		return nil
+	}
+	g, err := gguf.Open(path)
+	if err != nil {
+		return nil
+	}
+	return g.NeedsFix()
+}
+
+// checkModelArgs flags known model variants that need a stable-diffusion.cpp
+// model argument the manifest doesn't pass.
+func checkModelArgs(is *Issues, m *Manifest) {
+	if m.Architecture != "qwen-image-edit" || m.Components.DiffusionModel == nil {
+		return
+	}
+	if !strings.Contains(strings.ToLower(m.Components.DiffusionModel.Path.String()), "2511") {
+		return
+	}
+	args := ""
+	if m.EngineOptions != nil {
+		args = m.EngineOptions.ModelArgs
+	}
+	if !strings.Contains(args, "qwen_image_zero_cond_t=true") {
+		is.add(Warning, "/engine_options/model_args", "Qwen Image Edit 2511 needs model_args \"qwen_image_zero_cond_t=true\"; without it edits come out much worse")
+	}
 }

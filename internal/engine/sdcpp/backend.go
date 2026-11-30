@@ -113,6 +113,9 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 	if opts.RNG != "" {
 		o.str("rng_type", opts.RNG)
 	}
+	if opts.ModelArgs != "" {
+		o.str("model_args", opts.ModelArgs)
+	}
 	var onCPU []string
 	if opts.KeepTextEncoderOnCPU {
 		onCPU = append(onCPU, "te=cpu")

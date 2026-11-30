@@ -115,7 +115,8 @@
         "keep_vae_on_cpu": { "type": "boolean" },
         "weight_type": { "$ref": "#/$defs/weightType" },
         "threads": { "oneOf": [{ "const": "auto" }, { "type": "integer", "minimum": 1 }] },
-        "rng": { "enum": ["cuda", "cpu", "std_default"] }
+        "rng": { "enum": ["cuda", "cpu", "std_default"] },
+        "model_args": { "type": "string" }
       }
     },
     "bindTarget": {

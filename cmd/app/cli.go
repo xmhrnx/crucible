@@ -18,12 +18,15 @@ func cli(args []string) (code int, handled bool) {
 		return runJob(args[1:]), true
 	case "bench":
 		return bench(args[1:]), true
+	case "fix-gguf":
+		return fixGGUF(args[1:]), true
 	case "-h", "--help", "help":
 		fmt.Println(`usage:
   app                                   open the app
   app validate <manifest.json>...       validate manifests and their files
   app run --manifest m.json --job job.json [--input dir] [--backend b]
-  app bench --manifest m.json --job job.json [--runs 3] [--backend b]`)
+  app bench --manifest m.json --job job.json [--runs 3] [--backend b]
+  app fix-gguf <in.gguf> [out.gguf]     convert a ComfyUI-GGUF file for stable-diffusion.cpp`)
 		return 0, true
 	}
 	return 0, false

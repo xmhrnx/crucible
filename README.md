@@ -66,6 +66,10 @@ go run ./cmd/app bench --manifest examples/sdxl.json --job job.json --runs 3
 
 `job.json` holds input values by input id, e.g. `{"values": {"prompt": "a red fox"}}`.
 
+GGUF files made for ComfyUI-GGUF can store tensors in a layout only ComfyUI reads (a
+`comfy.gguf.orig_shape.*` key). Validation flags them, and the editor's **Convert** button (or
+`app fix-gguf file.gguf`) writes a copy stable-diffusion.cpp loads, next to the original.
+
 ## Layout
 
 ```

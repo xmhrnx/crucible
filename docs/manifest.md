@@ -163,6 +163,7 @@ the model, and the run view says why.
 | `keep_vae_on_cpu` | boolean | `false` | Run the VAE on the CPU. |
 | `weight_type` | string | `"auto"` | Convert weights to this type on load: `auto` (keep each file's own types), `f32`, `f16`, `bf16`, `q8_0`, `q5_0`, `q5_1`, `q4_0`, `q4_1`, `q4_K`, `q5_K`, `q6_K`, `q3_K`, `q2_K`. |
 | `threads` | integer or `"auto"` | `"auto"` | CPU threads for work on the CPU. `"auto"` uses the physical core count (or the app's thread setting). |
+| `model_args` | string | `""` | Passed to stable-diffusion.cpp as its `--model-args`, for model variants that need a switch: Qwen Image Edit 2511 needs `qwen_image_zero_cond_t=true`. |
 | `rng` | string | `"cuda"` | Random number generator for the initial noise: `cuda` (matches other tools' seeds), `cpu`, or `std_default`. Keep it fixed to reproduce images. |
 
 ---

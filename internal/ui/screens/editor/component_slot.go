@@ -21,7 +21,16 @@ func componentSlot(s *store.Store, d *Draft, pointer, label, help string, get fu
 				giode.Text(spec.String()+"  ·  edit in the JSON tab", theme.Mono(12).With(giode.Styles{Color: theme.Muted}))),
 			issues)
 	}
-	return props.Path(s, d.Key(pointer), label, dirOf(d.Path), issues,
+	field := props.Path(s, d.Key(pointer), label, dirOf(d.Path), issues,
 		func() string { return get().String() },
 		func(v string) { set(manifest.File(v)); d.Changed() })
+	if !needsConvert(issues) || len(spec.Files) != 1 {
+		return field
+	}
+	src := manifest.ResolvePath(dirOf(d.Path), spec.Files[0])
+	conv := convertFor(s, d.Path+pointer).View(s, src, func(dst string) {
+		set(manifest.File(manifest.Relativize(dirOf(d.Path), dst)))
+		d.Structural()
+	})
+	return giode.Stack(giode.Styles{Width: -1, Gap: 8}, field, conv)
 }

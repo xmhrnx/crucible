@@ -16,6 +16,9 @@ type Options struct {
 	WeightType           string  `json:"weight_type,omitempty"`
 	Threads              Threads `json:"threads,omitzero"`
 	RNG                  string  `json:"rng,omitempty"`
+	// ModelArgs is passed to stable-diffusion.cpp as is (its --model-args),
+	// e.g. "qwen_image_zero_cond_t=true" for Qwen Image Edit 2511.
+	ModelArgs string `json:"model_args,omitempty"`
 }
 
 // Threads is a thread count; 0 means "auto".

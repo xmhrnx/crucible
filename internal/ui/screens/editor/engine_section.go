@@ -33,5 +33,7 @@ func engineSection(d *Draft) giode.Element {
 			props.Select(d.Key("/engine_options/rng"), "Noise RNG", d.Issues.At("/engine_options/rng"), []string{"cuda", "cpu", "std_default"}, nil,
 				func() string { return or(o.RNG, "cuda") }, func(v string) { o.RNG = v; d.Changed() }),
 		),
+		props.Mono(d.Key("/engine_options/model_args"), "Model arguments (stable-diffusion.cpp --model-args)", "e.g. qwen_image_zero_cond_t=true",
+			d.Issues.At("/engine_options/model_args"), func() string { return o.ModelArgs }, func(v string) { o.ModelArgs = v; d.Changed() }),
 	)
 }

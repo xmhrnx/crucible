@@ -94,7 +94,7 @@ var capabilities = []Capability{
 		Key: "flux-kontext", SDCpp: true, Label: "Flux.1 Kontext", Tasks: []string{"edit"},
 		TextEncoders: []string{"clip_l", "t5xxl"}, RequiredRoles: []string{"clip_l", "t5xxl"},
 		Binds: with(commonBinds, "guidance", "flow_shift", "ref_images"), Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef},
-		MaxRefs: 4, VAECount: 1, DefaultSize: "match_input", DefaultSteps: 20, DefaultCFG: 1, DefaultSampler: "euler",
+		MaxRefs: 4, VAECount: 1, DefaultSize: "match_input", MatchInputPixels: 1024 * 1024, DefaultSteps: 20, DefaultCFG: 1, DefaultSampler: "euler",
 		UsesGuidance: true, HeaderSignature: []string{"double_blocks", "single_blocks"},
 	},
 	{
@@ -108,7 +108,7 @@ var capabilities = []Capability{
 		Key: "qwen-image-edit", SDCpp: true, Label: "Qwen-Image-Edit", Tasks: []string{"edit"},
 		TextEncoders: []string{"llm", "llm_vision"}, RequiredRoles: []string{"llm", "llm_vision"},
 		Binds: with(commonBinds, "flow_shift", "ref_images"), Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef},
-		MaxRefs: 3, VAECount: 1, DefaultSize: "match_input", DefaultSteps: 20, DefaultCFG: 2.5, DefaultSampler: "euler",
+		MaxRefs: 3, VAECount: 1, DefaultSize: "match_input", MatchInputPixels: 1024 * 1024, DefaultSteps: 20, DefaultCFG: 2.5, DefaultSampler: "euler",
 		HeaderSignature: []string{"transformer_blocks", "img_in"},
 	},
 	{
