@@ -11,8 +11,9 @@ import (
 
 // setParams fills image generation options from the job. Zero values are
 // left unset so sd.cpp applies the model's defaults; tensors it creates
-// are appended to owned for the caller to free.
-func setParams(o *opt, p engine.Params, owned *[]*C.sd_tensor_t) error {
+// are appended to owned for the caller to free. Reference images are shrunk
+// to a short side of refShort when it is above 0.
+func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) error {
 	o.str("prompt", p.Prompt)
 	if p.NegativePrompt != "" {
 		o.str("negative_prompt", p.NegativePrompt)
@@ -58,7 +59,7 @@ func setParams(o *opt, p engine.Params, owned *[]*C.sd_tensor_t) error {
 		if p.Strength > 0 {
 			o.float("strength", p.Strength)
 		}
-		t, err := imageTensor(p.InitImage, false)
+		t, err := imageTensor(p.InitImage, false, 0)
 		if err != nil {
 			return err
 		}
@@ -66,7 +67,7 @@ func setParams(o *opt, p engine.Params, owned *[]*C.sd_tensor_t) error {
 		o.tensor("init_image", t)
 	}
 	if p.Mask != "" {
-		t, err := imageTensor(p.Mask, true)
+		t, err := imageTensor(p.Mask, true, 0)
 		if err != nil {
 			return err
 		}
@@ -75,7 +76,7 @@ func setParams(o *opt, p engine.Params, owned *[]*C.sd_tensor_t) error {
 	}
 	var refs []*C.sd_tensor_t
 	for _, path := range p.RefImages {
-		t, err := imageTensor(path, false)
+		t, err := imageTensor(path, false, refShort)
 		if err != nil {
 			return err
 		}

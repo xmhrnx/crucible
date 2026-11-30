@@ -30,6 +30,9 @@ type Options struct {
 	// LoRAApplyMode is "auto", "immediately" (merge into the weights at
 	// load) or "at_runtime" (extra work every step).
 	LoRAApplyMode string `json:"lora_apply_mode,omitempty"`
+	// ReferenceSize caps the short side of reference images in pixels;
+	// 0 uses the architecture's default.
+	ReferenceSize int `json:"reference_size,omitempty"`
 }
 
 // Threads is a thread count; 0 means "auto".

@@ -119,7 +119,8 @@
         "model_args": { "type": "string" },
         "max_vram": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
         "disable_segmented_compute": { "type": "boolean" },
-        "lora_apply_mode": { "enum": ["auto", "immediately", "at_runtime"] }
+        "lora_apply_mode": { "enum": ["auto", "immediately", "at_runtime"] },
+        "reference_size": { "type": "integer", "minimum": 0 }
       }
     },
     "bindTarget": {

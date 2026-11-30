@@ -8,18 +8,19 @@ import "C"
 import (
 	"fmt"
 	"image"
-	"image/draw"
 	_ "image/jpeg" // decode JPEG inputs
 	_ "image/png"  // decode PNG inputs
 	"os"
 	"unsafe"
 
+	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp" // decode WebP inputs
 )
 
 // imageTensor loads an image file as a U8 [C,W,H] tensor with channels
-// RGB (or one gray channel for masks). The caller frees it.
-func imageTensor(path string, gray bool) (*C.sd_tensor_t, error) {
+// RGB (or one gray channel for masks), shrunk so its short side is at most
+// maxShort when that is above 0. The caller frees it.
+func imageTensor(path string, gray bool, maxShort int) (*C.sd_tensor_t, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -30,9 +31,13 @@ func imageTensor(path string, gray bool) (*C.sd_tensor_t, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	b := src.Bounds()
-	w, h := b.Dx(), b.Dy()
+	w, h := shrunk(b.Dx(), b.Dy(), maxShort)
 	rgba := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.Draw(rgba, rgba.Bounds(), src, b.Min, draw.Src)
+	if w == b.Dx() && h == b.Dy() {
+		draw.Draw(rgba, rgba.Bounds(), src, b.Min, draw.Src)
+	} else {
+		draw.CatmullRom.Scale(rgba, rgba.Bounds(), src, b, draw.Src, nil)
+	}
 	ch := 3
 	if gray {
 		ch = 1
@@ -83,4 +88,14 @@ func tensorToRGBA(t *C.sd_tensor_t) *image.RGBA {
 		}
 	}
 	return img
+}
+
+// shrunk scales w×h down, keeping its aspect, so the short side is at most
+// maxShort.
+func shrunk(w, h, maxShort int) (int, int) {
+	short := min(w, h)
+	if maxShort <= 0 || short <= maxShort {
+		return w, h
+	}
+	return max(1, w*maxShort/short), max(1, h*maxShort/short)
 }

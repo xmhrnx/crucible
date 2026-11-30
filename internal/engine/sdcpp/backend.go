@@ -160,6 +160,18 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 	return nil
 }
 
+// refShortSide is the manifest's reference_size, or the architecture's
+// default. MiniMax's encoder runs every reference through Qwen3-VL at up to
+// ~12.8 MP: a phone photo costs thousands of vision tokens and minutes of
+// encoding, and sd.cpp then keeps its latent at a 2048 short side.
+func (b *Backend) refShortSide() int {
+	if n := b.spec.Options.ReferenceSize; n > 0 {
+		return n
+	}
+	c, _ := engine.Lookup(b.spec.Architecture)
+	return c.RefShortSide
+}
+
 // Unload frees the context and its weights.
 func (b *Backend) Unload() error {
 	if b.ctx != nil {
@@ -192,7 +204,7 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 			C.sd_tensor_free(x)
 		}
 	}()
-	if err := setParams(&o, p, &owned); err != nil {
+	if err := setParams(&o, p, b.refShortSide(), &owned); err != nil {
 		return nil, t, err
 	}
 	if b.spec.Options.VAETiling {

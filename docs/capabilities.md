@@ -77,6 +77,10 @@ sd-cli --diffusion-model minimax_h3_image_pruned_bf16.safetensors \
   No prompt expansion in sd.cpp.
 - Up to 16 reference images (`-r`, repeatable), numbered `<Picture 1>`… in argument order; no
   editing prefix is added. Reference images work best with a short edge of 1024–2048 px.
+  Crucible scales references down to a 1024 px short edge by default (`engine_options.reference_size`
+  changes it): sd.cpp feeds each one to the Qwen3-VL vision tower at up to ~12.8 MP and keeps its
+  latent at up to a 2048 px short edge, so a full-size photo costs thousands of tokens in the 32B
+  encoder and in every diffusion step.
 - Width and height are aligned up to a multiple of 32. Start at 1024–2048; the model is native at
   about 16 MP, and larger canvases and more references use more memory.
 - No mask input is documented, so there is no `mask` bind.

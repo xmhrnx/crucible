@@ -167,6 +167,7 @@ the model, and the run view says why.
 | `max_vram` | string | unset | GPU memory budget in GiB for stable-diffusion.cpp (`--max-vram`): `"24"`, `"0"` (the device's free memory), or `"-2"` (free memory minus 2 GiB). Unset uses the device's own budget; on Apple GPUs that's Metal's recommended working set, often well below your RAM. |
 | `disable_segmented_compute` | boolean | `false` | When a model looks too big for the budget, stable-diffusion.cpp runs it in segments and streams weights every step, which is much slower. This runs it in one piece instead; it can fail if memory really runs out. |
 | `lora_apply_mode` | string | `"auto"` | `immediately` merges LoRAs into the weights at load (fast steps, slower load), `at_runtime` adds work every step. `auto` picks `at_runtime` for quantized weights. |
+| `reference_size` | integer | model default | Reference images whose short side is longer are scaled down to it (keeping their aspect) before they reach the engine. `minimax-h3-image` defaults to 1024: its encoder runs each reference through the Qwen3-VL vision tower and 32B LLM at up to ~12.8 MP, so a full-size photo can take minutes to encode. Other architectures pass references as they are. |
 | `rng` | string | `"cuda"` | Random number generator for the initial noise: `cuda` (matches other tools' seeds), `cpu`, or `std_default`. Keep it fixed to reproduce images. |
 
 ---
