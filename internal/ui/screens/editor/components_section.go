@@ -54,11 +54,20 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 	if c.Model == nil {
 		for _, role := range cap.TextEncoders {
 			idx := encoderIndex(m, role)
-			ptr := "/components/text_encoders"
+			// A role not in the manifest yet gets a pointer no issue uses,
+			// so it doesn't show the other encoders' issues.
+			ptr := "/components/text_encoders/new-" + role
 			if idx >= 0 {
 				ptr = fmt.Sprintf("/components/text_encoders/%d", idx)
 			}
-			rows = append(rows, componentSlot(s, d, ptr, "Text encoder · "+role, roleHelp[role],
+			label := "Text encoder · " + role
+			if role == "llm_vision" {
+				label = "Vision tower (mmproj)"
+			}
+			if !required(cap, role) {
+				label += " (optional)"
+			}
+			rows = append(rows, componentSlot(s, d, ptr, label, roleHelp[role],
 				func() manifest.PathSpec {
 					if i := encoderIndex(m, role); i >= 0 {
 						return c.TextEncoders[i].Path
@@ -66,11 +75,15 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 					return manifest.PathSpec{}
 				},
 				func(p manifest.PathSpec) {
-					if i := encoderIndex(m, role); i >= 0 {
+					i := encoderIndex(m, role)
+					switch {
+					case i >= 0 && p.IsEmpty() && !required(cap, role):
+						c.TextEncoders = append(c.TextEncoders[:i], c.TextEncoders[i+1:]...)
+					case i >= 0:
 						c.TextEncoders[i].Path = p
-						return
+					case !p.IsEmpty():
+						c.TextEncoders = append(c.TextEncoders, manifest.TextEncoder{Role: role, Path: p, Optional: !required(cap, role)})
 					}
-					c.TextEncoders = append(c.TextEncoders, manifest.TextEncoder{Role: role, Path: p, Optional: !required(cap, role)})
 				}))
 		}
 	}

@@ -146,6 +146,11 @@ func (sc *Screen) View() giode.Element {
 	}
 	sc.shortcuts()
 	sc.save.Disabled(!d.Dirty())
+	if d.Dirty() {
+		sc.save.Styles(theme.PrimaryButton())
+	} else {
+		sc.save.Styles(theme.PrimaryButton().With(giode.Styles{Opacity: 0.4}))
+	}
 	sc.revert.Disabled(!d.Dirty())
 	var body giode.Element
 	if sc.tabs.Selected() == 1 {
