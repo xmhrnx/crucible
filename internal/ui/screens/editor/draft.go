@@ -39,6 +39,11 @@ func NewDraft(doc *manifest.Doc) *Draft {
 		d.ParseErr = doc.ParseErr
 	}
 	d.validate()
+	// Older wizards saved optional encoder slots with empty paths, which
+	// fail validation; drop them so a save fixes the file.
+	if d.M != nil && manifest.PruneEmptyOptional(d.M) {
+		d.Changed()
+	}
 	return d
 }
 

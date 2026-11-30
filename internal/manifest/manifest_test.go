@@ -83,3 +83,18 @@ func fillPaths(m *Manifest) {
 		c.TextEncoders[i].Path = File("te.gguf")
 	}
 }
+
+func TestPruneEmptyOptional(t *testing.T) {
+	m := Template("minimax-h3-image")
+	if len(m.Components.TextEncoders) != 1 || m.Components.TextEncoders[0].Role != "llm" {
+		t.Fatalf("template encoders %+v", m.Components.TextEncoders)
+	}
+	m.Components.TextEncoders = append(m.Components.TextEncoders, TextEncoder{Role: "llm_vision", Path: File("")})
+	if !PruneEmptyOptional(m) || len(m.Components.TextEncoders) != 1 {
+		t.Fatalf("not pruned: %+v", m.Components.TextEncoders)
+	}
+	m.Components.TextEncoders[0].Path = File("")
+	if PruneEmptyOptional(m) {
+		t.Fatal("pruned the required llm slot")
+	}
+}

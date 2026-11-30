@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"crucible/internal/engine"
 	"crucible/internal/library"
 	"crucible/internal/manifest"
 )
@@ -38,10 +39,27 @@ func build(arch, name, dir string, files map[string]string) (string, error) {
 	for i := range c.TextEncoders {
 		c.TextEncoders[i].Path = rel(files[c.TextEncoders[i].Role])
 	}
+	if cap, ok := engine.Lookup(arch); ok {
+		for _, role := range cap.TextEncoders {
+			if p := files[role]; p != "" && !hasRole(c.TextEncoders, role) {
+				c.TextEncoders = append(c.TextEncoders, manifest.TextEncoder{Role: role, Path: rel(p), Optional: true})
+			}
+		}
+	}
+	manifest.PruneEmptyOptional(m)
 	if p := files["preview_decoder"]; p != "" {
 		c.PreviewDecoder = &manifest.Component{Path: rel(p), Optional: true}
 	}
 	path := library.NewPath(dir, m.ID)
 	_, err := manifest.Save(path, m)
 	return path, err
+}
+
+func hasRole(list []manifest.TextEncoder, role string) bool {
+	for _, te := range list {
+		if te.Role == role {
+			return true
+		}
+	}
+	return false
 }

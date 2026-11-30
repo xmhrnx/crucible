@@ -252,7 +252,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 				}
 				if names := comfyOnly(f); len(names) > 0 {
 					is = append(is, Issue{Path: slot.Pointer + "/path", Severity: Error, Fix: FixComfyGGUF,
-						Message: fmt.Sprintf("%s was made for ComfyUI (%s stored in a ComfyUI-only layout); stable-diffusion.cpp can't load it until it's converted",
+						Message: fmt.Sprintf("stable-diffusion.cpp can't load %s as it is: its %s is stored in the ComfyUI-GGUF layout. Convert makes a copy it can load; the original stays as it is",
 							filepath.Base(f), strings.Join(names, ", "))})
 				}
 			}

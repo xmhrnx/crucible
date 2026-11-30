@@ -29,7 +29,7 @@ func Template(arch string) *Manifest {
 	} else {
 		m.Components.DiffusionModel = &Component{Path: File("")}
 		m.Components.VAE = One(Component{Path: File("")})
-		for _, r := range cap.TextEncoders {
+		for _, r := range cap.RequiredRoles {
 			m.Components.TextEncoders = append(m.Components.TextEncoders, TextEncoder{Role: r, Path: File("")})
 		}
 	}
@@ -134,4 +134,25 @@ func opts(values ...string) []EnumOption {
 		out[i] = EnumOption{Value: v}
 	}
 	return out
+}
+
+// PruneEmptyOptional removes text encoders whose role the architecture
+// doesn't require and whose path is empty: leftovers of an optional slot
+// nobody filled in. It reports whether it removed any.
+func PruneEmptyOptional(m *Manifest) bool {
+	cap, ok := engine.Lookup(m.Architecture)
+	if !ok {
+		return false
+	}
+	kept := m.Components.TextEncoders[:0]
+	removed := false
+	for _, te := range m.Components.TextEncoders {
+		if te.Path.IsEmpty() && !containsStr(cap.RequiredRoles, te.Role) {
+			removed = true
+			continue
+		}
+		kept = append(kept, te)
+	}
+	m.Components.TextEncoders = kept
+	return removed
 }
