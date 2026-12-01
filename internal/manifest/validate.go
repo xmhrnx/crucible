@@ -44,6 +44,7 @@ func Semantic(m *Manifest) Issues {
 	checkDistilled(&is, m, cap)
 	checkModelArgs(&is, m)
 	checkLoRAMode(&is, m)
+	checkVisionDup(&is, m)
 	checkComponents(&is, m, cap)
 	ids := checkInputs(&is, m, cap)
 	checkFixed(&is, m, cap)
@@ -329,5 +330,24 @@ func checkLoRAMode(is *Issues, m *Manifest) {
 			is.add(Warning, "/engine_options/lora_apply_mode", "\"immediately\" can't merge LoRAs into quantized GGUF weights on the GPU; they are applied at runtime instead. Use \"auto\"")
 			return
 		}
+	}
+}
+
+// checkVisionDup flags a vision tower slot that points at the text encoder
+// file itself: the tower is already inside it, so the slot should be empty.
+func checkVisionDup(is *Issues, m *Manifest) {
+	var llm, vision string
+	visionAt := -1
+	for i, te := range m.Components.TextEncoders {
+		switch te.Role {
+		case "llm":
+			llm = te.Path.String()
+		case "llm_vision":
+			vision, visionAt = te.Path.String(), i
+		}
+	}
+	if llm != "" && vision != "" && filepath.Clean(llm) == filepath.Clean(vision) {
+		is.add(Warning, fmt.Sprintf("/components/text_encoders/%d/path", visionAt),
+			"the vision tower is already inside the text encoder file; leave this empty (it is ignored)")
 	}
 }

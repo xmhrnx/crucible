@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"sort"
 
 	"crucible/internal/engine"
@@ -36,7 +37,25 @@ func LoadSpec(m *manifest.Manifest, base string, threads int) (engine.LoadSpec, 
 			spec.Files[s.Role] = append(spec.Files[s.Role], files...)
 		}
 	}
+	// A vision tower that is the text encoder file itself is already in it;
+	// passed again, stable-diffusion.cpp reads it as a separate llama.cpp
+	// mmproj and fails.
+	if v, l := spec.Files["llm_vision"], spec.Files["llm"]; len(v) > 0 && len(l) > 0 && samePaths(v, l) {
+		delete(spec.Files, "llm_vision")
+	}
 	return spec, nil
+}
+
+func samePaths(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if filepath.Clean(a[i]) != filepath.Clean(b[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // SpecKey identifies a load: two jobs with the same key reuse the loaded

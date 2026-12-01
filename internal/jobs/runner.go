@@ -11,6 +11,7 @@ import (
 
 	"crucible/internal/engine"
 	"crucible/internal/engine/torchenv"
+	"crucible/internal/manifest"
 	"crucible/internal/settings"
 	"crucible/internal/worker"
 )
@@ -83,7 +84,7 @@ func NewRunner(c *worker.Client, s *settings.Settings, h *History, tempDir strin
 	r := &Runner{Client: c, Settings: s, History: h, TempDir: tempDir, workerBackend: "sdcpp"}
 	self, selfArgs := c.Exe, c.Args
 	r.Command = func(backend string) (string, []string, []string, error) {
-		if backend != "torch" {
+		if !isTorch(backend) {
 			return self, selfArgs, nil, nil
 		}
 		env, err := torchenv.Find()
@@ -91,6 +92,9 @@ func NewRunner(c *worker.Client, s *settings.Settings, h *History, tempDir strin
 			return "", nil, nil, err
 		}
 		exe, args, vars := env.Command()
+		if backend == "torch-gguf" {
+			vars = append(vars, "CRUCIBLE_DISABLE_DYNAMIC_VRAM=1")
+		}
 		return exe, args, vars, nil
 	}
 	c.OnEvent = r.onEvent
@@ -287,12 +291,27 @@ func (r *Runner) peek() *Job {
 }
 
 // BackendOf is the backend a job's manifest asks for.
+//
+// PyTorch jobs whose model has a GGUF file get their own worker variant,
+// "torch-gguf", which runs without ComfyUI's DynamicVRAM: ComfyUI-GGUF
+// replaces the model patcher with its own (legacy) class, which crashes
+// DynamicVRAM's patcher, and DynamicVRAM can't be turned off in a process
+// once it is on.
 func BackendOf(j *Job) string {
-	if j.Manifest != nil && j.Manifest.Backend == "torch" {
-		return "torch"
+	if j.Manifest == nil || j.Manifest.Backend != "torch" {
+		return "sdcpp"
 	}
-	return "sdcpp"
+	for _, s := range manifest.Slots(j.Manifest) {
+		for _, f := range s.Path.Files {
+			if strings.EqualFold(filepath.Ext(f), ".gguf") {
+				return "torch-gguf"
+			}
+		}
+	}
+	return "torch"
 }
+
+func isTorch(backend string) bool { return strings.HasPrefix(backend, "torch") }
 
 // failQueuedFor fails the queued jobs that need a backend that can't start,
 // so they don't wait for it forever.
@@ -332,7 +351,7 @@ func (r *Runner) switchBackend(backend string) {
 }
 
 func backendLabel(b string) string {
-	if b == "torch" {
+	if isTorch(b) {
 		return "PyTorch"
 	}
 	return "stable-diffusion.cpp"

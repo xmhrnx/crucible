@@ -10,6 +10,10 @@ def prepare():
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     os.environ.setdefault("DO_NOT_TRACK", "1")
     from comfy.cli_args import args, enables_dynamic_vram
+    # The app starts GGUF models without DynamicVRAM: ComfyUI-GGUF's model
+    # patcher predates it and crashes with it on.
+    if os.environ.get("CRUCIBLE_DISABLE_DYNAMIC_VRAM") == "1":
+        args.disable_dynamic_vram = True
 
     if os.name == "nt" and os.environ.get("CUDA_VISIBLE_DEVICES") is None:
         os.environ["CUDA_VISIBLE_DEVICES"] = "0"
