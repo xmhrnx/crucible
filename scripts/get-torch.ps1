@@ -76,9 +76,15 @@ $env:VIRTUAL_ENV = $venv
 $index = "https://download.pytorch.org/whl/cpu"
 $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
 if ($smi) {
-    $driver = (Run nvidia-smi --query-gpu=driver_version --format=csv,noheader | Select-Object -First 1).Trim()
-    if ([int]($driver.Split(".")[0]) -lt 580) {
-        throw "NVIDIA driver $driver is too old for PyTorch's CUDA 13.0 build (needs 580 or newer); update it and run this again"
+    # Quoted: unquoted, PowerShell splits csv,noheader into two arguments.
+    $driver = "$(Run nvidia-smi "--query-gpu=driver_version" "--format=csv,noheader" | Select-Object -First 1)".Trim()
+    if ($driver -match '^(\d+)\.') {
+        if ([int]$Matches[1] -lt 580) {
+            throw "NVIDIA driver $driver is too old for PyTorch's CUDA 13.0 build (needs 580 or newer); update it and run this again"
+        }
+        Write-Host "NVIDIA driver $driver"
+    } else {
+        Write-Warning "couldn't read the NVIDIA driver version ($driver); PyTorch's CUDA 13.0 build needs 580 or newer"
     }
     $index = "https://download.pytorch.org/whl/cu130"
 }
