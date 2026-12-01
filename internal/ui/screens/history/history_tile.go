@@ -21,9 +21,9 @@ func historyTile(s *store.Store, e jobs.HistoryEntry, open func(jobs.HistoryEntr
 		if ps.Hovered {
 			border = theme.Primary
 		}
-		kids := []giode.Element{components.ImageFrame(img, img == nil)}
+		kids := []giode.Element{components.ImageFrame(img, img == nil),
+			components.DeleteBadge("hist:"+e.Path, ps.Hovered, func() { s.DeleteOutput(e.Path) })}
 		if ps.Hovered {
-			kids = append(kids, components.DeleteBadge("hist:"+e.Path, func() { s.DeleteOutput(e.Path) }))
 			kids = append(kids, giode.Stack(giode.Styles{Position: giode.PositionAbsolute, Left: giode.Flush, Right: giode.Flush, Bottom: giode.Flush,
 				Padding: giode.SymmetricInset(10, 8), Gap: 2, BackgroundGradient: giode.Linear(180, "#00000000", "#000000d0")},
 				giode.Text(e.Record.ManifestName, giode.Styles{FontSize: theme.SizeSM, FontWeight: giode.FontWeightSemiBold, Color: "#ffffff", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),

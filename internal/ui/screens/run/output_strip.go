@@ -42,10 +42,7 @@ func (o *outputStrip) content() giode.Element {
 			case ps.Hovered:
 				border = theme.Subtle
 			}
-			del := components.Hidden()
-			if ps.Hovered {
-				del = components.DeleteBadge("strip:"+path, func() { o.s.DeleteOutput(path) })
-			}
+			del := components.DeleteBadge("strip:"+path, ps.Hovered, func() { o.s.DeleteOutput(path) })
 			return giode.Box(giode.Styles{Width: 72, Height: 72, BorderRadius: theme.RadiusMD, BorderColor: border, BorderWidth: 2,
 				Overflow: giode.OverflowHidden, Background: theme.Sunken},
 				components.ImageFrame(img, img == nil), del,
