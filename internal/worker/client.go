@@ -144,9 +144,12 @@ func (c *Client) readEvents(r io.Reader) {
 
 func (c *Client) readStderr(r io.Reader) {
 	sc := bufio.NewScanner(r)
+	var dump dumpFilter
 	for sc.Scan() {
-		c.Logs.Add(LogLine{"stderr", sc.Text()})
 		c.noteCause(sc.Text())
+		for _, l := range dump.feed(sc.Text()) {
+			c.Logs.Add(LogLine{"stderr", l})
+		}
 	}
 }
 
