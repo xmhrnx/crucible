@@ -242,7 +242,9 @@ func (f *imageField) View() giode.Element {
 			border = theme.Primary
 		}
 		return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap2, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusLG},
-			components.If(len(thumbs) > 0, func() giode.Element { return giode.Row(giode.Styles{Gap: theme.Gap2, Width: -1, Wrap: giode.WrapWrap}, thumbs...) }),
+			components.If(len(thumbs) > 0, func() giode.Element {
+				return giode.Row(giode.Styles{Gap: theme.Gap2, Width: -1, Wrap: giode.WrapWrap}, thumbs...)
+			}),
 			components.If(v.Folder != "", func() giode.Element { return f.batch.View() }),
 		)
 	}

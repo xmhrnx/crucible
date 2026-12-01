@@ -2,7 +2,7 @@ package editor
 
 import (
 	"fmt"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 	"strings"
 
 	"github.com/xmhrnx/giode"

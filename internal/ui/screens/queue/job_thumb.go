@@ -2,7 +2,7 @@ package queue
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 
 	"crucible/internal/jobs"
 	"crucible/internal/ui/components"

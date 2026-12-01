@@ -1,7 +1,7 @@
 package run
 
 import (
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 
 	"github.com/xmhrnx/giode"
 

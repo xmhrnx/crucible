@@ -3,16 +3,16 @@ package store
 import (
 	"context"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 )
 
 // PickFiles shows the file picker and calls done on the UI goroutine
 // with the chosen paths.
 func (s *Store) PickFiles(types []string, multiple bool, done func(paths []string)) {
 	go func() {
-		files, err := s.App.PickFiles(context.Background(), giode.PickOptions{Types: types, Multiple: multiple})
-		paths := make([]string, 0, len(files))
-		for _, f := range files {
+		picked, err := files.Pick(context.Background(), s.App, files.PickOptions{Types: types, Multiple: multiple})
+		paths := make([]string, 0, len(picked))
+		for _, f := range picked {
 			paths = append(paths, f.Path)
 			f.Close()
 		}
@@ -29,7 +29,7 @@ func (s *Store) PickFiles(types []string, multiple bool, done func(paths []strin
 // PickFolder shows the folder picker.
 func (s *Store) PickFolder(title string, done func(path string)) {
 	go func() {
-		p, err := s.App.PickFolder(context.Background(), giode.FolderOptions{Title: title})
+		p, err := files.PickFolder(context.Background(), s.App, files.FolderOptions{Title: title})
 		s.App.Post(func() {
 			if err != nil {
 				s.Error(err)
