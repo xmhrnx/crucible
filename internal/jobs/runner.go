@@ -69,12 +69,18 @@ type Runner struct {
 	OnError func(err error)
 	// OnFinish runs when a job that ran ends: done, failed or canceled.
 	OnFinish func(j *Job)
+	// Install is asked to install a backend's engine when it can't start
+	// (err says why); true means it is being installed, and its jobs wait
+	// for EngineReady.
+	Install func(backend string, err error) bool
 	// Command gives the worker process for a backend ("sdcpp", "torch").
 	// The default runs the app itself as the stable-diffusion.cpp worker.
 	Command func(backend string) (exe string, args, env []string, err error)
 
 	// workerBackend is the backend the worker runs (or will start with).
 	workerBackend string
+	// installing is the backend whose engine the worker waits for.
+	installing string
 
 	loadReq   string
 	loadStart time.Time
@@ -128,21 +134,14 @@ func (r *Runner) StartWorker() {
 	r.State = WorkerStarting
 	r.CrashMsg = ""
 	exe, args, env, err := r.Command(r.workerBackend)
-	if err != nil {
-		// The backend isn't set up: its jobs fail with the reason and the
-		// default worker takes over the rest.
-		r.failQueuedFor(r.workerBackend, err)
-		r.State = WorkerStopped
-		if r.workerBackend != "sdcpp" {
-			r.workerBackend = "sdcpp"
-			r.changed()
-			if len(r.Queue) > 0 {
-				r.StartWorker()
-			}
-			return
-		}
-		r.State, r.CrashMsg = WorkerCrashed, err.Error()
+	if err != nil && r.Install != nil && r.Install(r.workerBackend, err) {
+		r.installing = r.workerBackend
+		r.Notice = "Installing the " + backendLabel(r.workerBackend) + " engine (progress in Settings → Engines)"
 		r.changed()
+		return
+	}
+	if err != nil {
+		r.cannotStart(err)
 		return
 	}
 	r.Client.Exe, r.Client.Args, r.Client.Env = exe, args, env
@@ -152,6 +151,38 @@ func (r *Runner) StartWorker() {
 		r.State = WorkerCrashed
 		r.CrashMsg = err.Error()
 	}
+	r.changed()
+}
+
+// EngineReady reports that an install of backend's engine ended; a
+// worker waiting for it starts, or its jobs fail with err.
+func (r *Runner) EngineReady(backend string, err error) {
+	if r.installing == "" || isTorch(r.installing) != isTorch(backend) {
+		return
+	}
+	r.installing, r.Notice = "", ""
+	r.State = WorkerStopped
+	if err != nil {
+		r.cannotStart(err)
+		return
+	}
+	r.StartWorker()
+}
+
+// cannotStart handles a backend that isn't set up: its jobs fail with the
+// reason and the default worker takes over the rest.
+func (r *Runner) cannotStart(err error) {
+	r.failQueuedFor(r.workerBackend, err)
+	r.State = WorkerStopped
+	if r.workerBackend != "sdcpp" {
+		r.workerBackend = "sdcpp"
+		r.changed()
+		if len(r.Queue) > 0 {
+			r.StartWorker()
+		}
+		return
+	}
+	r.State, r.CrashMsg = WorkerCrashed, err.Error()
 	r.changed()
 }
 
@@ -361,7 +392,7 @@ func (r *Runner) failQueuedFor(backend string, err error) {
 	kept := r.Queue[:0]
 	var failed []*Job
 	for _, j := range r.Queue {
-		if BackendOf(j) == backend {
+		if isTorch(BackendOf(j)) == isTorch(backend) {
 			failed = append(failed, j)
 			continue
 		}
@@ -390,6 +421,19 @@ func (r *Runner) switchBackend(backend string) {
 		return
 	}
 	r.StartWorker()
+}
+
+// StopTorch moves an idle worker off the PyTorch backend, so its
+// environment can be replaced. It reports false while a PyTorch job runs.
+func (r *Runner) StopTorch() bool {
+	if !isTorch(r.workerBackend) {
+		return true
+	}
+	if r.Current != nil {
+		return false
+	}
+	r.switchBackend("sdcpp")
+	return true
 }
 
 func backendLabel(b string) string {

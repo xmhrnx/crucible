@@ -16,12 +16,9 @@ import (
 // OutputPath expands a manifest's filename template for one output and
 // returns a path that doesn't exist yet.
 func OutputPath(defaultFolder string, j *Job, out Output, now time.Time) string {
-	folder := defaultFolder
+	folder := OutputFolder(defaultFolder, j.Manifest)
 	tmpl := manifest.DefaultFilenameTemplate
 	if o := j.Manifest.Output; o != nil {
-		if o.Folder != "" {
-			folder = manifest.ResolvePath(defaultFolder, o.Folder)
-		}
 		if o.FilenameTemplate != "" {
 			tmpl = o.FilenameTemplate
 		}
@@ -40,6 +37,15 @@ func OutputPath(defaultFolder string, j *Job, out Output, now time.Time) string 
 		name += ".png"
 	}
 	return unique(filepath.Join(folder, name))
+}
+
+// OutputFolder is where a manifest's outputs are saved (before any
+// folders in its filename template).
+func OutputFolder(defaultFolder string, m *manifest.Manifest) string {
+	if m != nil && m.Output != nil && m.Output.Folder != "" {
+		return manifest.ResolvePath(defaultFolder, m.Output.Folder)
+	}
+	return defaultFolder
 }
 
 func safe(s string) string {

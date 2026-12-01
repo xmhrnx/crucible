@@ -6,6 +6,7 @@ import (
 	"github.com/xmhrnx/giode"
 
 	"crucible/internal/jobs"
+	"crucible/internal/manifest"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -20,6 +21,7 @@ type Screen struct {
 	ids    []string
 	scroll *giode.ScrollElement
 	detail *detailDialog
+	folder *giode.ButtonElement
 	shown  int
 }
 
@@ -29,8 +31,24 @@ func New(s *store.Store, rerun func()) *Screen {
 	sc.filter = giode.Input.Select(theme.Field().With(giode.Styles{Width: 240}), "All models").HoverColor(theme.Hover)
 	sc.scroll = giode.Scroll(sc.content, giode.Styles{ScrollBar: theme.ScrollBar()})
 	sc.scroll.OnReachBottom(func() { sc.shown += pageSize })
+	sc.folder = components.NewButton(components.ButtonSecondary, "Open folder", "folder-open", func() { s.OpenOutputFolder(sc.selectedManifest()) })
 	s.OnHistory = sc.focus
 	return sc
+}
+
+// selectedManifest is the filtered model's manifest, or nil for all
+// models (whose outputs go to the default folder).
+func (sc *Screen) selectedManifest() *manifest.Manifest {
+	i := sc.filter.Selected()
+	if i <= 0 || i-1 >= len(sc.ids) {
+		return nil
+	}
+	for _, e := range sc.s.Entries {
+		if m := e.Doc.Manifest; m != nil && m.ID == sc.ids[i-1] {
+			return m
+		}
+	}
+	return nil
 }
 
 // focus filters to one model's outputs, or all when it has none.
@@ -98,7 +116,7 @@ func (sc *Screen) View() giode.Element {
 	sc.syncFilter()
 	n := len(sc.entries())
 	return giode.Stack(giode.Styles{Width: -1, Height: -1},
-		components.ScreenHeader("History", fmt.Sprintf("%d output%s · drop any output PNG on the window to restore its parameters", n, plural(n)), sc.filter),
+		components.ScreenHeader("History", fmt.Sprintf("%d output%s · drop any output PNG on the window to restore its parameters", n, plural(n)), sc.folder, sc.filter),
 		giode.Box(giode.Styles{FlexGrow: 1, Width: -1}, sc.scroll),
 		sc.detail.View())
 }

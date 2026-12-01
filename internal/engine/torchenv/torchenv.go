@@ -1,15 +1,20 @@
 // Package torchenv finds the PyTorch backend's environment: the Python
 // interpreter of its virtualenv, the pinned ComfyUI and ComfyUI-GGUF
-// checkouts, and the crucible_torch worker package. scripts/get-torch
-// sets it up and writes zz_torch_gen.go, which records where.
+// checkouts, and the crucible_torch worker package. The app installs it
+// (internal/install); scripts/get-torch can set one up for development
+// and writes zz_torch_gen.go, which records where.
 package torchenv
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"crucible/internal/enginedir"
+	"crucible/pyworker"
 )
 
 // Set by the generated zz_torch_gen.go: the environment's folder
@@ -41,16 +46,12 @@ func (e Env) Command() (exe string, args, env []string) {
 	return e.Python(), args, env
 }
 
-func setupScript() string {
-	if runtime.GOOS == "windows" {
-		return `powershell -ExecutionPolicy Bypass -File scripts\get-torch.ps1`
-	}
-	return "scripts/get-torch.sh"
-}
+// ErrNotInstalled reports a missing environment.
+var ErrNotInstalled = errors.New("the PyTorch backend isn't installed")
 
 // Find locates the environment: CRUCIBLE_TORCH_DIR, a torch folder next
-// to the executable (with crucible_torch inside it), or where the setup
-// script put it.
+// to the executable (with crucible_torch inside it), the one the app
+// installed, or where the setup script put it.
 func Find() (Env, error) {
 	var cands []Env
 	if d := os.Getenv("CRUCIBLE_TORCH_DIR"); d != "" {
@@ -64,6 +65,8 @@ func Find() (Env, error) {
 			cands = append(cands, Env{Dir: d, Worker: d, Version: readVersion(d)})
 		}
 	}
+	installed := enginedir.Torch()
+	cands = append(cands, Env{Dir: installed, Worker: installed, Version: readVersion(installed)})
 	if envDir != "" {
 		cands = append(cands, Env{Dir: envDir, Worker: workerDir, Version: version})
 	}
@@ -73,13 +76,18 @@ func Find() (Env, error) {
 		if _, err := os.Stat(c.Python()); err != nil {
 			continue
 		}
+		if c.Dir == installed {
+			// The app's own worker package, so it matches this version.
+			if err := pyworker.Sync(c.Worker); err != nil {
+				return Env{}, fmt.Errorf("updating the PyTorch worker: %w", err)
+			}
+		}
 		if _, err := os.Stat(filepath.Join(c.Worker, "crucible_torch", "__main__.py")); err != nil {
 			continue
 		}
 		return c, nil
 	}
-	return Env{}, fmt.Errorf("the PyTorch backend isn't installed: run %s from the repository (looked in %s)",
-		setupScript(), strings.Join(looked, ", "))
+	return Env{}, fmt.Errorf("%w (looked in %s)", ErrNotInstalled, strings.Join(looked, ", "))
 }
 
 func readVersion(dir string) string {

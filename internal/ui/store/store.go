@@ -36,6 +36,8 @@ type Store struct {
 	Viewing string
 	// Painting is set while the stage paints the mask.
 	Painting bool
+	// Installs are the engine installs started this session, by engine.
+	Installs map[string]*InstallTask
 	// OnHistory runs when the History screen opens, with the selected
 	// manifest's id, so it shows that model's outputs.
 	OnHistory func(manifestID string)

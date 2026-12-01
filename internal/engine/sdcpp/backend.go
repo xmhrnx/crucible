@@ -68,9 +68,9 @@ func (b *Backend) Device() string {
 		case "vulkan", "cuda":
 			out += " — this " + builtBackend + " build found no GPU (check the graphics driver)"
 		case "cpu":
-			out += " — CPU-only build; run scripts/get-sdcpp for the GPU build"
+			out += " — CPU-only build; reinstall the engine in Settings → Engines for the GPU build"
 		default:
-			out += " — CPU-only build, or set up before the script recorded it; run scripts/get-sdcpp again"
+			out += " — CPU-only build, or installed before the backend was recorded; reinstall the engine in Settings → Engines"
 		}
 	}
 	return out

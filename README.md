@@ -7,19 +7,37 @@ app builds its run form from it.
 UI: Go + [Giode](https://github.com/xmhrnx/giode). Inference: stable-diffusion.cpp through cgo, in
 a separate worker process so a crash in ggml never takes the window down.
 
+## Engines
+
+The app downloads and installs the engines it runs; nothing is compiled and no script is needed.
+
+- **stable-diffusion.cpp**: installed on first launch, the project's prebuilt release for the
+  pinned commit (checksums pinned). Metal on Apple Silicon; on Windows the CUDA build for NVIDIA GPUs
+  (CUDA runtime included), Vulkan for AMD and Intel Arc, the CPU build otherwise, plus Microsoft's
+  Visual C++ runtime if it's missing; on Linux (Ubuntu 26.04 or newer) Vulkan or CPU.
+- **PyTorch**: installed the first time a manifest with `"backend": "torch"` runs, or from
+  Settings → Engines. A private Python and PyTorch (CUDA 13.0 on NVIDIA with driver 580 or newer, MPS
+  on Apple Silicon, CPU otherwise) made with uv, plus ComfyUI's engine (the `comfy` package and its
+  model code) and ComfyUI-GGUF at pinned commits. It runs headless: no ComfyUI server, node graph or
+  UI. ComfyUI and ComfyUI-GGUF are GPL-3.0; the app downloads them rather than shipping them. The
+  worker is `pyworker/crucible_torch`, embedded in the app.
+
+Settings → Engines shows what's installed, its progress while installing, and reinstalls or updates
+either engine. Engines go in `%LocalAppData%\Crucible\engines` on Windows,
+`~/Library/Application Support/Crucible/engines` on macOS and `~/.local/share/crucible/engines` on
+Linux (`CRUCIBLE_ENGINES_DIR` overrides it). Jobs on different backends can share a queue; the app
+switches workers between them. `examples/minimax-h3-image-torch.json` is MiniMax H3 Image on the
+PyTorch backend.
+
+The status bar shows the device in use, e.g. `sdcpp · CUDA0 (NVIDIA GeForce RTX 5070)`.
+
 ## Build
 
-stable-diffusion.cpp isn't compiled: a script downloads the project's prebuilt release for the
-pinned commit (checksums pinned) into `third_party/build/lib`, and the app loads it at startup.
-
-Needs Go and a C compiler for cgo (Xcode Command Line Tools on macOS: `xcode-select --install`).
+Needs Go and a C compiler for cgo (Xcode Command Line Tools on macOS: `xcode-select --install`;
+on Windows a MinGW GCC, which `scripts\get-sdcpp.ps1` sets up when `gcc` isn't on PATH).
 
 ```bash
 git submodule update --init third_party/stable-diffusion.cpp
-```
-
-```bash
-scripts/get-sdcpp.sh              # macOS (Apple Silicon, Metal); Linux: vulkan or cpu
 ```
 
 ```bash
@@ -32,51 +50,12 @@ As an app instead of running from the terminal:
 giode build -arch arm64 macos     # → dist/macos/Crucible.app
 ```
 
-On Windows, in PowerShell. NVIDIA GPUs get the CUDA build (CUDA runtime included), AMD and Intel Arc
-GPUs the Vulkan build; pass `cuda`, `vulkan` or `cpu` to choose. It also installs the Visual C++
-runtime if it's missing, and a portable MinGW GCC for cgo if `gcc` isn't on PATH.
-
-```powershell
-git submodule update --init third_party/stable-diffusion.cpp
-```
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\get-sdcpp.ps1
-```
-
-```powershell
-. .\third_party\build\env.ps1
-```
-
-```powershell
-giode run
-```
-
-The status bar shows the device in use, e.g. `sdcpp · CUDA0 (NVIDIA GeForce RTX 5070)`.
-To build stable-diffusion.cpp from source instead (another backend, or a Linux older than
-Ubuntu 26.04), use `scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]`. The app looks for the library in
-`CRUCIBLE_SDCPP_DIR`, then in an `sdcpp` folder next to the executable, then where the script put it.
-
-## PyTorch backend
-
-Manifests with `"backend": "torch"` run on ComfyUI's engine (the `comfy` package and its model
-code, plus ComfyUI-GGUF) through PyTorch: CUDA on NVIDIA, MPS on Apple Silicon. It's headless, with
-no ComfyUI server, node graph or UI, and Crucible's app and manifests stay the same. It loads the
-same files ComfyUI does and matches its speed. The worker is `pyworker/crucible_torch`.
-ComfyUI and ComfyUI-GGUF are GPL-3.0; the script downloads them at pinned commits rather than
-shipping them.
-
-```bash
-scripts/get-torch.sh
-```
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\get-torch.ps1
-```
-
-Then rebuild the app. On NVIDIA it needs driver 580 or newer (PyTorch's CUDA 13.0 build).
-`examples/minimax-h3-image-torch.json` is MiniMax H3 Image on this backend. Jobs on different
-backends can share a queue; the app switches workers between them.
+For development, `scripts/get-sdcpp.sh` / `scripts\get-sdcpp.ps1` and `scripts/get-torch.sh` /
+`scripts\get-torch.ps1` still set the engines up inside the repository, and
+`scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]` builds stable-diffusion.cpp from source (another
+backend, or a Linux older than Ubuntu 26.04). The app looks for the library in
+`CRUCIBLE_SDCPP_DIR`, an `sdcpp` folder next to the executable, the installed engine, then where the
+scripts put it.
 
 ## Use
 

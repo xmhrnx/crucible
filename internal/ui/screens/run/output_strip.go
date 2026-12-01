@@ -5,6 +5,7 @@ import (
 
 	"github.com/xmhrnx/giode"
 
+	"crucible/internal/manifest"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -60,7 +61,13 @@ func (o *outputStrip) View(path, shown string) giode.Element {
 	if n == 0 {
 		return components.Hidden()
 	}
+	var m *manifest.Manifest
+	if e := o.s.Entry(path); e != nil {
+		m = e.Doc.Manifest
+	}
 	return giode.Stack(giode.Styles{Width: -1, Gap: 6},
-		giode.Text(fmt.Sprintf("Recent · %d", n), theme.Overline()),
+		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
+			giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(fmt.Sprintf("Recent · %d", n), theme.Overline())),
+			components.TextLink("strip", "openfolder", "Open folder", func() { o.s.OpenOutputFolder(m) })),
 		giode.Box(giode.Styles{Width: -1, Height: 84}, o.scroll))
 }

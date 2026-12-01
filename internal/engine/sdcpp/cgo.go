@@ -23,6 +23,8 @@ import (
 	"runtime"
 	"sync"
 	"unsafe"
+
+	"crucible/internal/enginedir"
 )
 
 // builtBackend is the backend the library was built for and libDir where
@@ -37,24 +39,37 @@ var (
 // open loads the library once per process.
 func open() error {
 	openOnce.Do(func() {
-		dirs := libSearchDirs()
-		for _, dir := range dirs {
-			if _, err := os.Stat(filepath.Join(dir, libFile())); err != nil {
-				continue
-			}
-			cdir := C.CString(dir)
-			defer C.free(unsafe.Pointer(cdir))
-			var buf [1024]C.char
-			if C.crucible_sd_open(cdir, &buf[0], C.int(len(buf))) == 0 {
-				openErr = errors.New(C.GoString(&buf[0]))
-			}
+		dir, err := LibraryDir()
+		if err != nil {
+			openErr = err
 			return
 		}
-		openErr = fmt.Errorf("stable-diffusion.cpp isn't installed: run scripts/%s from the repository "+
-			"(it downloads the prebuilt library), or set CRUCIBLE_SDCPP_DIR to its folder; looked in %v", setupScript(), dirs)
+		if b := enginedir.ReadInfo(dir, "backend"); b != "" {
+			builtBackend = b
+		}
+		cdir := C.CString(dir)
+		defer C.free(unsafe.Pointer(cdir))
+		var buf [1024]C.char
+		if C.crucible_sd_open(cdir, &buf[0], C.int(len(buf))) == 0 {
+			openErr = errors.New(C.GoString(&buf[0]))
+		}
 	})
 	return openErr
 }
+
+// LibraryDir finds the stable-diffusion.cpp library without loading it.
+func LibraryDir() (string, error) {
+	dirs := libSearchDirs()
+	for _, dir := range dirs {
+		if _, err := os.Stat(filepath.Join(dir, libFile())); err == nil {
+			return dir, nil
+		}
+	}
+	return "", fmt.Errorf("%w: the app installs it (Settings → Engines); looked in %v", ErrNotInstalled, dirs)
+}
+
+// ErrNotInstalled reports a missing library.
+var ErrNotInstalled = errors.New("stable-diffusion.cpp isn't installed")
 
 func libFile() string {
 	switch runtime.GOOS {
@@ -66,17 +81,10 @@ func libFile() string {
 	return "libstable-diffusion.so"
 }
 
-func setupScript() string {
-	if runtime.GOOS == "windows" {
-		return "get-sdcpp.ps1"
-	}
-	return "get-sdcpp.sh"
-}
-
 // libSearchDirs lists where the library may be, in order: the
 // CRUCIBLE_SDCPP_DIR override, an sdcpp folder shipped next to the
-// executable (or in a macOS bundle's Resources), and the folder the setup
-// script filled.
+// executable (or in a macOS bundle's Resources), the release the app
+// installed, and the folder the setup script filled.
 func libSearchDirs() []string {
 	var dirs []string
 	if d := os.Getenv("CRUCIBLE_SDCPP_DIR"); d != "" {
@@ -88,6 +96,9 @@ func libSearchDirs() []string {
 		}
 		dir := filepath.Dir(exe)
 		dirs = append(dirs, filepath.Join(dir, "sdcpp"), filepath.Join(dir, "..", "Resources", "sdcpp"))
+	}
+	if d := enginedir.SDCpp(); d != "" {
+		dirs = append(dirs, d)
 	}
 	if libDir != "" {
 		dirs = append(dirs, libDir)

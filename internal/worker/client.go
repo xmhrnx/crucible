@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"strconv"
 	"sync"
+
+	"crucible/internal/procattr"
 )
 
 // Client starts the worker process and exchanges messages with it. Events
@@ -50,6 +52,7 @@ func (c *Client) Start() error {
 	}
 	c.causes = nil
 	cmd := exec.Command(c.Exe, c.Args...)
+	procattr.Hide(cmd)
 	if len(c.Env) > 0 {
 		cmd.Env = append(os.Environ(), c.Env...)
 	}

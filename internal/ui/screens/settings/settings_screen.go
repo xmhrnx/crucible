@@ -1,8 +1,11 @@
 package settings
 
 import (
+	"os"
+
 	"github.com/xmhrnx/giode"
 
+	"crucible/internal/enginedir"
 	"crucible/internal/jobs"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
@@ -20,6 +23,8 @@ type Screen struct {
 	threads   *giode.NumberInputElement
 	keepAlive *giode.SwitchElement
 	restart   *giode.ButtonElement
+	engines   []*engineRow
+	enginesAt *giode.ButtonElement
 }
 
 // New builds the screen.
@@ -60,6 +65,14 @@ func New(s *store.Store) *Screen {
 	})
 	sc.keepAlive.SetChecked(cfg.KeepWorkerAlive)
 	sc.restart = components.NewButton(components.ButtonOutline, "Restart worker", "refresh", s.Runner.RestartWorker)
+	sc.engines = []*engineRow{newEngineRow(s, store.EngineSDCpp), newEngineRow(s, store.EngineTorch)}
+	sc.enginesAt = components.NewButton(components.ButtonGhost, "Open folder", "folder-open", func() {
+		if err := os.MkdirAll(enginedir.Root(), 0o755); err != nil {
+			s.Error(err)
+			return
+		}
+		s.Error(store.OpenFolder(enginedir.Root()))
+	})
 	sc.scroll = giode.Scroll(sc.content, giode.Styles{ScrollBar: theme.ScrollBar()})
 	return sc
 }
@@ -70,7 +83,7 @@ func (sc *Screen) content() giode.Element {
 	return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap4, MaxWidth: 860, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}},
 		components.Section("Output", nil,
 			settingRow("Default output folder", cfg.OutputFolder, giode.Row(giode.Styles{Gap: 8},
-				components.TextLink("settings", "revealout", "Open", func() { s.Error(store.Reveal(cfg.OutputFolder + "/.")) }), sc.output)),
+				components.TextLink("settings", "revealout", "Open", func() { s.OpenOutputFolder(nil) }), sc.output)),
 		),
 		components.Section("Manifest folders", sc.addFolder,
 			giode.Text("Every .json manifest in these folders appears in the sidebar. A manifests folder next to the app is used in portable mode.", theme.Caption()),
@@ -83,7 +96,8 @@ func (sc *Screen) content() giode.Element {
 			}),
 		),
 		components.Section("Appearance", nil, settingRow("Theme", "Dark suits judging images; light is easier in bright rooms.", sc.themeSeg)),
-		components.Section("Engine", sc.restart,
+		components.Section("Engines", sc.enginesAt, sc.engines[0].View(), sc.engines[1].View()),
+		components.Section("Worker", sc.restart,
 			settingRow("CPU threads", threads, sc.threads),
 			settingRow("Keep the worker running", "Start the engine with the app and keep it between runs, so the first job starts sooner.", sc.keepAlive),
 		),

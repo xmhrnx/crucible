@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"github.com/xmhrnx/giode"
 
 	"crucible/internal/appinfo"
+	"crucible/internal/engine/sdcpp"
+	"crucible/internal/engine/torchenv"
 	"crucible/internal/jobs"
 	"crucible/internal/settings"
 	"crucible/internal/ui/screens/run"
@@ -75,6 +78,21 @@ func Launch() error {
 	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) { s.LastOutput = e.Path }
 	runner.OnError = s.Error
 	runner.OnFinish = s.JobFinished
+	command := runner.Command
+	runner.Command = func(backend string) (string, []string, []string, error) {
+		if backend == store.EngineSDCpp {
+			if _, err := sdcpp.LibraryDir(); err != nil {
+				return "", nil, nil, err
+			}
+		}
+		return command(backend)
+	}
+	runner.Install = func(backend string, err error) bool {
+		if !errors.Is(err, sdcpp.ErrNotInstalled) && !errors.Is(err, torchenv.ErrNotInstalled) {
+			return false
+		}
+		return s.InstallFor(backend)
+	}
 	if cfgErr != nil {
 		s.Error(fmt.Errorf("settings: %w", cfgErr))
 	}
@@ -87,6 +105,10 @@ func Launch() error {
 	s.ReloadLibrary()
 	go pollMemory(app, runner)
 	app.Post(func() {
+		// The engine every manifest can use is installed on first launch.
+		if _, err := sdcpp.LibraryDir(); err != nil {
+			s.Install(store.EngineSDCpp)
+		}
 		if cfg.KeepWorkerAlive {
 			runner.StartWorker()
 		}
