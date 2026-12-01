@@ -21,11 +21,14 @@ import (
 
 // Store is the state the screens share.
 type Store struct {
-	App      *giode.App
-	Runner   *jobs.Runner
-	Settings *settings.Settings
-	Images   *ImageCache
-	Toasts   *giode.ToasterElement
+	// ImportReport, when set, lists what an imported ComfyUI workflow
+	// couldn't carry over; the shell shows it once.
+	ImportReport *ImportReport
+	App          *giode.App
+	Runner       *jobs.Runner
+	Settings     *settings.Settings
+	Images       *ImageCache
+	Toasts       *giode.ToasterElement
 	// Downloads is the model download list.
 	Downloads *download.Manager
 	// HW is the machine's graphics hardware and memory.
@@ -361,12 +364,12 @@ func (s *Store) DeleteOutput(path string) {
 	}
 }
 
-// ImportManifests copies manifest files into the manifest folder and
-// selects the last one.
+// ImportManifests copies manifest files into the manifest folder, or
+// converts ComfyUI workflows, and selects the last one.
 func (s *Store) ImportManifests(paths []string) {
 	last := ""
 	for _, p := range paths {
-		dest, err := library.Import(p, s.ManifestDir())
+		dest, err := s.importFile(p)
 		if err != nil {
 			s.Error(fmt.Errorf("%s: %w", filepath.Base(p), err))
 			continue
@@ -378,6 +381,9 @@ func (s *Store) ImportManifests(paths []string) {
 		return
 	}
 	s.Select(last)
+	if s.ImportReport != nil {
+		return
+	}
 	if len(paths) == 1 {
 		s.Toast(giode.ToastSuccess, "Imported %s", filepath.Base(paths[0]))
 	} else {
@@ -387,5 +393,5 @@ func (s *Store) ImportManifests(paths []string) {
 
 // PickManifests asks for manifest files and imports them.
 func (s *Store) PickManifests() {
-	s.PickFiles([]string{"json"}, true, s.ImportManifests)
+	s.PickFiles([]string{"json", "png"}, true, s.ImportManifests)
 }

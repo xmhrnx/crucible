@@ -1,0 +1,43 @@
+{
+  "nodes": [
+    {"id": 20, "type": "11111111-2222-3333-4444-555555555555", "mode": 0,
+     "inputs": [{"name": "text", "label": "prompt", "type": "STRING", "widget": {"name": "text"}, "link": null}],
+     "outputs": [{"type": "IMAGE"}],
+     "properties": {"proxyWidgets": [["3", "text"], ["5", "seed"], ["5", "control_after_generate"]]},
+     "widgets_values": ["a red bicycle, studio photo", 99, "fixed"]},
+    {"id": 21, "type": "SaveImage", "mode": 0, "inputs": [{"name": "images", "type": "IMAGE", "link": 30}], "outputs": [], "widgets_values": ["out"]}
+  ],
+  "links": [[30, 20, 0, 21, 0, "IMAGE"]],
+  "definitions": {"subgraphs": [{
+    "id": "11111111-2222-3333-4444-555555555555",
+    "inputs": [{"name": "text", "label": "prompt", "type": "STRING", "linkIds": [1]}],
+    "outputs": [{"name": "IMAGE", "type": "IMAGE", "linkIds": [9]}],
+    "nodes": [
+      {"id": 1, "type": "UNETLoader", "mode": 0, "inputs": [], "outputs": [{"type": "MODEL"}], "widgets_values": ["qwen_image_fp8.safetensors", "default"]},
+      {"id": 2, "type": "CLIPLoader", "mode": 0, "inputs": [], "outputs": [{"type": "CLIP"}], "widgets_values": ["qwen_2.5_vl_7b.safetensors", "qwen_image", "default"]},
+      {"id": 3, "type": "CLIPTextEncode", "mode": 0, "inputs": [{"name": "clip", "type": "CLIP", "link": 2}, {"name": "text", "type": "STRING", "widget": {"name": "text"}, "link": 1}],
+       "outputs": [{"type": "CONDITIONING"}], "widgets_values": ["inner default prompt"]},
+      {"id": 4, "type": "EmptySD3LatentImage", "mode": 0, "inputs": [], "outputs": [{"type": "LATENT"}], "widgets_values": [1328, 1328, 1]},
+      {"id": 5, "type": "KSampler", "mode": 0,
+       "inputs": [{"name": "model", "type": "MODEL", "link": 3}, {"name": "positive", "type": "CONDITIONING", "link": 4}, {"name": "negative", "type": "CONDITIONING", "link": 5}, {"name": "latent_image", "type": "LATENT", "link": 6}],
+       "outputs": [{"type": "LATENT"}], "widgets_values": [1, "randomize", 20, 2.5, "euler", "simple", 1]},
+      {"id": 6, "type": "VAELoader", "mode": 0, "inputs": [], "outputs": [{"type": "VAE"}], "widgets_values": ["qwen_image_vae.safetensors"]},
+      {"id": 7, "type": "VAEDecode", "mode": 0, "inputs": [{"name": "samples", "type": "LATENT", "link": 7}, {"name": "vae", "type": "VAE", "link": 8}], "outputs": [{"type": "IMAGE"}]},
+      {"id": 8, "type": "ModelSamplingAuraFlow", "mode": 0, "inputs": [{"name": "model", "type": "MODEL", "link": 10}], "outputs": [{"type": "MODEL"}], "widgets_values": [3.1]},
+      {"id": 9, "type": "ConditioningZeroOut", "mode": 0, "inputs": [{"name": "conditioning", "type": "CONDITIONING", "link": 11}], "outputs": [{"type": "CONDITIONING"}]}
+    ],
+    "links": [
+      {"id": 1, "origin_id": -10, "origin_slot": 0, "target_id": 3, "target_slot": 1, "type": "STRING"},
+      {"id": 2, "origin_id": 2, "origin_slot": 0, "target_id": 3, "target_slot": 0, "type": "CLIP"},
+      {"id": 3, "origin_id": 8, "origin_slot": 0, "target_id": 5, "target_slot": 0, "type": "MODEL"},
+      {"id": 4, "origin_id": 3, "origin_slot": 0, "target_id": 5, "target_slot": 1, "type": "CONDITIONING"},
+      {"id": 5, "origin_id": 9, "origin_slot": 0, "target_id": 5, "target_slot": 2, "type": "CONDITIONING"},
+      {"id": 6, "origin_id": 4, "origin_slot": 0, "target_id": 5, "target_slot": 3, "type": "LATENT"},
+      {"id": 7, "origin_id": 5, "origin_slot": 0, "target_id": 7, "target_slot": 0, "type": "LATENT"},
+      {"id": 8, "origin_id": 6, "origin_slot": 0, "target_id": 7, "target_slot": 1, "type": "VAE"},
+      {"id": 9, "origin_id": 7, "origin_slot": 0, "target_id": -20, "target_slot": 0, "type": "IMAGE"},
+      {"id": 10, "origin_id": 1, "origin_slot": 0, "target_id": 8, "target_slot": 0, "type": "MODEL"},
+      {"id": 11, "origin_id": 3, "origin_slot": 0, "target_id": 9, "target_slot": 0, "type": "CONDITIONING"}
+    ]
+  }]}
+}

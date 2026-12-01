@@ -1,0 +1,15 @@
+{
+  "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "SDXL/sd_xl_base_1.0.safetensors"}},
+  "2": {"class_type": "LoraLoader", "inputs": {"lora_name": "style.safetensors", "strength_model": 0.8, "strength_clip": 0.5, "model": ["1", 0], "clip": ["1", 1]}},
+  "3": {"class_type": "CLIPSetLastLayer", "inputs": {"stop_at_clip_layer": -2, "clip": ["2", 1]}},
+  "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "a lighthouse at dusk", "clip": ["3", 0]}},
+  "5": {"class_type": "CLIPTextEncode", "inputs": {"text": "lowres", "clip": ["3", 0]}},
+  "6": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 2}},
+  "7": {"class_type": "KSampler", "inputs": {"seed": 5, "steps": 25, "cfg": 6, "sampler_name": "dpmpp_2m_sde_gpu", "scheduler": "karras", "denoise": 1,
+        "model": ["2", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0]}},
+  "8": {"class_type": "LatentUpscaleBy", "inputs": {"upscale_method": "bicubic", "scale_by": 1.5, "samples": ["7", 0]}},
+  "9": {"class_type": "KSampler", "inputs": {"seed": 5, "steps": 15, "cfg": 6, "sampler_name": "dpmpp_2m_sde_gpu", "scheduler": "karras", "denoise": 0.45,
+        "model": ["2", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["8", 0]}},
+  "10": {"class_type": "VAEDecode", "inputs": {"samples": ["9", 0], "vae": ["1", 2]}},
+  "11": {"class_type": "SaveImage", "inputs": {"filename_prefix": "out", "images": ["10", 0]}}
+}

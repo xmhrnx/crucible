@@ -27,6 +27,7 @@ type Root struct {
 	run     *run.Screen
 	screens map[store.Screen]Screen
 	wizard  *wizard.Dialog
+	report  *shell.ImportReport
 	dialogs []giode.Element
 }
 
@@ -61,5 +62,6 @@ func (r *Root) View() giode.Element {
 		r.s.Toasts,
 	}
 	kids = append(kids, r.dialogs...)
+	kids = append(kids, r.report.View())
 	return giode.Stack(giode.Styles{Width: -1, Height: -1, Background: theme.Bg, Color: theme.Text}, kids...)
 }

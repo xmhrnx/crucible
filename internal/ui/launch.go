@@ -13,6 +13,7 @@ import (
 	"github.com/xmhrnx/giode/system/securestore"
 
 	"crucible/internal/appinfo"
+	"crucible/internal/comfy"
 	"crucible/internal/engine/sdcpp"
 	"crucible/internal/engine/torchenv"
 	"crucible/internal/jobs"
@@ -155,6 +156,10 @@ func (r *Root) dropFiles(paths []string) {
 		case ".png":
 			if err := s.RestoreFromPNG(p); err == nil {
 				s.Toast(giode.ToastSuccess, "Parameters restored from %s", filepath.Base(p))
+				continue
+			}
+			if comfy.IsWorkflow(p) {
+				r.importManifest(p)
 				continue
 			}
 			images = append(images, p)

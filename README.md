@@ -107,6 +107,11 @@ go run ./cmd/app bench --manifest examples/sdxl.json --job job.json --runs 3
 
 `job.json` holds input values by input id, e.g. `{"values": {"prompt": "a red fox"}}`.
 
+A ComfyUI workflow (JSON or a PNG ComfyUI saved) becomes a manifest with **Import**, by dropping it
+on the window, or with `go run ./cmd/app import-comfy workflow.json`: models, LoRAs, prompts,
+sampler settings, KSamplerAdvanced stages, highres passes and FaceDetailer passes carry over. See
+[docs/comfyui.md](docs/comfyui.md).
+
 GGUF files made for ComfyUI-GGUF can store tensors in a layout only ComfyUI reads (a
 `comfy.gguf.orig_shape.*` key). Validation flags them, and the editor's **Convert** button (or
 `app fix-gguf file.gguf`) writes a copy stable-diffusion.cpp loads, next to the original.
@@ -118,6 +123,9 @@ cmd/app/                    UI, --worker and CLI subcommands
 internal/appinfo/           name and identifiers
 internal/manifest/          types, schema + rule validation, paths, headers, templates
 internal/engine/            Backend interface, Params, capability table; sdcpp/ (cgo, the only cgo package)
+internal/engine/dglprog/    extends sd.cpp's generation programs with stages and detail passes
+internal/detector/          YOLOv8 .pt → safetensors for sd.cpp's detailer, without Python
+internal/comfy/             ComfyUI workflow → manifest importer
 internal/worker/            NDJSON protocol, worker server, process client
 internal/jobs/              planning, queue runner, outputs, history, PNG records
 internal/library/           manifest files: scan, duplicate, rename, trash, export, folder scan

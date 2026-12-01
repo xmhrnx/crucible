@@ -8,6 +8,7 @@ import (
 	"crucible/internal/ui/screens/queue"
 	"crucible/internal/ui/screens/settings"
 	"crucible/internal/ui/screens/wizard"
+	"crucible/internal/ui/shell"
 	"crucible/internal/ui/store"
 )
 
@@ -15,6 +16,7 @@ import (
 func addScreens(r *Root) {
 	r.wizard = wizard.New(r.s)
 	r.dialogs = append(r.dialogs, r.wizard.View())
+	r.report = shell.NewImportReport(r.s)
 	r.screens[store.ScreenQueue] = queue.New(r.s)
 	r.screens[store.ScreenHistory] = history.New(r.s, func() { r.run.Submit(true) })
 	r.screens[store.ScreenEditor] = editor.New(r.s, r.newManifest)
