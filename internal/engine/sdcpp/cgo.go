@@ -8,7 +8,7 @@
 package sdcpp
 
 /*
-#cgo CFLAGS: -I${SRCDIR}/../../../third_party/stable-diffusion.cpp/include
+#cgo CFLAGS: -I${SRCDIR}/include
 #cgo linux LDFLAGS: -ldl
 #include <stdlib.h>
 #include "sdload.h"

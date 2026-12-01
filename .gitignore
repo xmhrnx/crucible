@@ -6,3 +6,4 @@ internal/engine/sdcpp/zz_backend_gen.go
 internal/engine/torchenv/zz_torch_gen.go
 third_party/torch/
 __pycache__/
+*.whl

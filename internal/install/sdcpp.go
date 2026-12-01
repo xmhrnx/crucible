@@ -13,6 +13,7 @@ import (
 
 // SDCppTag is the stable-diffusion.cpp release the app is built against;
 // it must match the commit of third_party/stable-diffusion.cpp.
+// Update internal/engine/sdcpp/include/stable-diffusion.h from the same commit with it.
 const SDCppTag = "master-1163-0915ceb"
 
 // SDCppCommit is the tag's commit.

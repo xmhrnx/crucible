@@ -51,10 +51,6 @@ Needs Go and a C compiler for cgo (Xcode Command Line Tools on macOS: `xcode-sel
 on Windows a MinGW GCC, which `scripts\get-sdcpp.ps1` sets up when `gcc` isn't on PATH).
 
 ```bash
-git submodule update --init third_party/stable-diffusion.cpp
-```
-
-```bash
 giode run                         # or: go run ./cmd/app
 ```
 
@@ -67,9 +63,26 @@ giode build -arch arm64 macos     # → dist/macos/Crucible.app
 For development, `scripts/get-sdcpp.sh` / `scripts\get-sdcpp.ps1` and `scripts/get-torch.sh` /
 `scripts\get-torch.ps1` still set the engines up inside the repository, and
 `scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]` builds stable-diffusion.cpp from source (another
-backend, or a Linux older than Ubuntu 26.04). The app looks for the library in
+backend, or a Linux older than Ubuntu 26.04); only that script needs the
+`third_party/stable-diffusion.cpp` submodule, as the app builds against the copy of its C header in
+`internal/engine/sdcpp/include`. The app looks for the library in
 `CRUCIBLE_SDCPP_DIR`, an `sdcpp` folder next to the executable, the installed engine, then where the
 scripts put it.
+
+### Disk space
+
+The repository itself is a few MB. Everything big next to it is local, ignored by git, and
+not needed when the app installs its engines (Settings → Engines):
+
+| Folder | What | Size |
+| --- | --- | --- |
+| `third_party/torch`, `third_party/tools/uv-cache` | PyTorch environment and package cache from `get-torch` | several GB with CUDA |
+| `third_party/build` | stable-diffusion.cpp from `get-sdcpp` or built by `build-sdcpp` | up to a few GB with CUDA |
+| `third_party/stable-diffusion.cpp` and `.git/modules` | the submodule, for `build-sdcpp` only | about 800 MB |
+| `dist` | `giode build` output | |
+
+`git clean -fdX third_party dist` deletes the ignored folders; `git submodule deinit -f
+third_party/stable-diffusion.cpp` and deleting `.git/modules/third_party` removes the submodule.
 
 ## Use
 
