@@ -9,8 +9,10 @@ import (
 	"crucible/internal/ui/theme"
 )
 
-// presetBar shows the manifest's presets as chips and a reset-all link.
-func presetBar(s *store.Store, f *store.Form) giode.Element {
+// presetBar shows the manifest's presets as chips, a link that saves the
+// current values as a preset (a preset's name again updates it) and a
+// reset-all link.
+func presetBar(s *store.Store, f *store.Form, save func()) giode.Element {
 	chips := []giode.Element{}
 	for i, p := range f.Manifest.Presets {
 		chips = append(chips, components.Clickable("preset", f.Path+"/"+p.Name, func(giode.ClickEvent) {
@@ -36,5 +38,7 @@ func presetBar(s *store.Store, f *store.Form) giode.Element {
 	}
 	return giode.Row(giode.Styles{Width: -1, Gap: 6, Align: giode.AlignCenter},
 		append(chips, components.Spacer(),
+			components.TextLink("savepreset", f.Path, "Save as preset", save),
+			giode.Text("·", giode.Styles{FontSize: theme.SizeSM, Color: theme.Muted}),
 			components.TextLink("resetall", f.Path, "Reset all", func() { giode.AfterLayout(f.ResetAll) }))...)
 }

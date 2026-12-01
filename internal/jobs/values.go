@@ -219,6 +219,8 @@ func decodeValue(m *manifest.Manifest, in manifest.Input, data []byte) (any, err
 		if err := json.Unmarshal(data, &list); err != nil {
 			return nil, err
 		}
+		var given []map[string]json.RawMessage // which fields each entry sets
+		_ = json.Unmarshal(data, &given)
 		for i := range list {
 			if list[i].ID == "" || list[i].Path != "" {
 				if list[i].Name == "" {
@@ -228,8 +230,11 @@ func decodeValue(m *manifest.Manifest, in manifest.Input, data []byte) (any, err
 			}
 			for _, l := range m.Components.LoRAs {
 				if l.ID == list[i].ID {
-					strength := list[i].Strength
-					list[i] = ManifestLoRA(l, strength)
+					enabled := list[i].Enabled
+					list[i] = ManifestLoRA(l, list[i].Strength)
+					if i < len(given) && given[i]["enabled"] != nil {
+						list[i].Enabled = enabled
+					}
 				}
 			}
 		}

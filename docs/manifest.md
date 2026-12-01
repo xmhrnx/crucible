@@ -415,6 +415,10 @@ valid names when one is wrong.
 | `description` | string | no | Tooltip of the button. |
 | `values` | object | yes | Input `id` → value. Clicking the preset sets those inputs and leaves the others alone. Keys must be input ids (not bind targets); values must be valid for that input. |
 
+**Save as preset** above the run form writes the form's current values into the manifest as a
+preset (a name that already exists is updated). Image and mask inputs are left out, as they name one
+job's files, and so is the seed unless it is fixed.
+
 ---
 
 ## stages

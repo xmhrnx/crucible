@@ -23,10 +23,12 @@ type formPanel struct {
 	download *downloadCard
 	torch    *giode.ButtonElement
 	advanced map[string]*advancedSection
+	preset   *components.PromptDialog
 }
 
 func newFormPanel(s *store.Store) *formPanel {
-	p := &formPanel{s: s, bar: newRunBar(s), download: newDownloadCard(s), advanced: map[string]*advancedSection{}}
+	p := &formPanel{s: s, bar: newRunBar(s), download: newDownloadCard(s), advanced: map[string]*advancedSection{},
+		preset: components.NewPromptDialog()}
 	p.torch = components.NewButton(components.ButtonPrimary, "Use PyTorch", "zap", func() { s.SwitchToTorch(s.ActiveEntry()) })
 	p.edit = components.NewIconAction("pencil", "Edit manifest", func() {
 		s.Editing = s.Active
@@ -52,9 +54,9 @@ func (p *formPanel) content() giode.Element {
 	} else if warns := errs.Without(manifest.FixDownload); len(warns) > 0 && e.Checked && !warns.HasErrors() {
 		kids = append(kids, components.IssueList(warns))
 	}
-	if len(f.Manifest.Presets) > 0 {
-		kids = append(kids, presetBar(p.s, f))
-	}
+	kids = append(kids, presetBar(p.s, f, func() {
+		p.preset.Ask("Save current settings as a preset", "", "Save", func(name string) { p.s.SavePreset(f, name) })
+	}), p.preset.View())
 	var basic, adv []giode.Element
 	group := ""
 	for _, in := range f.Manifest.Inputs {
