@@ -22,8 +22,10 @@ func bench(args []string) int {
 		return 1
 	}
 	defer h.close()
-	h.runner.StartWorker()
-	h.until(func() bool { return h.runner.State != jobs.WorkerStarting })
+	if err := h.start(); err != nil {
+		fmt.Fprintln(os.Stderr, "bench:", err)
+		return 1
+	}
 	var done []*jobs.Job
 	for i := 0; i < f.runs; i++ {
 		planned, err := plan(f)

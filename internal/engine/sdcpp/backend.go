@@ -18,7 +18,7 @@ import (
 )
 
 func init() {
-	engine.Register("sdcpp", func() (engine.Backend, error) { return New(), nil })
+	engine.Register("sdcpp", func() (engine.Backend, error) { return New() })
 }
 
 // Backend holds one sd.cpp context. Its weights live in C or GPU memory
@@ -28,10 +28,13 @@ type Backend struct {
 	spec engine.LoadSpec
 }
 
-// New returns an unloaded backend.
-func New() *Backend {
+// New loads stable-diffusion.cpp's library and returns an unloaded backend.
+func New() (*Backend, error) {
+	if err := open(); err != nil {
+		return nil, err
+	}
 	C.crucible_install_log()
-	return &Backend{}
+	return &Backend{}, nil
 }
 
 // Name is the backend's id.
@@ -64,9 +67,9 @@ func (b *Backend) Device() string {
 		case "vulkan", "cuda":
 			out += " — this " + builtBackend + " build found no GPU (check the graphics driver)"
 		case "cpu":
-			out += " — CPU-only build; rebuild with scripts/build-sdcpp for the GPU"
+			out += " — CPU-only build; run scripts/get-sdcpp for the GPU build"
 		default:
-			out += " — CPU-only build, or built before the build script recorded it; rebuild with scripts/build-sdcpp"
+			out += " — CPU-only build, or set up before the script recorded it; run scripts/get-sdcpp again"
 		}
 	}
 	return out

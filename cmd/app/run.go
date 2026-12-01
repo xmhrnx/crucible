@@ -93,6 +93,10 @@ func runJob(args []string) int {
 		return 1
 	}
 	defer h.close()
+	if err := h.start(); err != nil {
+		fmt.Fprintln(os.Stderr, "run:", err)
+		return 1
+	}
 	failed := 0
 	h.runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) { fmt.Println(e.Path) }
 	h.runner.Enqueue(planned...)

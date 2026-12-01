@@ -26,7 +26,7 @@ func runWorker(args []string) int {
 	}
 	b, err := engine.Open(*backend)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
 	commit := sdcppCommit

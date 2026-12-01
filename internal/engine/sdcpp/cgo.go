@@ -1,18 +1,96 @@
 // Package sdcpp runs models with stable-diffusion.cpp through cgo. It is
-// the only package that uses cgo or knows sd.cpp types. Build the static
-// library first: scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]. The script
-// also writes zz_backend_gen.go with the GPU backend's link flags.
+// the only package that uses cgo or knows sd.cpp types.
+//
+// The library isn't linked in: sdload.c opens it at run time, so the app
+// can use the project's prebuilt releases (scripts/get-sdcpp) or a build
+// from source (scripts/build-sdcpp). Those scripts write zz_backend_gen.go,
+// which records where the library is.
 package sdcpp
 
 /*
 #cgo CFLAGS: -I${SRCDIR}/../../../third_party/stable-diffusion.cpp/include
-#cgo LDFLAGS: -L${SRCDIR}/../../../third_party/build/lib -lsdcpp -lm
-#cgo linux LDFLAGS: -lstdc++ -fopenmp -lpthread -ldl
-#cgo windows LDFLAGS: -static -lstdc++ -fopenmp -lpthread
-#cgo darwin LDFLAGS: -lc++ -framework Accelerate -framework Foundation -framework Metal -framework MetalKit
+#cgo linux LDFLAGS: -ldl
+#include <stdlib.h>
+#include "sdload.h"
 */
 import "C"
 
-// builtBackend is the backend the static library was built for, set by the
-// generated zz_backend_gen.go; empty when that file predates it.
-var builtBackend string
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sync"
+	"unsafe"
+)
+
+// builtBackend is the backend the library was built for and libDir where
+// the setup script put it; both are set by the generated zz_backend_gen.go.
+var builtBackend, libDir string
+
+var (
+	openOnce sync.Once
+	openErr  error
+)
+
+// open loads the library once per process.
+func open() error {
+	openOnce.Do(func() {
+		dirs := libSearchDirs()
+		for _, dir := range dirs {
+			if _, err := os.Stat(filepath.Join(dir, libFile())); err != nil {
+				continue
+			}
+			cdir := C.CString(dir)
+			defer C.free(unsafe.Pointer(cdir))
+			var buf [1024]C.char
+			if C.crucible_sd_open(cdir, &buf[0], C.int(len(buf))) == 0 {
+				openErr = errors.New(C.GoString(&buf[0]))
+			}
+			return
+		}
+		openErr = fmt.Errorf("stable-diffusion.cpp isn't installed: run scripts/%s from the repository "+
+			"(it downloads the prebuilt library), or set CRUCIBLE_SDCPP_DIR to its folder; looked in %v", setupScript(), dirs)
+	})
+	return openErr
+}
+
+func libFile() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "stable-diffusion.dll"
+	case "darwin":
+		return "libstable-diffusion.dylib"
+	}
+	return "libstable-diffusion.so"
+}
+
+func setupScript() string {
+	if runtime.GOOS == "windows" {
+		return "get-sdcpp.ps1"
+	}
+	return "get-sdcpp.sh"
+}
+
+// libSearchDirs lists where the library may be, in order: the
+// CRUCIBLE_SDCPP_DIR override, an sdcpp folder shipped next to the
+// executable (or in a macOS bundle's Resources), and the folder the setup
+// script filled.
+func libSearchDirs() []string {
+	var dirs []string
+	if d := os.Getenv("CRUCIBLE_SDCPP_DIR"); d != "" {
+		dirs = append(dirs, d)
+	}
+	if exe, err := os.Executable(); err == nil {
+		if real, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = real
+		}
+		dir := filepath.Dir(exe)
+		dirs = append(dirs, filepath.Join(dir, "sdcpp"), filepath.Join(dir, "..", "Resources", "sdcpp"))
+	}
+	if libDir != "" {
+		dirs = append(dirs, libDir)
+	}
+	return dirs
+}

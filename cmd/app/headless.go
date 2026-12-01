@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"crucible/internal/jobs"
@@ -55,6 +56,23 @@ func (h *headless) until(done func() bool) {
 			h.ready = time.Since(h.started)
 		}
 	}
+}
+
+// start launches the worker and waits for it, reporting why it couldn't
+// start (e.g. stable-diffusion.cpp's library is missing).
+func (h *headless) start() error {
+	h.runner.StartWorker()
+	h.until(func() bool { return h.runner.State != jobs.WorkerStarting })
+	if h.runner.State == jobs.WorkerReady {
+		return nil
+	}
+	why := h.runner.Client.Causes()
+	if len(why) == 0 {
+		for _, l := range h.runner.Client.Logs.Tail(3) {
+			why = append(why, l.Msg)
+		}
+	}
+	return fmt.Errorf("the engine worker didn't start:\n  %s", strings.Join(why, "\n  "))
 }
 
 // close stops the worker.

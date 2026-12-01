@@ -1,0 +1,117 @@
+# Downloads stable-diffusion.cpp's prebuilt Windows release for the pinned
+# commit into third_party\build\lib, where the app loads it from. Nothing
+# is compiled. Checksums are pinned below.
+#
+#   powershell -ExecutionPolicy Bypass -File scripts\get-sdcpp.ps1 [cuda|vulkan|cpu]
+#
+# Default: cuda with an NVIDIA GPU, vulkan with an AMD or Intel Arc GPU,
+# cpu otherwise. The CUDA build is the project's own (CUDA 12.8, RTX 20 to
+# RTX 50 series); its CUDA runtime DLLs come in a separate download.
+#
+# The app itself is still built with Go and cgo, which need GCC: when it
+# isn't on PATH, a portable MinGW GCC is downloaded into third_party\tools.
+# Dot-source third_party\build\env.ps1 in each new shell before giode run.
+param([string]$Backend = "")
+
+$ErrorActionPreference = "Stop"
+# Windows PowerShell's progress bar slows large downloads many times over.
+$ProgressPreference = "SilentlyContinue"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$root = Split-Path -Parent $PSScriptRoot
+$tools = Join-Path $root "third_party\tools"
+$cache = Join-Path $tools "downloads"
+
+# Must match the commit of third_party\stable-diffusion.cpp.
+$tag = "master-1163-0915ceb"
+$base = "https://github.com/leejet/stable-diffusion.cpp/releases/download/$tag"
+$assets = @{
+    "cuda"   = @(@("sd-master-0915ceb-bin-win-cuda12-x64.zip", "b70a9b54fa80ac257a4b1f793c5f421a2af057c1f35fb59b183a4b27d9f2f232"),
+                 @("cudart-sd-bin-win-cu12-x64.zip", "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"))
+    "vulkan" = @(@("sd-master-0915ceb-bin-win-vulkan-x64.zip", "d80bee487de133f62f8fff672030791cca8b8c8a8cc9e2dfc18c956a5e0f0512"))
+    "cpu"    = @(@("sd-master-0915ceb-bin-win-cpu-x64.zip", "d614a3e70b6f4bce6a8d0232deb1b4dee63b2e77601dfb2c8882eecfa3bdc3e7"))
+}
+
+if ($Backend -eq "") {
+    $gpus = (Get-CimInstance Win32_VideoController).Name -join "; "
+    if ($gpus -cmatch "NVIDIA|GeForce|Quadro") { $Backend = "cuda" }
+    elseif ($gpus -cmatch "Radeon|AMD|\bArc\b") { $Backend = "vulkan" }
+    else { $Backend = "cpu" }
+    Write-Host "graphics: $gpus -> $Backend (pass cuda, vulkan or cpu to choose)"
+}
+if (-not $assets.ContainsKey($Backend)) { throw "unknown backend '$Backend' (cuda, vulkan, cpu)" }
+
+function Get-Checked([string]$Name, [string]$Url, [string]$Sha256) {
+    New-Item -ItemType Directory -Force -Path $cache | Out-Null
+    $file = Join-Path $cache $Name
+    if ((Test-Path $file) -and (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower() -eq $Sha256) { return $file }
+    Write-Host "downloading $Name"
+    Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile "$file.part"
+    $got = (Get-FileHash -Algorithm SHA256 "$file.part").Hash.ToLower()
+    if ($got -ne $Sha256) {
+        Remove-Item "$file.part"
+        throw "checksum mismatch for $Name ($got)"
+    }
+    Move-Item -Force "$file.part" $file
+    return $file
+}
+
+$out = Join-Path $root "third_party\build\lib"
+if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+foreach ($a in $assets[$Backend]) {
+    $zip = Get-Checked $a[0] "$base/$($a[0])" $a[1]
+    $tmp = Join-Path $cache "unpack"
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Expand-Archive -Path $zip -DestinationPath $tmp
+    Get-ChildItem -Path $tmp -Recurse -Filter *.dll | Copy-Item -Destination $out -Force
+    Remove-Item -Recurse -Force $tmp
+}
+
+# The release is built with Visual C++ and needs its runtime, which most
+# PCs already have. Install Microsoft's redistributable when it's missing.
+$sys = Join-Path $env:SystemRoot "System32"
+if (-not ((Test-Path (Join-Path $sys "msvcp140.dll")) -and (Test-Path (Join-Path $sys "vcruntime140_1.dll")))) {
+    $redist = Join-Path $cache "vc_redist.x64.exe"
+    Write-Host "installing the Microsoft Visual C++ runtime (Windows may ask for permission)"
+    Invoke-WebRequest -UseBasicParsing -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $redist
+    $sig = Get-AuthenticodeSignature $redist
+    if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") {
+        Remove-Item $redist
+        throw "the Visual C++ runtime download isn't signed by Microsoft; install it from https://aka.ms/vs/17/release/vc_redist.x64.exe"
+    }
+    $p = Start-Process -FilePath $redist -Wait -PassThru -ArgumentList "/install", "/quiet", "/norestart"
+    # 3010: installed, restart pending; the DLLs are usable already.
+    if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010 -and $p.ExitCode -ne 1638) {
+        throw "the Visual C++ runtime install failed (exit $($p.ExitCode))"
+    }
+}
+
+# A generated Go file tells the app where the library is.
+Set-Content -Path (Join-Path $out "backend") -Value $Backend
+Set-Content -Path (Join-Path $out "commit") -Value ($tag -replace '.*-', '')
+$dir = $out -replace '\\', '/'
+Set-Content -Path (Join-Path $root "internal\engine\sdcpp\zz_backend_gen.go") -Value @(
+    "// Code generated by scripts/get-sdcpp.ps1; DO NOT EDIT.", "", "package sdcpp", "",
+    "func init() {", "`tbuiltBackend = `"$Backend`"", "`tlibDir = `"$dir`"", "}")
+
+# Go's cgo needs GCC to build the app.
+$paths = @()
+if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) {
+    $dir = Join-Path $tools "winlibs-gcc-14.2.0"
+    if (-not (Test-Path $dir)) {
+        $zip = Get-Checked "winlibs-gcc-14.2.0.zip" `
+            "https://github.com/brechtsanders/winlibs_mingw/releases/download/14.2.0posix-12.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-14.2.0-mingw-w64ucrt-12.0.0-r3.zip" `
+            "88868d745b807f083a117ff69348d8bc021ad7389aa503379dbed1866efcaeb9"
+        Expand-Archive -Path $zip -DestinationPath "$dir.tmp"
+        Move-Item "$dir.tmp" $dir
+    }
+    $paths += Join-Path $dir "mingw64\bin"
+}
+$lines = @("`$env:CGO_ENABLED = '1'", "`$env:CC = 'gcc'")
+if ($paths.Count -gt 0) { $lines += "`$env:Path = '" + ($paths -join ";") + ";' + `$env:Path" }
+Set-Content -Path (Join-Path $root "third_party\build\env.ps1") -Value $lines
+
+Write-Host "installed stable-diffusion.cpp $tag ($Backend) in $out"
+Write-Host "In each new PowerShell window, before giode run:"
+Write-Host "  . .\third_party\build\env.ps1"

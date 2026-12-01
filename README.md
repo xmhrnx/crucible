@@ -9,31 +9,39 @@ a separate worker process so a crash in ggml never takes the window down.
 
 ## Build
 
-Needs Go and a C/C++ toolchain (Xcode Command Line Tools on macOS: `xcode-select --install`). The script uses your CMake, or downloads a portable one into `third_party/tools`; Ninja is used when present. No Python, no Homebrew.
+stable-diffusion.cpp isn't compiled: a script downloads the project's prebuilt release for the
+pinned commit (checksums pinned) into `third_party/build/lib`, and the app loads it at startup.
+
+Needs Go and a C compiler for cgo (Xcode Command Line Tools on macOS: `xcode-select --install`).
 
 ```bash
-git submodule update --init --recursive
+git submodule update --init third_party/stable-diffusion.cpp
 ```
 
 ```bash
-scripts/build-sdcpp.sh            # metal on macOS, cpu elsewhere; or: cpu | metal | cuda | vulkan
+scripts/get-sdcpp.sh              # macOS (Apple Silicon, Metal); Linux: vulkan or cpu
 ```
 
 ```bash
 giode run                         # or: go run ./cmd/app
 ```
 
-To get an app instead of running from the terminal (`giode build` makes a universal app by
-default; the library above is built for your Mac's CPU only, hence `-arch arm64` on Apple Silicon):
+As an app instead of running from the terminal:
 
 ```bash
 giode build -arch arm64 macos     # → dist/macos/Crucible.app
 ```
 
-On Windows, in PowerShell. It downloads portable CMake and MinGW GCC when missing, and builds the GPU (Vulkan) backend when it finds an NVIDIA, AMD or Intel Arc GPU, installing a pinned Vulkan SDK into `third_party\tools` if needed. Pass `cpu` to skip the GPU.
+On Windows, in PowerShell. NVIDIA GPUs get the CUDA build (CUDA runtime included), AMD and Intel Arc
+GPUs the Vulkan build; pass `cuda`, `vulkan` or `cpu` to choose. It also installs the Visual C++
+runtime if it's missing, and a portable MinGW GCC for cgo if `gcc` isn't on PATH.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1
+git submodule update --init third_party/stable-diffusion.cpp
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\get-sdcpp.ps1
 ```
 
 ```powershell
@@ -44,8 +52,10 @@ powershell -ExecutionPolicy Bypass -File scripts\build-sdcpp.ps1
 giode run
 ```
 
-The build script records the backend's link flags in `internal/engine/sdcpp/zz_backend_gen.go`, so no
-build tags are needed. stable-diffusion.cpp is pinned as a submodule in `third_party/stable-diffusion.cpp`.
+The status bar shows the device in use, e.g. `sdcpp · CUDA0 (NVIDIA GeForce RTX 5070)`.
+To build stable-diffusion.cpp from source instead (another backend, or a Linux older than
+Ubuntu 26.04), use `scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]`. The app looks for the library in
+`CRUCIBLE_SDCPP_DIR`, then in an `sdcpp` folder next to the executable, then where the script put it.
 
 ## Use
 
