@@ -10,6 +10,7 @@ import "C"
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -137,8 +138,16 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 	if opts.DisableSegmentedCompute {
 		o.bool("disable_segmented_compute", true)
 	}
-	if opts.LoRAApplyMode != "" && opts.LoRAApplyMode != "auto" {
-		o.str("lora_apply_mode", opts.LoRAApplyMode)
+	if mode := opts.LoRAApplyMode; mode != "" && mode != "auto" {
+		if mode == "immediately" && quantizedWeights(spec.Files) {
+			// Merging writes the result back in the weights' own format;
+			// GPU backends can't write K-quants, and sd.cpp aborts.
+			if cb.Log != nil {
+				cb.Log(3, "lora_apply_mode \"immediately\" can't merge into quantized (GGUF) weights on the GPU; applying LoRAs at runtime")
+			}
+		} else {
+			o.str("lora_apply_mode", mode)
+		}
 	}
 	var onCPU []string
 	if opts.KeepTextEncoderOnCPU {
@@ -182,6 +191,19 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 func (b *Backend) vae3DOnMetal(arch string) bool {
 	c, _ := engine.Lookup(arch)
 	return c.VAE3D && runtime.GOOS == "darwin" && strings.Contains(b.Device(), "MTL")
+}
+
+// quantizedWeights reports a GGUF diffusion model or checkpoint, which is
+// quantized in practice.
+func quantizedWeights(files map[string][]string) bool {
+	for _, role := range []string{"diffusion_model", "model"} {
+		for _, f := range files[role] {
+			if strings.EqualFold(filepath.Ext(f), ".gguf") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // refShortSide is the manifest's reference_size, or the architecture's

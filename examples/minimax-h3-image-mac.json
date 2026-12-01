@@ -38,7 +38,6 @@
     "flash_attention": true,
     "rng": "cpu",
     "disable_segmented_compute": true,
-    "lora_apply_mode": "immediately",
     "reference_size": 1024
   },
   "fixed": {

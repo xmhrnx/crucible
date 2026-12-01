@@ -38,7 +38,6 @@
     "flash_attention": true,
     "vae_tiling": true,
     "rng": "cpu",
-    "lora_apply_mode": "immediately",
     "reference_size": 1024
   },
   "fixed": {

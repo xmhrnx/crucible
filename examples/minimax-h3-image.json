@@ -19,7 +19,7 @@
         "default_strength": 1, "notes": "Third-party rank-16 LoRA: <Picture 1> is the scene, <Picture 2> the character" }
     ]
   },
-  "engine_options": { "flash_attention": true, "rng": "cpu", "lora_apply_mode": "immediately", "reference_size": 1024 },
+  "engine_options": { "flash_attention": true, "rng": "cpu", "reference_size": 1024 },
   "fixed": { "sample_steps": 6, "cfg_scale": 1, "sample_method": "euler", "scheduler": "minimax-h3-image" },
   "inputs": [
     { "id": "images", "type": "image", "bind": "ref_images", "label": "Reference images (optional)",

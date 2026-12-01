@@ -43,6 +43,7 @@ func Semantic(m *Manifest) Issues {
 	}
 	checkDistilled(&is, m, cap)
 	checkModelArgs(&is, m)
+	checkLoRAMode(&is, m)
 	checkComponents(&is, m, cap)
 	ids := checkInputs(&is, m, cap)
 	checkFixed(&is, m, cap)
@@ -313,5 +314,20 @@ func checkModelArgs(is *Issues, m *Manifest) {
 	}
 	if !strings.Contains(args, "qwen_image_zero_cond_t=true") {
 		is.add(Warning, "/engine_options/model_args", "Qwen Image Edit 2511 needs model_args \"qwen_image_zero_cond_t=true\"; without it edits come out much worse")
+	}
+}
+
+// checkLoRAMode flags merging LoRAs into quantized weights, which
+// stable-diffusion.cpp can't do on the GPU (the app applies them at
+// runtime instead).
+func checkLoRAMode(is *Issues, m *Manifest) {
+	if m.EngineOptions == nil || m.EngineOptions.LoRAApplyMode != "immediately" {
+		return
+	}
+	for _, c := range []*Component{m.Components.DiffusionModel, m.Components.Model} {
+		if c != nil && strings.EqualFold(filepath.Ext(c.Path.String()), ".gguf") {
+			is.add(Warning, "/engine_options/lora_apply_mode", "\"immediately\" can't merge LoRAs into quantized GGUF weights on the GPU; they are applied at runtime instead. Use \"auto\"")
+			return
+		}
 	}
 }
