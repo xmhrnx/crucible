@@ -157,7 +157,12 @@ func Lookup(key string) (Capability, bool) {
 }
 
 // HasBind reports whether the architecture accepts a bind target.
-func (c Capability) HasBind(name string) bool { return contains(c.Binds, name) }
+func (c Capability) HasBind(name string) bool {
+	if _, _, _, ok := PassBind(name); ok {
+		return true
+	}
+	return contains(c.Binds, name)
+}
 
 // HasRole reports whether the architecture takes a text encoder role.
 func (c Capability) HasRole(role string) bool { return contains(c.TextEncoders, role) }

@@ -117,6 +117,8 @@ func DownloadPath(role string, d *Download) string {
 	switch {
 	case strings.HasPrefix(role, "lora:"):
 		sub = "loras"
+	case strings.HasPrefix(role, "detector:"):
+		sub = filepath.Join("ultralytics", "bbox")
 	case !ok:
 		sub = "text_encoders"
 	}

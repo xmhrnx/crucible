@@ -15,7 +15,8 @@ import (
 // left unset so sd.cpp applies the model's defaults; tensors it creates
 // are appended to owned for the caller to free. Reference images are shrunk
 // to a short side of refShort when it is above 0.
-func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) error {
+func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) (hostInputs, error) {
+	var in hostInputs
 	o.str("prompt", p.Prompt)
 	if p.NegativePrompt != "" {
 		o.str("negative_prompt", p.NegativePrompt)
@@ -65,36 +66,46 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) e
 		}
 		t, err := imageTensor(p.InitImage, false, 0, image.Pt(p.Width, p.Height))
 		if err != nil {
-			return err
+			return in, err
 		}
 		*owned = append(*owned, t)
+		in.init = t
 		o.tensor("init_image", t)
 	}
 	if p.Mask != "" {
 		t, err := imageTensor(p.Mask, true, 0, image.Pt(p.Width, p.Height))
 		if err != nil {
-			return err
+			return in, err
 		}
 		*owned = append(*owned, t)
+		in.mask = t
 		o.tensor("mask_image", t)
 	}
 	var refs []*C.sd_tensor_t
 	for _, path := range p.RefImages {
 		t, err := imageTensor(path, false, refShort, image.Point{})
 		if err != nil {
-			return err
+			return in, err
 		}
 		*owned = append(*owned, t)
 		refs = append(refs, t)
 	}
 	o.tensors("ref_images", refs)
+	in.refs = refs
 	var ls []lora
 	for _, l := range p.LoRAs {
 		ls = append(ls, lora{path: l.Path, strength: float32(l.Strength)})
 	}
 	o.loras("loras", ls)
 	setHires(o, p.Hires)
-	return o.err
+	return in, o.err
+}
+
+// hostInputs are the image tensors of a request, which a generated program
+// takes as input_image, input_mask and reference_<n>.
+type hostInputs struct {
+	init, mask *C.sd_tensor_t
+	refs       []*C.sd_tensor_t
 }
 
 func f32(v []float64) []float32 {

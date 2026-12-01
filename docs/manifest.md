@@ -37,6 +37,8 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
   "components": { … },
   "engine_options": { … },
   "fixed": { … },
+  "stages": [ … ],
+  "detailers": [ … ],
   "inputs": [ … ],
   "presets": [ … ],
   "output": { … }
@@ -55,6 +57,8 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `components` | object | yes | | The model files. See [components](#components). |
 | `engine_options` | object | no | all defaults | Options applied when the model is loaded. See [engine_options](#engine_options). |
 | `fixed` | object | no | `{}` | Per-job parameters forced to a value and hidden from the form. See [fixed](#fixed). |
+| `stages` | array | no | `[]` | Splits sampling into parts with their own CFG and sampler. See [stages](#stages). |
+| `detailers` | array | no | `[]` | Repaints detected faces, hands, … after generation. See [detailers](#detailers). |
 | `inputs` | array | yes | | The run form, in display order. See [inputs](#inputs). |
 | `presets` | array | no | `[]` | Named sets of input values shown as buttons above the form. See [presets](#presets). |
 | `output` | object | no | app settings | Where results go and how they're named. See [output](#output). |
@@ -84,6 +88,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `text_encoders` | array of [text encoder](#text-encoder-object) | The text (and vision-language) encoders. Each has a `role`; the roles each architecture needs are in [Architectures](#architectures). |
 | `preview_decoder` | [component](#component-object) | A tiny decoder (TAESD-style) used only for the live preview while sampling. Without it there's no live preview; the final image is unaffected. |
 | `upscaler` | [component](#component-object) | An image upscaler model for the highres pass (`hires_upscaler` `model`); downloads go to `upscale_models`. stable-diffusion.cpp loads 4× ESRGAN (RRDBNet, e.g. 4x-UltraSharp, RealESRGAN_x4plus) and MoSR files; the PyTorch backend loads anything ComfyUI's Load Upscale Model does. |
+| `detectors` | array of [detector](#detailers) | YOLOv8 detection models the [detailers](#detailers) use: `{ "id": "face", "path": "…/face_yolov8n.pt" }` or with a `download`. Downloads go to `ultralytics/bbox`, ComfyUI Impact Pack's folder. |
 | `loras` | array of [LoRA](#lora-object) | LoRAs that ship with this manifest. They appear in the run form's LoRA stack when a `lora_stack` input allows manifest LoRAs. |
 
 ### Component object
@@ -121,6 +126,7 @@ Everything in [Component object](#component-object), plus:
 | `path` | [path](#paths) | `path` or `download` | | The LoRA file (a single file; shards aren't accepted for LoRAs). |
 | `download` | [download](#downloads) | | | Where to download it; without a `path` it goes to the models folder's `loras`. |
 | `default_strength` | number | no | `1.0` | Strength when the LoRA is added to the stack. |
+| `clip_strength` | number | no | the strength | Strength on the text encoder, when it should differ from the model strength (ComfyUI's `strength_clip`). On stable-diffusion.cpp it makes the job run as a [DGL program](#how-passes-run). |
 | `enabled_by_default` | boolean | no | `false` | When `true`, the LoRA is in the stack, switched on, when the form opens or is reset. |
 | `trigger_words` | array of string | no | `[]` | Words the LoRA was trained on. The stack shows them as chips; clicking one inserts it into the prompt. |
 | `notes` | string | no | `""` | Hint shown next to the LoRA (recommended steps, CFG, …). |
@@ -389,6 +395,8 @@ valid names when one is wrong.
 | `hires_steps` | `int` | Steps of the pass; 0 or unset uses the first pass's. |
 | `hires_strength` | `float` | Denoising strength of the pass (default 0.7). |
 | `hires_sigmas` | `text` | An explicit noise schedule for the pass, as `sigmas`; it replaces `hires_steps` and `hires_strength`. |
+| `stages.<n>.<field>` | as the field | A [stage](#stages) setting: `until_step` (`int`), `cfg_scale` (`float`), `sample_method` (`enum`). |
+| `detailers.<n>.<field>` | as the field | A [detailer](#detailers) setting, e.g. `detailers.0.enabled` (`bool`), `detailers.0.prompt` (`text`), `detailers.0.strength` (`float`). |
 
 ---
 
@@ -409,12 +417,79 @@ valid names when one is wrong.
 
 ---
 
+## stages
+
+Splits one sampling run into consecutive parts of the same schedule. Each stage continues from the
+previous one's noisy latent without new noise, so it reproduces a chain of ComfyUI KSamplerAdvanced
+nodes (the first with *return with leftover noise*, the next with *add noise* off). Steps, scheduler
+and sigmas stay the job's; each stage can change the CFG and the sampler.
+
+```json
+"stages": [
+  { "until_step": 23, "cfg_scale": 1.0, "sample_method": "euler_a" },
+  { "cfg_scale": 3.0, "sample_method": "dpm++2m" }
+]
+```
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `until_step` | integer | to the end | The step this stage stops at, counted in the run's schedule (for img2img, the steps actually run). Every stage but the last needs one, increasing. |
+| `cfg_scale` | number | the job's | CFG of this stage. |
+| `sample_method` | string | the job's | Sampler of this stage. |
+
+Inputs and `fixed` can set them as `stages.<n>.until_step`, `stages.<n>.cfg_scale` and
+`stages.<n>.sample_method` (`n` from 0).
+
+## detailers
+
+Detail passes run on the finished image, one after another: a YOLOv8 detector finds objects, each
+box (grown by `dilate` and feathered by `blur`) is cropped with `padding` around it, repainted at
+`size` × `size` with the pass's prompt and strength, and blended back. This is what ADetailer and
+Impact Pack's FaceDetailer do; masks are boxes (segmentation models and SAM aren't supported).
+Detailers run on stable-diffusion.cpp only.
+
+```json
+"components": { …, "detectors": [{ "id": "face", "path": "./ultralytics/bbox/face_yolov8m.pt" }] },
+"detailers": [
+  { "detector": "face", "prompt": "detailed face, sharp eyes", "strength": 0.4, "steps": 20 }
+]
+```
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `detector` | string | required | A `components.detectors` id. Ultralytics `.pt` checkpoints are converted to the safetensors file stable-diffusion.cpp loads on first use, next to the `.pt` (or in the user cache if that folder isn't writable). The conversion reads the file without running any code from it. |
+| `enabled` | boolean | `true` | Whether the pass runs; bind `detailers.<n>.enabled` to a `bool` input for a switch in the form. |
+| `label` | string | | Name shown for the pass. |
+| `prompt`, `negative_prompt` | string | the job's | Prompts for the repainted areas. |
+| `strength` | number | `0.4` | How much of each area is repainted (denoise). |
+| `steps`, `cfg_scale`, `sample_method`, `scheduler` | | the job's | Sampling of each area. |
+| `confidence` | number | `0.3` | Minimum detection confidence. |
+| `max_objects` | integer | `4` | Most areas repainted, largest-confidence first; 0 means all. |
+| `size` | integer | `512` | Resolution each area is repainted at. |
+| `padding` | integer | `32` | Pixels of context around each box. |
+| `dilate` | integer | `4` | Pixels the box mask grows by; −1 for none. |
+| `blur` | number | `4` | Feathering of the blend. |
+
+Every field can be bound as `detailers.<n>.<field>`.
+
+### How passes run
+
+stable-diffusion.cpp's generation call has no stages, detailers or separate text-encoder LoRA
+strength. For a job that uses them, the app has stable-diffusion.cpp render its usual program for the
+request ([DGL](https://github.com/leejet/stable-diffusion.cpp/blob/master/docs/dgl.md)), extends it with
+the passes, and runs that on the same loaded models. The model-specific parts (loading, prompt
+encoding, guidance, latent conversion) stay stable-diffusion.cpp's own. On the PyTorch backend,
+stages and `clip_strength` run through ComfyUI's samplers and LoRA loader.
+
+---
+
 ## output
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `folder` | string | the app's output folder | Where outputs are written. Relative paths are relative to the app's output folder. |
 | `filename_template` | string | `"{date}/{manifest}_{input_name}_{seed}_{index}.png"` | File name of each output. `/` makes subfolders. |
+| `keep_alpha` | boolean | `false` | Gives each output the transparency of the init image (cropped and scaled the way the init image was), as ComfyUI's Split/Join Image with Alpha nodes do around img2img. Opaque init images are left alone. |
 
 Template tokens: `{date}` (2026-11-30), `{time}` (142501), `{manifest}` (the manifest id),
 `{input_name}` (the input image's name without extension, or `txt2img`), `{seed}`, `{index}`

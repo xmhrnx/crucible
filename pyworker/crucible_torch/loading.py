@@ -100,5 +100,7 @@ def apply_loras(model, clip, loras):
     for lora in loras or []:
         sd = comfy.utils.load_torch_file(lora["path"], safe_load=True)
         strength = float(lora.get("strength", 1.0))
-        model, clip = comfy.sd.load_lora_for_models(model, clip, sd, strength, strength)
+        clip_strength = lora.get("clip_strength")
+        clip_strength = strength if clip_strength is None else float(clip_strength)
+        model, clip = comfy.sd.load_lora_for_models(model, clip, sd, strength, clip_strength)
     return model, clip

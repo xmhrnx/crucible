@@ -47,6 +47,13 @@ func Slots(m *Manifest) []Slot {
 	if c.Upscaler != nil {
 		out = append(out, slot("upscaler", "/components/upscaler", c.Upscaler.Path, c.Upscaler.Download, c.Upscaler.Variants, c.Upscaler.Optional))
 	}
+	for i, d := range c.Detectors {
+		dp := PathSpec{}
+		if d.Path != "" {
+			dp = File(d.Path)
+		}
+		out = append(out, slot("detector:"+d.ID, fmt.Sprintf("/components/detectors/%d", i), dp, d.Download, nil, false))
+	}
 	for i, l := range c.LoRAs {
 		lp := PathSpec{}
 		if l.Path != "" {

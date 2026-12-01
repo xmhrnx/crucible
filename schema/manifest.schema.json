@@ -33,9 +33,22 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "folder": { "type": "string" },
-        "filename_template": { "type": "string", "minLength": 1 }
+        "filename_template": { "type": "string", "minLength": 1 },
+        "keep_alpha": { "type": "boolean" }
       }
-    }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "until_step": { "type": "integer", "minimum": 0 },
+          "cfg_scale": { "type": "number", "minimum": 0 },
+          "sample_method": { "type": "string" }
+        }
+      }
+    },
+    "detailers": { "type": "array", "items": { "$ref": "#/$defs/detailer" } }
   },
   "$defs": {
     "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
@@ -126,6 +139,7 @@
         "path": { "$ref": "#/$defs/pathString" },
         "download": { "$ref": "#/$defs/download" },
         "default_strength": { "type": "number" },
+        "clip_strength": { "type": "number" },
         "enabled_by_default": { "type": "boolean" },
         "trigger_words": { "type": "array", "items": { "type": "string" } },
         "notes": { "type": "string" }
@@ -145,6 +159,19 @@
         "text_encoders": { "type": "array", "items": { "$ref": "#/$defs/textEncoder" } },
         "preview_decoder": { "$ref": "#/$defs/component" },
         "upscaler": { "$ref": "#/$defs/component" },
+        "detectors": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id"],
+            "properties": {
+              "id": { "$ref": "#/$defs/slug" },
+              "path": { "$ref": "#/$defs/pathString" },
+              "download": { "$ref": "#/$defs/download" },
+              "notes": { "type": "string" }
+            },
+            "anyOf": [{ "required": ["path"] }, { "required": ["download"] }]
+          }
+        },
         "loras": { "type": "array", "items": { "$ref": "#/$defs/lora" } }
       },
       "anyOf": [{ "required": ["model"] }, { "required": ["diffusion_model"] }]
@@ -167,12 +194,36 @@
         "reference_size": { "type": "integer", "minimum": 0 }
       }
     },
+    "detailer": {
+      "type": "object", "additionalProperties": false, "required": ["detector"],
+      "properties": {
+        "detector": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "label": { "type": "string" },
+        "prompt": { "type": "string" },
+        "negative_prompt": { "type": "string" },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+        "steps": { "type": "integer", "minimum": 1 },
+        "cfg_scale": { "type": "number", "minimum": 0 },
+        "sample_method": { "type": "string" },
+        "scheduler": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "max_objects": { "type": "integer", "minimum": 0 },
+        "size": { "type": "integer", "minimum": 64 },
+        "padding": { "type": "integer", "minimum": 0 },
+        "dilate": { "type": "integer", "minimum": 0 },
+        "blur": { "type": "number", "minimum": 0 }
+      }
+    },
     "bindTarget": {
-      "enum": [
+      "anyOf": [
+        { "type": "string", "pattern": "^(stages\\.[0-9]+\\.(until_step|cfg_scale|sample_method)|detailers\\.[0-9]+\\.(enabled|prompt|negative_prompt|strength|steps|cfg_scale|sample_method|scheduler|confidence|max_objects|size|padding|dilate|blur))$" },
+        { "enum": [
         "prompt", "negative_prompt", "sample_steps", "cfg_scale", "img_cfg_scale", "guidance",
         "sample_method", "scheduler", "width", "height", "seed", "batch_count", "strength",
         "clip_skip", "eta", "flow_shift", "init_image", "ref_images", "mask", "loras",
         "sigmas", "hires", "hires_upscaler", "hires_scale", "hires_steps", "hires_strength", "hires_sigmas"
+        ] }
       ]
     },
     "visibleIf": {

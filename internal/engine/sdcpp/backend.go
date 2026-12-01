@@ -289,7 +289,8 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 			C.sd_tensor_free(x)
 		}
 	}()
-	if err := setParams(&o, p, b.refShortSide(), &owned); err != nil {
+	inputs, err := setParams(&o, p, b.refShortSide(), &owned)
+	if err != nil {
 		return nil, t, err
 	}
 	if b.spec.Options.VAETiling && !vaeTilesItself(b.spec.Architecture) {
@@ -314,6 +315,16 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 		},
 	})
 	defer setHooks(hooks{})
+
+	if p.NeedsProgram() {
+		out, err := b.generateProgram(ctx, &o, p, inputs, cb)
+		if err != nil {
+			return nil, t, err
+		}
+		ph.finish()
+		t.Total = time.Since(start)
+		return out, t, nil
+	}
 
 	done := make(chan struct{})
 	defer close(done)

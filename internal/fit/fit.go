@@ -96,7 +96,7 @@ func Check(m *manifest.Manifest, base string, hw hwinfo.Info, width, height int)
 			dit.weights += n
 		case s.Role == "vae":
 			vae.weights += n
-		case s.Role == "preview_decoder" || s.Role == "upscaler" || strings.HasPrefix(s.Role, "lora:"):
+		case s.Role == "preview_decoder" || s.Role == "upscaler" || strings.HasPrefix(s.Role, "detector:") || strings.HasPrefix(s.Role, "lora:"):
 		default:
 			te.weights += n
 		}

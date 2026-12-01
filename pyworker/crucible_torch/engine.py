@@ -109,7 +109,7 @@ class Engine:
         hr = p.get("hires") or {}
         for i in range(count):
             samples = self._sample(req_id, plan, plan.latent, steps, sampler, scheduler, seed + i, plan.denoise, sigmas,
-                                   previewer, out_dir, timings)
+                                   previewer, out_dir, timings, stages=self._stages(req_id, p, sampler, plan.cfg))
             if hr.get("enabled"):
                 samples = self._hires(req_id, plan, samples, hr, steps, sampler, scheduler, seed + i, previewer, out_dir, timings)
             self._release_on_mps(req_id, "sampling")
@@ -144,9 +144,27 @@ class Engine:
         return self._sample(req_id, plan, latent, int(hr.get("steps") or steps), sampler, scheduler, seed, strength,
                             hr.get("sigmas") or None, previewer, out_dir, timings)
 
-    def _sample(self, req_id, plan, latent, steps, sampler, scheduler, seed, denoise, sigmas, previewer, out_dir, timings):
-        """Samples one latent: with the scheduler's schedule at denoise, or
-        with explicit sigmas (which already say how much is denoised)."""
+    def _stages(self, req_id, p, sampler, cfg):
+        """The job's sampling stages as (start, last, cfg, sampler) parts of
+        one schedule, as ComfyUI's KSamplerAdvanced pairs split it."""
+        stages = p.get("stages") or []
+        parts, start = [], 0
+        for k, st in enumerate(stages):
+            name = sampler
+            if st.get("sample_method"):
+                name, note = names.sampler(st["sample_method"], comfy.samplers.KSampler.SAMPLERS)
+                if note:
+                    self.emitter.log(req_id, "warn", note)
+            last = st.get("until_step") if k < len(stages) - 1 else None
+            parts.append((start, last, float(st.get("cfg_scale") or cfg), name))
+            start = last
+        return parts or [(None, None, cfg, sampler)]
+
+    def _sample(self, req_id, plan, latent, steps, sampler, scheduler, seed, denoise, sigmas, previewer, out_dir, timings,
+                stages=None):
+        """Samples one latent with the scheduler's schedule at denoise, or
+        with explicit sigmas, in stages when the job has them: later stages
+        continue from the previous one's noisy latent without new noise."""
         emit = self.emitter.emit
         latent_image = comfy.sample.fix_empty_latent_channels(
             plan.model, latent["samples"], latent.get("downscale_ratio_spacial"), latent.get("downscale_ratio_temporal"))
@@ -174,15 +192,17 @@ class Engine:
                 except Exception:
                     pass
 
-        if sigmas:
-            samples = comfy.sample.sample_custom(
-                plan.model, noise, plan.cfg, comfy.samplers.sampler_object(sampler), torch.FloatTensor(sigmas),
-                plan.positive, plan.negative, latent_image, noise_mask=latent.get("noise_mask"), callback=callback,
-                disable_pbar=True, seed=seed)
-        else:
+        custom = torch.FloatTensor(sigmas) if sigmas else None
+        if custom is not None:
+            steps = len(sigmas) - 1
+        parts = stages or [(None, None, plan.cfg, sampler)]
+        samples = latent_image
+        for k, (first_step, last_step, cfg, name) in enumerate(parts):
             samples = comfy.sample.sample(
-                plan.model, noise, steps, plan.cfg, sampler, scheduler, plan.positive, plan.negative, latent_image,
-                denoise=denoise, noise_mask=latent.get("noise_mask"), callback=callback, disable_pbar=True, seed=seed)
+                plan.model, noise if k == 0 else torch.zeros_like(noise), steps, cfg, name, scheduler,
+                plan.positive, plan.negative, samples, denoise=denoise, start_step=first_step, last_step=last_step,
+                force_full_denoise=len(parts) > 1 and k == len(parts) - 1, noise_mask=latent.get("noise_mask"),
+                sigmas=None if custom is None else custom.clone(), callback=callback, disable_pbar=True, seed=seed)
         out = {k: v for k, v in latent.items() if k not in ("downscale_ratio_spacial", "downscale_ratio_temporal")}
         out["samples"] = samples
         return out

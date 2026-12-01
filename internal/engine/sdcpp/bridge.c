@@ -15,6 +15,18 @@ static void crucible_preview(int step, int frame_count, const sd_tensor_t* const
     }
 }
 
+static void crucible_dgl_preview(const sd_preview_info_t* info, int step, int frame_count, const sd_tensor_t* const* frames,
+                                 bool is_noisy, void* data) {
+    if (frame_count > 0) {
+        goPreview(step, (sd_tensor_t*)frames[0]);
+    }
+}
+
+void crucible_install_dgl_callbacks(sd_dgl_ctx_t* ctx) {
+    sd_dgl_ctx_set_progress_callback(ctx, crucible_progress, NULL);
+    sd_dgl_ctx_set_preview_callback(ctx, crucible_dgl_preview, "proj", 1, true, false, NULL);
+}
+
 /* A registered step callback stops sd.cpp from drawing its console
    progress bar; progress comes from the generation progress events. */
 static void crucible_step(int step, int steps, float time, void* data) {}

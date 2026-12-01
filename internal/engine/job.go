@@ -7,6 +7,9 @@ type LoRA struct {
 	ID       string  `json:"id,omitempty"`
 	Path     string  `json:"path"`
 	Strength float64 `json:"strength"`
+	// ClipStrength is the strength on the text encoder, when it differs
+	// from Strength (ComfyUI's strength_clip).
+	ClipStrength *float64 `json:"clip_strength,omitempty"`
 }
 
 // Params are the resolved per-job engine parameters: every bind target has
@@ -37,6 +40,13 @@ type Params struct {
 	Sigmas []float64 `json:"sigmas,omitempty"`
 	// Hires is a second pass at a larger size; nil or disabled skips it.
 	Hires *Hires `json:"hires,omitempty"`
+	// Stages split the sampling into consecutive parts of one schedule,
+	// each with its own CFG and sampler (ComfyUI's KSamplerAdvanced
+	// start/end steps).
+	Stages []Stage `json:"stages,omitempty"`
+	// Detailers repaint detected objects (faces, hands …) one after
+	// another on the finished image.
+	Detailers []Detailer `json:"detailers,omitempty"`
 }
 
 // Hires is the highres-fix pass: the first image is upscaled (in latent

@@ -70,6 +70,9 @@ var TorchSchedulers = []string{"ddim_uniform", "linear_quadratic"}
 
 // LookupBind finds a bind target by name.
 func LookupBind(name string) (BindInfo, bool) {
+	if info, ok := lookupPassBind(name); ok {
+		return info, true
+	}
 	for _, b := range Binds {
 		if b.Name == name {
 			return b, true

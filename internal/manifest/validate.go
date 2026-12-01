@@ -49,6 +49,7 @@ func Semantic(m *Manifest) Issues {
 	ids := checkInputs(&is, m, cap)
 	checkFixed(&is, m, cap)
 	checkHiresModel(&is, m)
+	checkPasses(&is, m)
 	checkPresets(&is, m, ids)
 	return is
 }
@@ -211,6 +212,9 @@ func checkEnum(is *Issues, backend, base string, in Input) {
 // badChoice says why a sampler or scheduler name won't run on the
 // backend, or returns "".
 func badChoice(backend, bind, v string) string {
+	if _, _, field, ok := engine.PassBind(bind); ok {
+		bind = field
+	}
 	var valid, torch []string
 	switch bind {
 	case "sample_method":

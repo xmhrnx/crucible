@@ -63,7 +63,21 @@ typedef void* lib_t;
     X(void, sd_set_log_callback, (sd_log_cb_t a, void* b), (a, b))                                               \
     X(sd_status_t, sd_set_preview_callback, (sd_preview_cb_t a, const char* b, int c, bool d, bool e, void* f),  \
       (a, b, c, d, e, f))                                                                                        \
-    X(void, sd_set_progress_callback, (sd_progress_cb_t a, void* b), (a, b))
+    X(void, sd_set_progress_callback, (sd_progress_cb_t a, void* b), (a, b))                                     \
+    X(sd_dgl_ctx_t*, sd_ctx_get_dgl_ctx, (sd_ctx_t * a), (a))                                                    \
+    X(sd_status_t, sd_dgl_run,                                                                                   \
+      (sd_dgl_ctx_t * a, const char* b, const sd_dgl_tensor_input_t* c, size_t d, sd_dgl_result_t** e),          \
+      (a, b, c, d, e))                                                                                           \
+    X(sd_status_t, sd_dgl_ctx_cancel, (sd_dgl_ctx_t * a), (a))                                                   \
+    X(sd_status_t, sd_dgl_ctx_set_progress_callback, (sd_dgl_ctx_t * a, sd_generation_progress_cb_t b, void* c), \
+      (a, b, c))                                                                                                 \
+    X(sd_status_t, sd_dgl_ctx_set_preview_callback,                                                              \
+      (sd_dgl_ctx_t * a, sd_dgl_preview_cb_t b, const char* c, int d, bool e, bool f, void* g),                  \
+      (a, b, c, d, e, f, g))                                                                                     \
+    X(void, sd_dgl_result_free, (sd_dgl_result_t * a), (a))                                                      \
+    X(const sd_dgl_value_t*, sd_dgl_result_root, (const sd_dgl_result_t* a), (a))                                \
+    X(const sd_dgl_value_t*, sd_dgl_value_field, (const sd_dgl_value_t* a, const char* b), (a, b))               \
+    X(const sd_tensor_t*, sd_dgl_value_tensor, (const sd_dgl_value_t* a), (a))
 
 #define DECLARE_PTR(ret, name, params, args) static ret(*p_##name) params;
 SD_FUNCS(DECLARE_PTR)

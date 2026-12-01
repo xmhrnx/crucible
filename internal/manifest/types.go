@@ -25,9 +25,13 @@ type Manifest struct {
 	Components    Components      `json:"components"`
 	EngineOptions *engine.Options `json:"engine_options,omitempty"`
 	Fixed         map[string]any  `json:"fixed,omitempty"`
-	Inputs        []Input         `json:"inputs"`
-	Presets       []Preset        `json:"presets,omitempty"`
-	Output        *Output         `json:"output,omitempty"`
+	// Stages split sampling into parts with their own CFG and sampler.
+	Stages []engine.Stage `json:"stages,omitempty"`
+	// Detailers repaint detected objects after generation.
+	Detailers []Detailer `json:"detailers,omitempty"`
+	Inputs    []Input    `json:"inputs"`
+	Presets   []Preset   `json:"presets,omitempty"`
+	Output    *Output    `json:"output,omitempty"`
 }
 
 // Components lists the model's files.
@@ -40,7 +44,9 @@ type Components struct {
 	// Upscaler is an image upscaler model (ESRGAN and the like) for the
 	// highres pass.
 	Upscaler *Component `json:"upscaler,omitempty"`
-	LoRAs    []LoRA     `json:"loras,omitempty"`
+	// Detectors are YOLOv8 detection models the detailers use.
+	Detectors []Detector `json:"detectors,omitempty"`
+	LoRAs     []LoRA     `json:"loras,omitempty"`
 }
 
 // Component is one model file, or a set of shards.
@@ -66,14 +72,17 @@ type TextEncoder struct {
 
 // LoRA is a LoRA shipped with the manifest.
 type LoRA struct {
-	ID               string    `json:"id"`
-	Name             string    `json:"name,omitempty"`
-	Path             string    `json:"path,omitempty"`
-	Download         *Download `json:"download,omitempty"`
-	DefaultStrength  *float64  `json:"default_strength,omitempty"`
-	EnabledByDefault bool      `json:"enabled_by_default,omitempty"`
-	TriggerWords     []string  `json:"trigger_words,omitempty"`
-	Notes            string    `json:"notes,omitempty"`
+	ID              string    `json:"id"`
+	Name            string    `json:"name,omitempty"`
+	Path            string    `json:"path,omitempty"`
+	Download        *Download `json:"download,omitempty"`
+	DefaultStrength *float64  `json:"default_strength,omitempty"`
+	// ClipStrength is the strength on the text encoder, when it differs
+	// from the model strength (ComfyUI's strength_clip).
+	ClipStrength     *float64 `json:"clip_strength,omitempty"`
+	EnabledByDefault bool     `json:"enabled_by_default,omitempty"`
+	TriggerWords     []string `json:"trigger_words,omitempty"`
+	Notes            string   `json:"notes,omitempty"`
 }
 
 // Strength returns the default strength, 1 when unset.
@@ -150,6 +159,9 @@ type Preset struct {
 type Output struct {
 	Folder           string `json:"folder,omitempty"`
 	FilenameTemplate string `json:"filename_template,omitempty"`
+	// KeepAlpha gives outputs the transparency of the init image, as
+	// ComfyUI's split/join alpha nodes do around img2img.
+	KeepAlpha bool `json:"keep_alpha,omitempty"`
 }
 
 // DefaultFilenameTemplate is used when a manifest sets none.

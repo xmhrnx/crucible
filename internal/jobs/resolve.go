@@ -28,6 +28,9 @@ var ImageExts = []string{".png", ".jpg", ".jpeg", ".webp"}
 func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed int64) (engine.Params, error) {
 	var p engine.Params
 	p.BatchCount = 1
+	if err := resolvePasses(&p, m, base); err != nil {
+		return p, err
+	}
 	for k, val := range m.Fixed {
 		if err := setBind(&p, k, val); err != nil {
 			return p, fmt.Errorf("fixed %s: %w", k, err)
@@ -61,7 +64,8 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 			list, _ := val.([]LoRAValue)
 			for _, l := range list {
 				if l.Enabled {
-					p.LoRAs = append(p.LoRAs, engine.LoRA{ID: l.ID, Path: manifest.ResolvePath(base, l.Path), Strength: l.Strength})
+					p.LoRAs = append(p.LoRAs, engine.LoRA{ID: l.ID, Path: manifest.ResolvePath(base, l.Path), Strength: l.Strength,
+						ClipStrength: clipStrength(m, l.ID)})
 				}
 			}
 		case manifest.TypeMask:
@@ -180,6 +184,9 @@ func setBind(p *engine.Params, name string, v any) error {
 	case "hires", "hires_upscaler", "hires_scale", "hires_steps", "hires_strength", "hires_sigmas":
 		return setHires(p, name, v, f, isNum)
 	default:
+		if list, i, field, ok := engine.PassBind(name); ok {
+			return setPass(p, list, i, field, v, f, isNum)
+		}
 		return fmt.Errorf("can't set %s here", name)
 	}
 	return nil

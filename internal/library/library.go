@@ -170,6 +170,11 @@ func Export(doc *manifest.Doc, root, dest string) error {
 	if c.Upscaler != nil {
 		c.Upscaler.Path = rel(c.Upscaler.Path)
 	}
+	for i := range c.Detectors {
+		if c.Detectors[i].Path != "" {
+			c.Detectors[i].Path = rel(manifest.File(c.Detectors[i].Path)).Files[0]
+		}
+	}
 	for i := range c.LoRAs {
 		c.LoRAs[i].Path = rel(manifest.File(c.LoRAs[i].Path)).Files[0]
 	}

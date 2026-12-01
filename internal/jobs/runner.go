@@ -663,6 +663,11 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 	for i, raw := range ev.Paths {
 		out := Output{Seed: ev.Seed + int64(i), Index: i}
 		out.Path = OutputPath(r.Settings.OutputFolder, j, out, now)
+		if j.Manifest != nil && j.Manifest.Output != nil && j.Manifest.Output.KeepAlpha && j.Params.InitImage != "" {
+			if err := keepAlpha(raw, j.Params.InitImage); err != nil {
+				r.fail(fmt.Errorf("keeping the input's transparency: %w", err))
+			}
+		}
 		rec, err := NewRecord(j, out, r.Backend, r.Commit)
 		if err == nil {
 			err = Finalize(raw, out.Path, rec)
