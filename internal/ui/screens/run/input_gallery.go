@@ -15,8 +15,13 @@ func inputGallery(s *store.Store, paths []string) giode.Element {
 		img := s.Images.Thumb(paths[0], store.DisplaySide)
 		return components.ImageFrame(img, img == nil)
 	}
-	cells := make([]giode.Element, 0, len(paths))
-	for _, p := range paths {
+	cells := make([]giode.Element, 0, min(len(paths), components.MaxVisibleImages)+1)
+	for i, p := range paths {
+		if i == components.MaxVisibleImages {
+			cells = append(cells, giode.Box(giode.Styles{Height: 260, Align: giode.AlignCenter, Justify: giode.JustifyCenter},
+				components.MoreTile(len(paths)-i, 160)))
+			break
+		}
 		img := s.Images.Thumb(p, 768)
 		cells = append(cells, giode.Box(giode.Styles{Height: 260, BorderRadius: theme.RadiusLG, Overflow: giode.OverflowHidden, Background: theme.Sunken},
 			components.ImageFrame(img, img == nil)))

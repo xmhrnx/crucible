@@ -63,8 +63,14 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings) *Store {
 	return st
 }
 
-// Go switches screens.
-func (s *Store) Go(sc Screen) { s.Screen = sc }
+// Go switches screens. The editor always opens on the manifest selected
+// in the sidebar; drafts of others keep their unsaved changes.
+func (s *Store) Go(sc Screen) {
+	if sc == ScreenEditor && s.Active != "" {
+		s.Editing = s.Active
+	}
+	s.Screen = sc
+}
 
 // Toast shows a notice.
 func (s *Store) Toast(kind giode.ToastKind, format string, args ...any) {

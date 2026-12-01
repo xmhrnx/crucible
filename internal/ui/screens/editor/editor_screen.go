@@ -50,6 +50,7 @@ func New(s *store.Store, onNew func()) *Screen {
 					return
 				}
 				s.RefreshEntry(p)
+				s.Select(p)
 				s.Editing = p
 			}
 		}).

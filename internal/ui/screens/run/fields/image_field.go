@@ -229,8 +229,12 @@ func (f *imageField) View() giode.Element {
 		if len(v.Paths) == 0 && v.Folder == "" {
 			return dropSurface(over, "Drop images here", hint)
 		}
-		thumbs := make([]giode.Element, 0, len(v.Paths))
+		thumbs := make([]giode.Element, 0, min(len(v.Paths), components.MaxVisibleImages)+1)
 		for i, p := range v.Paths {
+			if i == components.MaxVisibleImages {
+				thumbs = append(thumbs, components.MoreTile(len(v.Paths)-i, 84))
+				break
+			}
 			thumbs = append(thumbs, imageThumb(f.c.S, p, i, func() { f.remove(i) }))
 		}
 		border := giode.Color("transparent")
@@ -238,7 +242,7 @@ func (f *imageField) View() giode.Element {
 			border = theme.Primary
 		}
 		return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap2, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusLG},
-			components.If(len(thumbs) > 0, func() giode.Element { return giode.Row(giode.Styles{Gap: theme.Gap2, Width: -1}, thumbs...) }),
+			components.If(len(thumbs) > 0, func() giode.Element { return giode.Row(giode.Styles{Gap: theme.Gap2, Width: -1, Wrap: giode.WrapWrap}, thumbs...) }),
 			components.If(v.Folder != "", func() giode.Element { return f.batch.View() }),
 		)
 	}
