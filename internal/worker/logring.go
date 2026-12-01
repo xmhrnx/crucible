@@ -14,6 +14,9 @@ type LogRing struct {
 	lines   []LogLine
 	max     int
 	version uint64
+	// OnAdd, when set, sees each line as it arrives, on the reader's
+	// goroutine.
+	OnAdd func(LogLine)
 }
 
 // NewLogRing keeps at most max lines.
@@ -30,6 +33,11 @@ func (r *LogRing) Add(l LogLine) {
 		r.lines = r.lines[len(r.lines)-r.max:]
 	}
 	r.version++
+	if r.OnAdd != nil {
+		r.mu.Unlock()
+		r.OnAdd(l)
+		r.mu.Lock()
+	}
 }
 
 // Version changes whenever lines are added or cleared, so a view can

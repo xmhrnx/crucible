@@ -8,33 +8,48 @@ type Slot struct {
 	Pointer  string
 	Path     PathSpec
 	Optional bool
+	// Download is where the file comes from, when the manifest says.
+	Download *Download
+	// Variant is the accelerator whose variant applied, or "".
+	Variant string
 }
 
-// Slots lists every file reference in the manifest.
+func slot(role, ptr string, p PathSpec, d *Download, v map[string]*Variant, optional bool) Slot {
+	p, d, key := pick(role, p, d, v)
+	return Slot{Role: role, Pointer: ptr, Path: p, Optional: optional, Download: d, Variant: key}
+}
+
+// Slots lists every file reference in the manifest, resolved for the
+// current machine (see SetEnv): the accelerator's variant applies, and a
+// download without a path goes to the models folder.
 func Slots(m *Manifest) []Slot {
 	c := m.Components
 	var out []Slot
 	if c.Model != nil {
-		out = append(out, Slot{"model", "/components/model", c.Model.Path, c.Model.Optional})
+		out = append(out, slot("model", "/components/model", c.Model.Path, c.Model.Download, c.Model.Variants, c.Model.Optional))
 	}
 	if c.DiffusionModel != nil {
-		out = append(out, Slot{"diffusion_model", "/components/diffusion_model", c.DiffusionModel.Path, c.DiffusionModel.Optional})
+		out = append(out, slot("diffusion_model", "/components/diffusion_model", c.DiffusionModel.Path, c.DiffusionModel.Download, c.DiffusionModel.Variants, c.DiffusionModel.Optional))
 	}
 	for i, v := range c.VAE.Items {
 		p := "/components/vae"
 		if len(c.VAE.Items) > 1 || c.VAE.array {
 			p = fmt.Sprintf("/components/vae/%d", i)
 		}
-		out = append(out, Slot{"vae", p, v.Path, v.Optional})
+		out = append(out, slot("vae", p, v.Path, v.Download, v.Variants, v.Optional))
 	}
 	for i, te := range c.TextEncoders {
-		out = append(out, Slot{te.Role, fmt.Sprintf("/components/text_encoders/%d", i), te.Path, te.Optional})
+		out = append(out, slot(te.Role, fmt.Sprintf("/components/text_encoders/%d", i), te.Path, te.Download, te.Variants, te.Optional))
 	}
 	if c.PreviewDecoder != nil {
-		out = append(out, Slot{"preview_decoder", "/components/preview_decoder", c.PreviewDecoder.Path, c.PreviewDecoder.Optional})
+		out = append(out, slot("preview_decoder", "/components/preview_decoder", c.PreviewDecoder.Path, c.PreviewDecoder.Download, c.PreviewDecoder.Variants, c.PreviewDecoder.Optional))
 	}
 	for i, l := range c.LoRAs {
-		out = append(out, Slot{"lora:" + l.ID, fmt.Sprintf("/components/loras/%d", i), File(l.Path), false})
+		lp := PathSpec{}
+		if l.Path != "" {
+			lp = File(l.Path)
+		}
+		out = append(out, slot("lora:"+l.ID, fmt.Sprintf("/components/loras/%d", i), lp, l.Download, nil, false))
 	}
 	return out
 }

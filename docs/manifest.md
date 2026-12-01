@@ -89,7 +89,9 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 
 | Field | Type | Required | Default | What it does |
 | --- | --- | --- | --- | --- |
-| `path` | [path](#paths) | yes | | The file, the shards, or a folder + glob. |
+| `path` | [path](#paths) | one of `path`, `download`, `variants` | | The file, the shards, or a folder + glob. |
+| `download` | [download](#downloads) | | | Where the file can be downloaded from. Without a `path`, it's saved to the models folder. |
+| `variants` | [variants](#variants) | | | A different file per accelerator (Metal, CUDA, Vulkan…). |
 | `optional` | boolean | no | `false` | When `true`, a missing file is a warning instead of an error, and the model loads without it. |
 | `weight_type` | string | no | the engine option | Overrides `engine_options.weight_type` for this component only (for example keep the VAE at `f16` while the diffusion model is `q4_K`). Same values as `weight_type`. |
 | `notes` | string | no | `""` | Free text shown under the slot in the editor. |
@@ -115,7 +117,8 @@ Everything in [Component object](#component-object), plus:
 | --- | --- | --- | --- | --- |
 | `id` | string | yes | | Identifier, unique within the manifest. Presets and saved jobs refer to the LoRA by it. Same pattern as the manifest `id`. |
 | `name` | string | no | the file name | Label in the LoRA stack. |
-| `path` | [path](#paths) | yes | | The LoRA file (a single file; shards aren't accepted for LoRAs). |
+| `path` | [path](#paths) | `path` or `download` | | The LoRA file (a single file; shards aren't accepted for LoRAs). |
+| `download` | [download](#downloads) | | | Where to download it; without a `path` it goes to the models folder's `loras`. |
 | `default_strength` | number | no | `1.0` | Strength when the LoRA is added to the stack. |
 | `enabled_by_default` | boolean | no | `false` | When `true`, the LoRA is in the stack, switched on, when the form opens or is reset. |
 | `trigger_words` | array of string | no | `[]` | Words the LoRA was trained on. The stack shows them as chips; clicking one inserts it into the prompt. |
@@ -146,6 +149,61 @@ Rules for every path string:
 - Both `/` and `\` are accepted on every platform; a leading `~/` is the home folder.
 - If a component resolves to several files but the architecture can't load shards for that
   component, validation says so and offers **Convert to single GGUF**.
+
+### Downloads
+
+A component (or LoRA) can say where its file comes from. The Create screen then offers
+**Download** for missing files, and the Downloads screen shows their progress.
+
+```jsonc
+"diffusion_model": {
+  "download": {
+    "url": "https://huggingface.co/Hearthscale/MiniMax-H3-Image-GGUF/resolve/main/minimax_h3_image_pruned-Q4_K_M.gguf",
+    "sha256": "a1b2…",          // 64 hex digits; checked after the download
+    "size": 11430000000,        // bytes, for progress, disk space and fit warnings
+    "file": "renamed.gguf"      // optional: save under another name
+  }
+}
+"vae": { "download": "https://huggingface.co/…/vae.safetensors" }   // a bare URL works too
+```
+
+| Field | Type | Required | What it does |
+| --- | --- | --- | --- |
+| `url` | string | yes | An `http(s)` URL. For Hugging Face, use the `/resolve/main/…` link. |
+| `sha256` | string | no | The file's SHA-256. Hugging Face files are checked against the checksum the server sends even without it. |
+| `size` | integer | no | Size in bytes. Lets the app check free disk space and estimate memory before the file is here. |
+| `file` | string | no | The file name to save as; default the URL's last part. |
+
+Without a `path`, the file goes to the **models folder** (Settings → Downloads, default
+`~/Crucible/models`), in ComfyUI's layout: `diffusion_models`, `checkpoints`, `text_encoders`,
+`vae`, `loras`, `vae_approx`. So one folder can serve several manifests, and ComfyUI too. With a
+`path`, the file is saved there.
+
+Downloads use several connections per file, continue where they stopped (also after a
+restart), retry with backoff, check the free space first and verify the checksum. Gated or
+private Hugging Face models need a token (Settings → Downloads), which is sent to
+`huggingface.co` only.
+
+### Variants
+
+`variants` replaces a component's file on one accelerator, so one manifest can pick, say, an
+INT8 file for NVIDIA and a GGUF for Apple GPUs. Keys: `cuda`, `rocm`, `vulkan`, `metal`, `cpu`.
+Each variant has a `path`, a `download` or both, and replaces both of the component's.
+
+```jsonc
+"text_encoders": [{
+  "role": "llm",
+  "download": "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/resolve/main/Qwen3VL-8B-Instruct-Q8_0.gguf",
+  "variants": {
+    "cuda":  { "download": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors" },
+    "metal": { "path": "~/models/Qwen3VL-8B-Instruct-Q4_K_M.gguf" }
+  }
+}]
+```
+
+The app picks the accelerator from the hardware it finds (Apple silicon is `metal`, an NVIDIA
+card `cuda`, AMD or Intel Arc `vulkan`). Without a matching variant, the component's own
+`path`/`download` is used.
 
 ---
 

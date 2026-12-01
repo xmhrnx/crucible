@@ -100,3 +100,14 @@ func (is Issues) Sorted() Issues {
 func (is *Issues) add(sev Severity, path, format string, args ...any) {
 	*is = append(*is, Issue{Path: path, Severity: sev, Message: fmt.Sprintf(format, args...)})
 }
+
+// Without drops the issues with a fix.
+func (is Issues) Without(fix string) Issues {
+	var out Issues
+	for _, i := range is {
+		if i.Fix != fix {
+			out = append(out, i)
+		}
+	}
+	return out
+}

@@ -197,3 +197,6 @@ func (o *EnumOption) UnmarshalJSON(b []byte) error {
 	*o = EnumOption{v.Value, v.Label}
 	return nil
 }
+
+// IsZero lets an empty path be left out of the JSON (omitzero).
+func (p PathSpec) IsZero() bool { return p.IsEmpty() }

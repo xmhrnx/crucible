@@ -1,0 +1,196 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xmhrnx/crucible/main/schema/manifest.schema.json",
+  "schema_version": 1,
+  "id": "sdxl-amd-12gb",
+  "name": "Stable Diffusion XL · AMD 12 GB",
+  "description": "Tuned for AMD 12 GB (RX 7700 XT, 6700 XT) with 32 GB system RAM · f16 checkpoint · fits in gpu memory",
+  "architecture": "sdxl",
+  "backend": "sdcpp",
+  "tasks": [
+    "generate",
+    "edit",
+    "inpaint"
+  ],
+  "components": {
+    "model": {
+      "download": {
+        "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors",
+        "sha256": "31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b",
+        "size": 6938078334
+      },
+      "notes": "f16 from stabilityai/stable-diffusion-xl-base-1.0"
+    },
+    "vae": {
+      "download": {
+        "url": "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/main/sdxl_vae.safetensors",
+        "sha256": "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1",
+        "size": 334641162
+      },
+      "notes": "f16 from madebyollin/sdxl-vae-fp16-fix"
+    }
+  },
+  "engine_options": {
+    "flash_attention": true,
+    "vae_tiling": true
+  },
+  "inputs": [
+    {
+      "id": "init",
+      "type": "image",
+      "bind": "init_image",
+      "label": "Init image",
+      "optional": true,
+      "modes": [
+        "single",
+        "batch"
+      ]
+    },
+    {
+      "id": "mask",
+      "type": "mask",
+      "bind": "mask",
+      "optional": true,
+      "for": "init"
+    },
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true,
+      "placeholder": "A lighthouse on a cliff at dusk, volumetric light"
+    },
+    {
+      "id": "negative",
+      "type": "text",
+      "bind": "negative_prompt",
+      "label": "Negative prompt",
+      "advanced": true,
+      "default": "blurry, low quality",
+      "multiline": true
+    },
+    {
+      "id": "steps",
+      "type": "int",
+      "bind": "sample_steps",
+      "label": "Steps",
+      "default": 30,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "id": "cfg",
+      "type": "float",
+      "bind": "cfg_scale",
+      "label": "CFG scale",
+      "default": 6,
+      "min": 1,
+      "max": 20,
+      "step": 0.5
+    },
+    {
+      "id": "strength",
+      "type": "float",
+      "bind": "strength",
+      "label": "Denoise strength",
+      "help": "How much of the init image is replaced.",
+      "default": 0.75,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "id": "sampler",
+      "type": "enum",
+      "bind": "sample_method",
+      "label": "Sampler",
+      "default": "dpm++2m",
+      "options": [
+        "euler",
+        "euler_a",
+        "dpm++2m",
+        "heun",
+        "lcm"
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "enum",
+      "bind": "scheduler",
+      "label": "Scheduler",
+      "advanced": true,
+      "default": "karras",
+      "options": [
+        "default",
+        "karras",
+        "exponential"
+      ]
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "default": "1024x1024",
+      "options": [
+        "1024x1024",
+        "1152x896",
+        "896x1152",
+        "1344x768",
+        "768x1344"
+      ],
+      "multiple_of": 8
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1,
+      "seed_modes": [
+        "random",
+        "fixed",
+        "increment"
+      ]
+    },
+    {
+      "id": "batch_count",
+      "type": "int",
+      "bind": "batch_count",
+      "label": "Batch count",
+      "advanced": true,
+      "default": 1,
+      "min": 1,
+      "max": 16
+    },
+    {
+      "id": "clip_skip",
+      "type": "int",
+      "bind": "clip_skip",
+      "label": "CLIP skip",
+      "advanced": true,
+      "default": -1,
+      "min": -1,
+      "max": 4
+    },
+    {
+      "id": "loras",
+      "type": "lora_stack",
+      "bind": "loras",
+      "label": "LoRAs",
+      "max": 4,
+      "allow_external": true,
+      "strength": {
+        "min": -2,
+        "max": 2,
+        "step": 0.05
+      }
+    }
+  ],
+  "output": {
+    "filename_template": "{date}/{manifest}_{input_name}_{seed}_{index}.png"
+  }
+}

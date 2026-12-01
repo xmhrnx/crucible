@@ -23,6 +23,14 @@ type Settings struct {
 	Device          string   `json:"device"`
 	KeepWorkerAlive bool     `json:"keep_worker_alive"`
 	LastManifest    string   `json:"last_manifest,omitempty"`
+	// ModelsFolder is where downloads without a path in their manifest go,
+	// in ComfyUI's layout (diffusion_models, text_encoders, vae, loras…).
+	ModelsFolder string `json:"models_folder"`
+	// DownloadConnections is how many connections fetch one file.
+	DownloadConnections int `json:"download_connections,omitempty"`
+	// GPUMemoryGB overrides the detected GPU memory for fit warnings; 0
+	// uses what was detected.
+	GPUMemoryGB float64 `json:"gpu_memory_gb,omitempty"`
 
 	path string
 }
@@ -72,6 +80,16 @@ func insideBundle(p string) bool {
 	return strings.Contains(filepath.ToSlash(p), ".app/Contents/")
 }
 
+// DefaultModelsDir is the models folder: "models" in the portable data
+// folder, else Crucible/models in the home folder.
+func DefaultModelsDir() string {
+	if _, err := os.Stat(filepath.Join(ExeDir(), "portable")); err == nil {
+		return filepath.Join(Dir(), "models")
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, appinfo.Name, "models")
+}
+
 // Defaults are the settings on first start.
 func Defaults() *Settings {
 	home, _ := os.UserHomeDir()
@@ -84,6 +102,7 @@ func Defaults() *Settings {
 	return &Settings{
 		OutputFolder:    filepath.Join(pics, appinfo.Name),
 		ManifestFolders: []string{DefaultManifestDir()},
+		ModelsFolder:    DefaultModelsDir(),
 		Theme:           "dark",
 		Backend:         "sdcpp",
 		KeepWorkerAlive: true,
@@ -112,6 +131,9 @@ func Load() (*Settings, error) {
 // earlier versions used) to the data folder, copying any manifests that
 // are still there.
 func (s *Settings) migrate() {
+	if s.ModelsFolder == "" {
+		s.ModelsFolder = DefaultModelsDir()
+	}
 	var kept []string
 	moved := false
 	for _, f := range s.ManifestFolders {

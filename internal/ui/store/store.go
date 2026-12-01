@@ -6,12 +6,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/xmhrnx/giode"
 
+	"crucible/internal/download"
+	"crucible/internal/hwinfo"
 	"crucible/internal/jobs"
 	"crucible/internal/library"
+	"crucible/internal/manifest"
 	"crucible/internal/settings"
 )
 
@@ -22,6 +26,10 @@ type Store struct {
 	Settings *settings.Settings
 	Images   *ImageCache
 	Toasts   *giode.ToasterElement
+	// Downloads is the model download list.
+	Downloads *download.Manager
+	// HW is the machine's graphics hardware and memory.
+	HW hwinfo.Info
 
 	Screen  Screen
 	Entries []*library.Entry
@@ -44,6 +52,9 @@ type Store struct {
 
 	forms    map[string]*Form
 	scanning bool
+	hfToken  string
+	missing  map[*library.Entry]missingCache
+	fits     map[string]fitCache
 }
 
 // CompareMode is how the stage shows an edit result.
@@ -65,6 +76,17 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings) *Store {
 		Active: s.LastManifest,
 		forms:  map[string]*Form{},
 	}
+	st.Downloads = download.NewManager(app.Post)
+	st.Downloads.Token = st.tokenFor
+	if s.DownloadConnections > 0 {
+		st.Downloads.Connections = s.DownloadConnections
+	}
+	st.Downloads.OnFinish = st.downloadFinished
+	st.HW = hwinfo.Info{Accelerator: "cpu"}
+	if runtime.GOOS == "darwin" {
+		st.HW.Accelerator, st.HW.Unified = "metal", true
+	}
+	st.applyEnv()
 	return st
 }
 
@@ -83,6 +105,40 @@ func (s *Store) Go(sc Screen) {
 		s.OnHistory(id)
 	}
 	s.Screen = sc
+}
+
+// applyEnv tells manifests which accelerator's variants apply and where
+// downloads go.
+func (s *Store) applyEnv() {
+	manifest.SetEnv(manifest.Env{Accelerator: s.HW.Accelerator, ModelsDir: s.Settings.ModelsFolder})
+}
+
+// DetectHardware looks at the machine in the background; when it changes
+// which variants apply, the library is checked again.
+func (s *Store) DetectHardware() {
+	go func() {
+		hw := hwinfo.Detect()
+		s.App.Post(func() {
+			changed := hw.Accelerator != s.HW.Accelerator
+			s.HW = hw
+			s.applyEnv()
+			if changed {
+				s.ReloadLibrary()
+			}
+		})
+	}()
+}
+
+// NoteWorkerLine refines the hardware info with the engine's startup lines
+// (the exact GPU memory). It runs on the UI goroutine.
+func (s *Store) NoteWorkerLine(line string) { s.HW.FromLog(line) }
+
+// SetModelsFolder changes where downloads go.
+func (s *Store) SetModelsFolder(dir string) {
+	s.Settings.ModelsFolder = dir
+	s.SaveSettings()
+	s.applyEnv()
+	s.ReloadLibrary()
 }
 
 // Toast shows a notice.

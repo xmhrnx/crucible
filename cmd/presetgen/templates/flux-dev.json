@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "flux-dev-q8",
+  "name": "Flux.1 dev · Q8_0",
+  "description": "High quality text to image",
+  "architecture": "flux-dev",
+  "backend": "sdcpp",
+  "tasks": [
+    "generate"
+  ],
+  "engine_options": {
+    "flash_attention": true
+  },
+  "fixed": {
+    "cfg_scale": 1
+  },
+  "inputs": [
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true
+    },
+    {
+      "id": "steps",
+      "type": "int",
+      "bind": "sample_steps",
+      "label": "Steps",
+      "min": 1,
+      "max": 60,
+      "default": 20
+    },
+    {
+      "id": "guidance",
+      "type": "float",
+      "bind": "guidance",
+      "label": "Guidance",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "default": 3.5
+    },
+    {
+      "id": "sampler",
+      "type": "enum",
+      "bind": "sample_method",
+      "label": "Sampler",
+      "options": [
+        "euler",
+        "heun",
+        "ipndm"
+      ],
+      "default": "euler"
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "options": [
+        "1024x1024",
+        "1344x768",
+        "768x1344",
+        "1536x640"
+      ],
+      "default": "1024x1024",
+      "multiple_of": 16
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1
+    },
+    {
+      "id": "batch_count",
+      "type": "int",
+      "bind": "batch_count",
+      "label": "Batch count",
+      "advanced": true,
+      "min": 1,
+      "max": 8,
+      "default": 1
+    },
+    {
+      "id": "loras",
+      "type": "lora_stack",
+      "bind": "loras",
+      "label": "LoRAs",
+      "allow_external": true,
+      "max": 4
+    }
+  ]
+}

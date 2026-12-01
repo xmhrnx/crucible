@@ -42,30 +42,35 @@ type Components struct {
 
 // Component is one model file, or a set of shards.
 type Component struct {
-	Path       PathSpec `json:"path"`
-	Optional   bool     `json:"optional,omitempty"`
-	WeightType string   `json:"weight_type,omitempty"`
-	Notes      string   `json:"notes,omitempty"`
+	Path       PathSpec            `json:"path,omitzero"`
+	Download   *Download           `json:"download,omitempty"`
+	Variants   map[string]*Variant `json:"variants,omitempty"`
+	Optional   bool                `json:"optional,omitempty"`
+	WeightType string              `json:"weight_type,omitempty"`
+	Notes      string              `json:"notes,omitempty"`
 }
 
 // TextEncoder is a component with a role from the capability table.
 type TextEncoder struct {
-	Role       string   `json:"role"`
-	Path       PathSpec `json:"path"`
-	Optional   bool     `json:"optional,omitempty"`
-	WeightType string   `json:"weight_type,omitempty"`
-	Notes      string   `json:"notes,omitempty"`
+	Role       string              `json:"role"`
+	Path       PathSpec            `json:"path,omitzero"`
+	Download   *Download           `json:"download,omitempty"`
+	Variants   map[string]*Variant `json:"variants,omitempty"`
+	Optional   bool                `json:"optional,omitempty"`
+	WeightType string              `json:"weight_type,omitempty"`
+	Notes      string              `json:"notes,omitempty"`
 }
 
 // LoRA is a LoRA shipped with the manifest.
 type LoRA struct {
-	ID               string   `json:"id"`
-	Name             string   `json:"name,omitempty"`
-	Path             string   `json:"path"`
-	DefaultStrength  *float64 `json:"default_strength,omitempty"`
-	EnabledByDefault bool     `json:"enabled_by_default,omitempty"`
-	TriggerWords     []string `json:"trigger_words,omitempty"`
-	Notes            string   `json:"notes,omitempty"`
+	ID               string    `json:"id"`
+	Name             string    `json:"name,omitempty"`
+	Path             string    `json:"path,omitempty"`
+	Download         *Download `json:"download,omitempty"`
+	DefaultStrength  *float64  `json:"default_strength,omitempty"`
+	EnabledByDefault bool      `json:"enabled_by_default,omitempty"`
+	TriggerWords     []string  `json:"trigger_words,omitempty"`
+	Notes            string    `json:"notes,omitempty"`
 }
 
 // Strength returns the default strength, 1 when unset.

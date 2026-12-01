@@ -57,31 +57,74 @@
     "weightType": {
       "enum": ["auto", "f32", "f16", "bf16", "q8_0", "q5_0", "q5_1", "q4_0", "q4_1", "q4_K", "q5_K", "q6_K", "q3_K", "q2_K"]
     },
-    "component": {
-      "type": "object", "additionalProperties": false, "required": ["path"],
+    "download": {
+      "description": "Where the file can be downloaded from: a URL, or {url, sha256, size, file}.",
+      "oneOf": [
+        { "type": "string", "pattern": "^https?://" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["url"],
+          "properties": {
+            "url": { "type": "string", "pattern": "^https?://" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "size": { "type": "integer", "minimum": 0 },
+            "file": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "variant": {
+      "type": "object", "additionalProperties": false,
+      "anyOf": [{ "required": ["path"] }, { "required": ["download"] }],
       "properties": {
         "path": { "$ref": "#/$defs/path" },
+        "download": { "$ref": "#/$defs/download" },
+        "notes": { "type": "string" }
+      }
+    },
+    "variants": {
+      "description": "Replaces the file on one accelerator.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "cuda": { "$ref": "#/$defs/variant" },
+        "rocm": { "$ref": "#/$defs/variant" },
+        "vulkan": { "$ref": "#/$defs/variant" },
+        "metal": { "$ref": "#/$defs/variant" },
+        "cpu": { "$ref": "#/$defs/variant" }
+      }
+    },
+    "component": {
+      "type": "object", "additionalProperties": false,
+      "anyOf": [{ "required": ["path"] }, { "required": ["download"] }, { "required": ["variants"] }],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "download": { "$ref": "#/$defs/download" },
+        "variants": { "$ref": "#/$defs/variants" },
         "optional": { "type": "boolean" },
         "weight_type": { "$ref": "#/$defs/weightType" },
         "notes": { "type": "string" }
       }
     },
     "textEncoder": {
-      "type": "object", "additionalProperties": false, "required": ["role", "path"],
+      "type": "object", "additionalProperties": false, "required": ["role"],
+      "anyOf": [{ "required": ["path"] }, { "required": ["download"] }, { "required": ["variants"] }],
       "properties": {
         "role": { "enum": ["clip_l", "clip_g", "t5xxl", "llm", "llm_vision", "clip_vision"] },
         "path": { "$ref": "#/$defs/path" },
+        "download": { "$ref": "#/$defs/download" },
+        "variants": { "$ref": "#/$defs/variants" },
         "optional": { "type": "boolean" },
         "weight_type": { "$ref": "#/$defs/weightType" },
         "notes": { "type": "string" }
       }
     },
     "lora": {
-      "type": "object", "additionalProperties": false, "required": ["id", "path"],
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "anyOf": [{ "required": ["path"] }, { "required": ["download"] }],
       "properties": {
         "id": { "$ref": "#/$defs/slug" },
         "name": { "type": "string" },
         "path": { "$ref": "#/$defs/pathString" },
+        "download": { "$ref": "#/$defs/download" },
         "default_strength": { "type": "number" },
         "enabled_by_default": { "type": "boolean" },
         "trigger_words": { "type": "array", "items": { "type": "string" } },

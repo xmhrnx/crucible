@@ -73,7 +73,10 @@ func writeMasks(s *store.Store, f *store.Form, vals jobs.Values) error {
 }
 
 // missing returns why the form can't run yet, or "".
-func missing(f *store.Form) string {
+func missing(s *store.Store, f *store.Form) string {
+	if items := s.Missing(s.Entry(f.Path)); len(items) > 0 {
+		return "Download the model files first"
+	}
 	for _, in := range f.Manifest.Inputs {
 		if !jobs.Visible(in, f.Values) {
 			continue

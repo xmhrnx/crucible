@@ -18,11 +18,12 @@ type formPanel struct {
 	scroll   *giode.ScrollElement
 	bar      *runBar
 	edit     *components.IconAction
+	download *downloadCard
 	advanced map[string]*advancedSection
 }
 
 func newFormPanel(s *store.Store) *formPanel {
-	p := &formPanel{s: s, bar: newRunBar(s), advanced: map[string]*advancedSection{}}
+	p := &formPanel{s: s, bar: newRunBar(s), download: newDownloadCard(s), advanced: map[string]*advancedSection{}}
 	p.edit = components.NewIconAction("pencil", "Edit manifest", func() {
 		s.Editing = s.Active
 		s.Go(store.ScreenEditor)
@@ -37,12 +38,12 @@ func (p *formPanel) content() giode.Element {
 	if f == nil {
 		return components.Hidden()
 	}
-	kids := []giode.Element{manifestHeader(e, p.edit)}
-	if errs := e.Issues; errs.HasErrors() {
+	kids := []giode.Element{manifestHeader(e, p.edit), p.download.View(e), fitCard(p.s, f)}
+	if errs := e.Issues; errs.HasErrors() && !store.OnlyDownloadIssues(e) {
 		kids = append(kids, components.Banner(components.BannerDanger, "This manifest has errors",
 			"Open it in the editor to see each one next to its field."))
-	} else if len(errs) > 0 && e.Checked {
-		kids = append(kids, components.IssueList(errs))
+	} else if warns := errs.Without(manifest.FixDownload); len(warns) > 0 && e.Checked && !warns.HasErrors() {
+		kids = append(kids, components.IssueList(warns))
 	}
 	if len(f.Manifest.Presets) > 0 {
 		kids = append(kids, presetBar(p.s, f))

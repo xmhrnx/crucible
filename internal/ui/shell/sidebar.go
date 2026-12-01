@@ -32,6 +32,7 @@ func (b *Sidebar) View() giode.Element {
 			NavItem(b.s, store.ScreenRun, "flame", "Create", 0),
 			NavItem(b.s, store.ScreenQueue, "list", "Queue", queued),
 			NavItem(b.s, store.ScreenHistory, "images", "History", 0),
+			NavItem(b.s, store.ScreenDownloads, "download", "Downloads", b.s.Downloads.Running()),
 			NavItem(b.s, store.ScreenEditor, "code", "Manifest editor", 0),
 		),
 		giode.Box(giode.Styles{Height: 1, Width: -1, Background: theme.Border, Margin: giode.SymmetricInset(4, 14)}),

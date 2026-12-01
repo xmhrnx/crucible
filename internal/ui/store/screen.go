@@ -14,4 +14,5 @@ const (
 	ScreenEditor
 	ScreenSettings
 	ScreenLogs
+	ScreenDownloads
 )

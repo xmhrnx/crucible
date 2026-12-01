@@ -141,7 +141,7 @@ func ManifestLoRA(l manifest.LoRA, strength float64) LoRAValue {
 	if name == "" {
 		name = l.ID
 	}
-	return LoRAValue{ID: l.ID, Name: name, Path: l.Path, Strength: strength, Enabled: true, TriggerWords: l.TriggerWords}
+	return LoRAValue{ID: l.ID, Name: name, Path: l.FilePath(), Strength: strength, Enabled: true, TriggerWords: l.TriggerWords}
 }
 
 // ApplyPreset sets the preset's values over v.

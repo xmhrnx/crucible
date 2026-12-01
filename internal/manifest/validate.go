@@ -101,8 +101,32 @@ func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
 			}
 		}
 	}
+	if c.Model != nil {
+		checkFileRefs(is, "/components/model", c.Model.Path, c.Model.Download, c.Model.Variants)
+	}
+	if c.DiffusionModel != nil {
+		checkFileRefs(is, "/components/diffusion_model", c.DiffusionModel.Path, c.DiffusionModel.Download, c.DiffusionModel.Variants)
+	}
+	for i, v := range c.VAE.Items {
+		p := "/components/vae"
+		if len(c.VAE.Items) > 1 || c.VAE.array {
+			p = fmt.Sprintf("/components/vae/%d", i)
+		}
+		checkFileRefs(is, p, v.Path, v.Download, v.Variants)
+	}
+	for i, te := range c.TextEncoders {
+		checkFileRefs(is, fmt.Sprintf("/components/text_encoders/%d", i), te.Path, te.Download, te.Variants)
+	}
+	if c.PreviewDecoder != nil {
+		checkFileRefs(is, "/components/preview_decoder", c.PreviewDecoder.Path, c.PreviewDecoder.Download, c.PreviewDecoder.Variants)
+	}
 	loraIDs := map[string]bool{}
 	for i, l := range c.LoRAs {
+		lp := PathSpec{}
+		if l.Path != "" {
+			lp = File(l.Path)
+		}
+		checkFileRefs(is, fmt.Sprintf("/components/loras/%d", i), lp, l.Download, nil)
 		if loraIDs[l.ID] {
 			is.add(Error, fmt.Sprintf("/components/loras/%d/id", i), "LoRA id %q is used twice", l.ID)
 		}
@@ -242,6 +266,9 @@ func CheckFiles(m *Manifest, base string) Issues {
 		for _, f := range files {
 			st, err := os.Stat(f)
 			switch {
+			case err != nil && slot.Download != nil:
+				is = append(is, Issue{Path: slot.Pointer + "/path", Severity: sev, Fix: FixDownload,
+					Message: fmt.Sprintf("not downloaded yet: %s%s", filepath.Base(f), sizeNote(slot.Download.Size))})
 			case err != nil:
 				is.add(sev, slot.Pointer+"/path", "missing file: %s", f)
 			case st.IsDir():
@@ -288,6 +315,16 @@ func containsStr(list []string, s string) bool {
 // FixComfyGGUF is the Issue.Fix for a GGUF that needs gguf.Fix.
 const FixComfyGGUF = "convert_comfy_gguf"
 
+// FixDownload marks a missing file the manifest says where to download.
+const FixDownload = "download"
+
+func sizeNote(n int64) string {
+	if n <= 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (%.1f GB)", float64(n)/1e9)
+}
+
 // comfyOnly lists the tensors a GGUF stores in ComfyUI-GGUF's own layout.
 func comfyOnly(path string) []string {
 	if !strings.EqualFold(filepath.Ext(path), ".gguf") {
@@ -306,7 +343,11 @@ func checkModelArgs(is *Issues, m *Manifest) {
 	if m.Architecture != "qwen-image-edit" || m.Components.DiffusionModel == nil {
 		return
 	}
-	if !strings.Contains(strings.ToLower(m.Components.DiffusionModel.Path.String()), "2511") {
+	name := m.Components.DiffusionModel.Path.String()
+	if d := m.Components.DiffusionModel.Download; d != nil {
+		name += " " + d.URL
+	}
+	if !strings.Contains(strings.ToLower(name), "2511") {
 		return
 	}
 	args := ""

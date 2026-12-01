@@ -1,0 +1,137 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xmhrnx/crucible/main/schema/manifest.schema.json",
+  "schema_version": 1,
+  "id": "minimax-h3-image-intel-16gb",
+  "name": "MiniMax H3 Image · Intel Arc 16 GB",
+  "description": "Tuned for Intel Arc 16 GB (Arc A770 16 GB, Pro B50) with 32 GB system RAM · Q5_K_M diffusion · Q2_K_M text encoder · fits one model at a time",
+  "architecture": "minimax-h3-image",
+  "backend": "sdcpp",
+  "tasks": [
+    "generate",
+    "edit"
+  ],
+  "components": {
+    "diffusion_model": {
+      "download": {
+        "url": "https://huggingface.co/Hearthscale/MiniMax-H3-Image-GGUF/resolve/main/minimax_h3_image_pruned-Q5_K_M.gguf",
+        "sha256": "ffa23930b28cbc44946c4e07039810b35a0c8f3437bf7acae919182f8f644d57",
+        "size": 13934375520
+      },
+      "notes": "Q5_K_M from Hearthscale/MiniMax-H3-Image-GGUF"
+    },
+    "vae": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors",
+        "sha256": "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af",
+        "size": 1168505312
+      },
+      "notes": "f16 from Comfy-Org/MiniMax-H3-Image"
+    },
+    "text_encoders": [
+      {
+        "role": "llm",
+        "download": {
+          "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q2_K_M.gguf",
+          "sha256": "a8ccadccd57ef34c838ffb8a7da8368bb554721b2760274a1d3b0df63960b997",
+          "size": 13102161024
+        },
+        "notes": "Q2_K_M from leejet/MiniMax-H3-GGUF"
+      }
+    ]
+  },
+  "engine_options": {
+    "flash_attention": true,
+    "rng": "cpu",
+    "reference_size": 1024
+  },
+  "fixed": {
+    "cfg_scale": 1,
+    "sample_method": "euler",
+    "sample_steps": 6,
+    "scheduler": "minimax-h3-image"
+  },
+  "inputs": [
+    {
+      "id": "images",
+      "type": "image",
+      "bind": "ref_images",
+      "label": "Reference images (optional)",
+      "help": "The first image is <Picture 1>. A short edge between 1024 and 2048 px works best.",
+      "modes": [
+        "single",
+        "batch",
+        "multi_ref"
+      ],
+      "default_mode": "multi_ref",
+      "max_refs": 16
+    },
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "help": "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added. No editing prefix is added for you.",
+      "required": true,
+      "multiline": true,
+      "placeholder": "Edit <Picture 1>. Put a red scarf on the cat, preserving its face and the background."
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "help": "Start at 1024–2048; larger canvases and more references use more memory. Native is about 16 MP.",
+      "default": "1024x1024",
+      "min": 128,
+      "max": 8192,
+      "options": [
+        "match_input",
+        "1024x1024",
+        "2048x2048",
+        "2368x1760",
+        "1760x2368",
+        "2720x1536",
+        "1536x2720",
+        "4096x4096",
+        "4736x3552",
+        "3552x4736",
+        "5472x3072",
+        "3072x5472"
+      ],
+      "multiple_of": 32
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1
+    },
+    {
+      "id": "batch_count",
+      "type": "int",
+      "bind": "batch_count",
+      "label": "Batch count",
+      "advanced": true,
+      "default": 1,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "id": "loras",
+      "type": "lora_stack",
+      "bind": "loras",
+      "label": "LoRAs",
+      "max": 2,
+      "allow_external": true,
+      "strength": {
+        "min": 0,
+        "max": 2,
+        "step": 0.05
+      }
+    }
+  ]
+}

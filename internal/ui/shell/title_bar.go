@@ -28,12 +28,13 @@ func NewTitleBar(s *store.Store) *TitleBar {
 }
 
 var screenTitles = map[store.Screen]string{
-	store.ScreenRun:      "Create",
-	store.ScreenQueue:    "Queue",
-	store.ScreenHistory:  "History",
-	store.ScreenEditor:   "Manifest editor",
-	store.ScreenSettings: "Settings",
-	store.ScreenLogs:     "Logs",
+	store.ScreenRun:       "Create",
+	store.ScreenQueue:     "Queue",
+	store.ScreenHistory:   "History",
+	store.ScreenEditor:    "Manifest editor",
+	store.ScreenSettings:  "Settings",
+	store.ScreenLogs:      "Logs",
+	store.ScreenDownloads: "Downloads",
 }
 
 // View lays the bar out with the current screen and model.

@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "id": "qwen-image-edit-q4",
+  "name": "Qwen Image Edit · Q4_K_M",
+  "description": "Instruction-based edits, 4-step Lightning LoRA available",
+  "architecture": "qwen-image",
+  "backend": "sdcpp",
+  "tasks": [
+    "generate"
+  ],
+  "engine_options": {
+    "flash_attention": true
+  },
+  "fixed": {
+    "flow_shift": 3
+  },
+  "inputs": [
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true
+    },
+    {
+      "id": "negative",
+      "type": "text",
+      "bind": "negative_prompt",
+      "label": "Negative prompt",
+      "advanced": true
+    },
+    {
+      "id": "steps",
+      "type": "int",
+      "bind": "sample_steps",
+      "label": "Steps",
+      "min": 1,
+      "max": 100,
+      "default": 30
+    },
+    {
+      "id": "cfg",
+      "type": "float",
+      "bind": "cfg_scale",
+      "label": "CFG scale",
+      "min": 1,
+      "max": 10,
+      "step": 0.1,
+      "default": 4.0
+    },
+    {
+      "id": "sampler",
+      "type": "enum",
+      "bind": "sample_method",
+      "label": "Sampler",
+      "options": [
+        "euler",
+        "euler_a",
+        "dpm++2m"
+      ],
+      "default": "euler"
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "options": [
+        "1328x1328",
+        "1664x928",
+        "928x1664",
+        "1472x1104",
+        "1024x1024"
+      ],
+      "default": "1328x1328",
+      "multiple_of": 16
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1,
+      "seed_modes": [
+        "random",
+        "fixed",
+        "increment"
+      ]
+    },
+    {
+      "id": "batch_count",
+      "type": "int",
+      "bind": "batch_count",
+      "label": "Batch count",
+      "min": 1,
+      "max": 16,
+      "default": 1
+    },
+    {
+      "id": "loras",
+      "type": "lora_stack",
+      "bind": "loras",
+      "label": "LoRAs",
+      "allow_manifest_loras": true,
+      "allow_external": true,
+      "max": 4,
+      "strength": {
+        "min": -2,
+        "max": 2,
+        "step": 0.05
+      }
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xmhrnx/crucible/main/schema/manifest.schema.json",
+  "schema_version": 1,
+  "id": "flux-kontext-intel-8gb",
+  "name": "FLUX.1 Kontext dev · Intel Arc 8 GB",
+  "description": "Tuned for Intel Arc 8 GB (Arc A750, A580) with 16 GB system RAM · Q2_K diffusion · fp8 T5 · fits one model at a time",
+  "architecture": "flux-kontext",
+  "backend": "sdcpp",
+  "tasks": [
+    "edit"
+  ],
+  "components": {
+    "diffusion_model": {
+      "download": {
+        "url": "https://huggingface.co/QuantStack/FLUX.1-Kontext-dev-GGUF/resolve/main/flux1-kontext-dev-Q2_K.gguf",
+        "sha256": "36b6024a4cd4432da2f43bfdf48153215c34429aec4cf9cff93d9ad6fe44feec",
+        "size": 4023690528
+      },
+      "notes": "Q2_K from QuantStack/FLUX.1-Kontext-dev-GGUF"
+    },
+    "vae": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors",
+        "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+        "size": 335304388
+      },
+      "notes": "bf16 from Comfy-Org/Lumina_Image_2.0_Repackaged"
+    },
+    "text_encoders": [
+      {
+        "role": "clip_l",
+        "download": {
+          "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors",
+          "sha256": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd",
+          "size": 246144152
+        },
+        "notes": "f16 from comfyanonymous/flux_text_encoders"
+      },
+      {
+        "role": "t5xxl",
+        "download": {
+          "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp8_e4m3fn.safetensors",
+          "sha256": "7d330da4816157540d6bb7838bf63a0f02f573fc48ca4d8de34bb0cbfd514f09",
+          "size": 4893934904
+        },
+        "notes": "fp8 from comfyanonymous/flux_text_encoders"
+      }
+    ]
+  },
+  "engine_options": {
+    "flash_attention": true,
+    "vae_tiling": true
+  },
+  "fixed": {
+    "cfg_scale": 1
+  },
+  "inputs": [
+    {
+      "id": "images",
+      "type": "image",
+      "bind": "ref_images",
+      "label": "Image(s) to edit",
+      "required": true,
+      "modes": [
+        "single",
+        "batch",
+        "multi_ref"
+      ],
+      "default_mode": "single",
+      "max_refs": 4
+    },
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Instruction",
+      "multiline": true,
+      "placeholder": "Make it a snowy winter scene"
+    },
+    {
+      "id": "steps",
+      "type": "int",
+      "bind": "sample_steps",
+      "label": "Steps",
+      "default": 20,
+      "min": 1,
+      "max": 50
+    },
+    {
+      "id": "guidance",
+      "type": "float",
+      "bind": "guidance",
+      "label": "Guidance",
+      "default": 2.5,
+      "min": 1,
+      "max": 5,
+      "step": 0.1
+    },
+    {
+      "id": "sampler",
+      "type": "enum",
+      "bind": "sample_method",
+      "label": "Sampler",
+      "default": "euler",
+      "options": [
+        "euler",
+        "heun"
+      ]
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "default": "1024x1024",
+      "options": [
+        "match_input",
+        "1024x1024",
+        "1344x768",
+        "768x1344"
+      ],
+      "multiple_of": 16
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1
+    }
+  ]
+}

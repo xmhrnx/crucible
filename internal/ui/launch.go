@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/securestore"
 
 	"crucible/internal/appinfo"
 	"crucible/internal/engine/sdcpp"
@@ -78,6 +79,14 @@ func Launch() error {
 	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) { s.LastOutput = e.Path }
 	runner.OnError = s.Error
 	runner.OnFinish = s.JobFinished
+	client.Logs.OnAdd = func(l worker.LogLine) {
+		if strings.Contains(l.Msg, "VRAM:") || strings.Contains(l.Msg, "recommendedMaxWorkingSetSize") {
+			app.Post(func() { s.NoteWorkerLine(l.Msg) })
+		}
+	}
+	securestore.Service = appinfo.ID
+	s.LoadHFToken()
+	s.DetectHardware()
 	command := runner.Command
 	runner.Command = func(backend string) (string, []string, []string, error) {
 		if backend == store.EngineSDCpp {

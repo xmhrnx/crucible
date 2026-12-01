@@ -24,6 +24,7 @@ type Screen struct {
 	keepAlive *giode.SwitchElement
 	restart   *giode.ButtonElement
 	engines   []*engineRow
+	downloads *downloadsSection
 	enginesAt *giode.ButtonElement
 }
 
@@ -65,6 +66,7 @@ func New(s *store.Store) *Screen {
 	})
 	sc.keepAlive.SetChecked(cfg.KeepWorkerAlive)
 	sc.restart = components.NewButton(components.ButtonOutline, "Restart worker", "refresh", s.Runner.RestartWorker)
+	sc.downloads = newDownloadsSection(s)
 	sc.engines = []*engineRow{newEngineRow(s, store.EngineSDCpp), newEngineRow(s, store.EngineTorch)}
 	sc.enginesAt = components.NewButton(components.ButtonGhost, "Open folder", "folder-open", func() {
 		if err := os.MkdirAll(enginedir.Root(), 0o755); err != nil {
@@ -95,6 +97,7 @@ func (sc *Screen) content() giode.Element {
 				})
 			}),
 		),
+		sc.downloads.View(),
 		components.Section("Appearance", nil, settingRow("Theme", "Dark suits judging images; light is easier in bright rooms.", sc.themeSeg)),
 		components.Section("Engines", sc.enginesAt, sc.engines[0].View(), sc.engines[1].View()),
 		components.Section("Worker", sc.restart,

@@ -40,7 +40,7 @@ func newRunBar(s *store.Store) *runBar {
 
 func (b *runBar) View(f *store.Form) giode.Element {
 	r := b.s.Runner
-	hint := missing(f)
+	hint := missing(b.s, f)
 	b.run.Disabled(hint != "")
 	b.queue.Disabled(hint != "")
 	label := "Generate"
