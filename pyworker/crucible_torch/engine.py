@@ -14,7 +14,7 @@ import latent_preview
 import nodes
 from comfy.cli_args import LatentPreviewMethod, args
 
-from . import conditioning, images, loading, names
+from . import conditioning, images, loading, memory, names
 from .protocol import ns
 
 args.preview_method = LatentPreviewMethod.Latent2RGB
@@ -29,6 +29,7 @@ class Engine:
         self.emitter = emitter
         self.loaded = None
         self.spec = None
+        self.phase = ""
         self.device = mm.get_torch_device()
 
     # --- info --------------------------------------------------------------
@@ -53,6 +54,7 @@ class Engine:
 
         self.loaded = loading.load(spec, on_component)
         self.spec = spec
+        self.emitter.log(req_id, "info", "loaded · " + memory.snapshot())
 
     def unload(self):
         self.loaded, self.spec = None, None
@@ -74,10 +76,14 @@ class Engine:
 
         model, clip = loading.apply_loras(self.loaded.model, self.loaded.clip, p.get("loras"))
 
+        self.phase = "encoding the prompt and images"
         emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "encode"})
         t = time.monotonic()
         plan = conditioning.build(arch, model, clip, self.loaded.vae, p, options.get("model_args", ""))
         timings["text_encode"] = ns(time.monotonic() - t)
+        refs = p.get("ref_images") or []
+        self.emitter.log(req_id, "info", "encoded in %.1fs · latent %s · %d reference image(s) · %s" % (
+            time.monotonic() - t, tuple(plan.latent["samples"].shape), len(refs), memory.snapshot()))
         self._check_interrupt()
 
         steps = int(p.get("sample_steps") or 20)
@@ -89,12 +95,14 @@ class Engine:
         paths = []
         for i in range(count):
             samples = self._sample(req_id, plan, steps, sampler, scheduler, seed + i, previewer, out_dir, timings)
+            self.phase = "decoding"
             emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "decode"})
             t = time.monotonic()
             decoded = nodes.VAEDecode().decode(self.loaded.vae, samples)[0]
             if decoded.dim() == 5:
                 decoded = decoded.reshape(-1, *decoded.shape[-3:])
             timings["vae_decode"] += ns(time.monotonic() - t)
+            self.emitter.log(req_id, "info", "decoded in %.1fs · %s" % (time.monotonic() - t, memory.snapshot()))
             for j in range(decoded.shape[0]):
                 path = os.path.join(out_dir, "%s-%d.png" % (req_id, len(paths)))
                 images.save(decoded[j], path)
@@ -110,6 +118,7 @@ class Engine:
         latent_image = comfy.sample.fix_empty_latent_channels(
             plan.model, latent["samples"], latent.get("downscale_ratio_spacial"), latent.get("downscale_ratio_temporal"))
         noise = comfy.sample.prepare_noise(latent_image, seed, latent.get("batch_index"))
+        self.phase = "sampling"
         state = {"last": time.monotonic(), "preview": 0}
         emit({"id": req_id, "type": "progress", "step": 0, "total": steps, "phase": "sample"})
 
@@ -118,6 +127,8 @@ class Engine:
             timings["steps"].append(ns(now - state["last"]))
             state["last"] = now
             emit({"id": req_id, "type": "progress", "step": step + 1, "total": total_steps, "phase": "sample"})
+            if step == 0:
+                self.emitter.log(req_id, "info", "first step %.1fs · %s" % (timings["steps"][-1] / 1e9, memory.snapshot()))
             if previewer is not None and x0 is not None:
                 try:
                     if getattr(x0, "is_nested", False):

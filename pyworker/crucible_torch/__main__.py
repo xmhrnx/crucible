@@ -50,14 +50,22 @@ def main():
                 run(engine, emitter, req)
             except mm.InterruptProcessingException:
                 emitter.emit({"id": rid, "type": "canceled"})
-            except torch.OutOfMemoryError as e:
-                emitter.error(rid, req.get("type"), "out of GPU memory: %s" % str(e).split("\n")[0])
-                mm.soft_empty_cache()
             except Exception as e:
                 traceback.print_exc(file=sys.stderr)
-                emitter.error(rid, req.get("type"), "%s: %s" % (type(e).__name__, e))
+                if mm.is_oom(e):
+                    # MPS reports this as a plain RuntimeError; is_oom knows both.
+                    from . import memory
+                    where = engine.phase or req.get("type")
+                    emitter.error(rid, req.get("type"), "out of memory while %s: %s · %s" % (
+                        where, str(e).split("\n")[0], memory.snapshot()))
+                    mm.unload_all_models()
+                    engine.loaded = None
+                    mm.soft_empty_cache()
+                else:
+                    emitter.error(rid, req.get("type"), "%s: %s" % (type(e).__name__, e))
             finally:
                 current["id"] = None
+                engine.phase = ""
                 mm.interrupt_current_processing(False)
 
     threading.Thread(target=worker, daemon=True).start()
