@@ -9,6 +9,7 @@ import (
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
+	"crucible/internal/worker"
 )
 
 // CrashBanner appears when the worker died: the last log lines and a
@@ -39,10 +40,14 @@ func (c *CrashBanner) View() giode.Element {
 			tail = append(tail, l.Msg)
 		}
 	}
+	msg := r.CrashMsg + ". The app is fine; restart the worker to continue (the model will reload)."
+	if h := worker.Hint(tail); h != "" {
+		msg = r.CrashMsg + ". " + h + ". Restart the worker to continue."
+	}
 	return giode.Stack(giode.Styles{Width: -1, Padding: giode.Inset{Top: 12, Right: 16, Left: 16}},
 		giode.Stack(giode.Styles{Width: -1, Gap: 8},
 			components.Banner(components.BannerDanger, "The engine worker stopped",
-				r.CrashMsg+". The app is fine; restart the worker to continue (the model will reload).", c.logs, c.restart),
+				msg, c.logs, c.restart),
 			components.If(len(tail) > 0, func() giode.Element {
 				return giode.Box(giode.Styles{Width: -1, Padding: giode.SymmetricInset(12, 8), Background: theme.Sunken, BorderRadius: theme.RadiusMD},
 					giode.Text(strings.Join(tail, "\n"), theme.Mono(11).With(giode.Styles{Color: theme.Muted})))

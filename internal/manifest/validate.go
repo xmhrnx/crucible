@@ -277,6 +277,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 				is.add(Error, slot.Pointer+"/path", "%s is only %d bytes", f, st.Size())
 			default:
 				checkQuant(&is, m, slot, f)
+				checkLLMFamily(&is, m, slot, f)
 				if msg := CheckHeader(f, slot.Role, cap); msg != "" {
 					is.add(Warning, slot.Pointer+"/path", "%s", msg)
 				}

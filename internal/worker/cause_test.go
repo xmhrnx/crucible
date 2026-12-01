@@ -18,3 +18,13 @@ func TestCauseRe(t *testing.T) {
 		}
 	}
 }
+
+func TestHint(t *testing.T) {
+	line := `[stderr] D:\a\stable-diffusion.cpp\stable-diffusion.cpp\src\model/common/ggml_block.hpp:99: GGML_ASSERT(weight_storage->second.ne[0] == in_features / 2 && weight_storage->second.ne[1] == out_features) failed`
+	if Hint([]string{line}) == "" {
+		t.Fatal("no hint for a layer shape mismatch")
+	}
+	if Hint([]string{"GGML_ASSERT(x) failed"}) != "" {
+		t.Fatal("hint for an unknown assert")
+	}
+}
