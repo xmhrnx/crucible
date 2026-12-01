@@ -7,6 +7,7 @@ func TestCauseRe(t *testing.T) {
 		"/x/ggml-metal-device.m:1041: GGML_ASSERT([rsets->data count] == 0) failed",
 		"libc++abi: terminating due to uncaught exception of type std::bad_alloc",
 		"SIGABRT: abort",
+		"Exception 0xc0000005 0x0 0x0 0x7ff8097cb550",
 	} {
 		if !causeRe.MatchString(l) {
 			t.Errorf("missed %q", l)

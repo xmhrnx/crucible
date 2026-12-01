@@ -36,6 +36,7 @@ type Client struct {
 	alive   bool
 	killing bool
 	causes  []string
+	last    []string // the engine's last log lines, newest last
 }
 
 // NewClient prepares a client; Start launches the process.
@@ -50,7 +51,7 @@ func (c *Client) Start() error {
 		c.mu.Unlock()
 		return nil
 	}
-	c.causes = nil
+	c.causes, c.last = nil, nil
 	cmd := exec.Command(c.Exe, c.Args...)
 	procattr.Hide(cmd)
 	if len(c.Env) > 0 {
@@ -127,6 +128,7 @@ func (c *Client) readEvents(r io.Reader) {
 		}
 		if ev.Type == EvLog {
 			c.Logs.Add(LogLine{ev.Level, ev.Msg})
+			c.noteLast(ev.Msg)
 			if ev.Level == "error" {
 				c.noteCause(ev.Msg)
 			}

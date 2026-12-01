@@ -40,6 +40,9 @@ func (c *CrashBanner) View() giode.Element {
 			tail = append(tail, l.Msg)
 		}
 	}
+	if last := r.Client.LastLines(); len(last) > 0 {
+		tail = append(append(tail, "last engine output:"), last...)
+	}
 	msg := r.CrashMsg + ". The app is fine; restart the worker to continue (the model will reload)."
 	if h := worker.Hint(tail); h != "" {
 		msg = r.CrashMsg + ". " + h + ". Restart the worker to continue."
