@@ -10,6 +10,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <direct.h>
+#include <wchar.h>
 typedef HMODULE lib_t;
 #define LIB_NAME "stable-diffusion.dll"
 #else
@@ -81,6 +82,73 @@ static void* sym(const char* name) {
 #endif
 }
 
+#ifdef _WIN32
+// Windows searches a DLL's own folder for its dependencies only when it is
+// loaded by an absolute path with backslashes, so the folder is converted,
+// and also registered as a DLL directory: ggml loads its GPU backend
+// (ggml-cuda.dll) later, and that needs the CUDA runtime next to it.
+static int win_open(const char* dir, const char* path, char* err, int errlen) {
+    wchar_t wdir[2048], wpath[2100];
+    if (!MultiByteToWideChar(CP_UTF8, 0, dir, -1, wdir, 2048)) {
+        snprintf(err, errlen, "bad library folder %s", dir);
+        return 0;
+    }
+    for (wchar_t* c = wdir; *c; c++) {
+        if (*c == L'/') *c = L'\\';
+    }
+    size_t n = wcslen(wdir);
+    while (n > 0 && wdir[n - 1] == L'\\') wdir[--n] = 0;
+    SetDllDirectoryW(wdir);
+    _snwprintf(wpath, 2100, L"%ls\\stable-diffusion.dll", wdir);
+    wpath[2099] = 0;
+    lib = LoadLibraryExW(wpath, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+    if (lib) {
+        return 1;
+    }
+    DWORD code = GetLastError();
+    // Error 126: a DLL it depends on is missing. Name the usual suspects.
+    static const char* deps[] = {"ggml.dll", "ggml-base.dll", "cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll",
+                                 "nvcuda.dll", "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll",
+                                 "libwebp.dll", "libwebpdemux.dll", "webm.dll", NULL};
+    char missing[512] = "";
+    int cuda = 0;
+    {
+        wchar_t probe[2100];
+        _snwprintf(probe, 2100, L"%ls\\ggml-cuda.dll", wdir);
+        probe[2099] = 0;
+        cuda = GetFileAttributesW(probe) != INVALID_FILE_ATTRIBUTES;
+    }
+    for (int i = 0; deps[i]; i++) {
+        if (!cuda && (strstr(deps[i], "cu") == deps[i] || strcmp(deps[i], "nvcuda.dll") == 0)) {
+            continue;
+        }
+        HMODULE h = LoadLibraryExA(deps[i], NULL, LOAD_LIBRARY_AS_DATAFILE);
+        if (h) {
+            FreeLibrary(h);
+            continue;
+        }
+        if (strlen(missing) + strlen(deps[i]) + 3 < sizeof missing) {
+            if (missing[0]) strcat(missing, ", ");
+            strcat(missing, deps[i]);
+        }
+    }
+    if (missing[0]) {
+        const char* hint = "";
+        if (strstr(missing, "msvcp140") || strstr(missing, "vcruntime")) {
+            hint = "; install the Microsoft Visual C++ runtime (https://aka.ms/vs/17/release/vc_redist.x64.exe)";
+        } else if (strstr(missing, "nvcuda")) {
+            hint = "; install or update the NVIDIA driver";
+        } else {
+            hint = "; run scripts\\get-sdcpp.ps1 again";
+        }
+        snprintf(err, errlen, "can't load %s: missing %s%s", path, missing, hint);
+    } else {
+        snprintf(err, errlen, "can't load %s (Windows error %lu)", path, code);
+    }
+    return 0;
+}
+#endif
+
 int crucible_sd_open(const char* dir, char* err, int errlen) {
     if (lib) {
         return 1;
@@ -88,10 +156,7 @@ int crucible_sd_open(const char* dir, char* err, int errlen) {
     char path[4096];
     snprintf(path, sizeof path, "%s/%s", dir, LIB_NAME);
 #ifdef _WIN32
-    // The library's own DLLs (ggml, CUDA runtime) sit next to it.
-    lib = LoadLibraryExA(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
-    if (!lib) {
-        snprintf(err, errlen, "can't load %s (Windows error %lu)", path, GetLastError());
+    if (!win_open(dir, path, err, errlen)) {
         return 0;
     }
 #else
