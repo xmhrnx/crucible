@@ -50,6 +50,7 @@ func Launch() error {
 		Size:            image.Pt(1440, 900),
 		MinSize:         image.Pt(1040, 640),
 		Resizable:       true,
+		Frameless:       true,
 		Center:          true,
 		Font:            theme.FontUI,
 		Background:      "theme.background",
@@ -105,6 +106,7 @@ func newRoot(s *store.Store) *Root {
 	r.run = run.New(s)
 	r.status = shell.NewStatusBar(s)
 	r.crash = shell.NewCrashBanner(s)
+	r.bar = shell.NewTitleBar(s)
 	r.screens[store.ScreenRun] = r.run
 	addScreens(r)
 	r.sidebar = shell.NewSidebar(s, r.newManifest)

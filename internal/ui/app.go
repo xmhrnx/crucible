@@ -20,6 +20,7 @@ type Screen interface {
 // Root is the whole window.
 type Root struct {
 	s       *store.Store
+	bar     *shell.TitleBar
 	sidebar *shell.Sidebar
 	status  *shell.StatusBar
 	crash   *shell.CrashBanner
@@ -50,6 +51,7 @@ func (r *Root) View() giode.Element {
 		giode.Box(giode.Styles{FlexGrow: 1, Width: -1}, page.View()),
 	)
 	kids := []giode.Element{
+		r.bar.View(),
 		giode.Row(giode.Styles{Width: -1, FlexGrow: 1, Wrap: giode.WrapNoWrap},
 			r.sidebar.View(),
 			giode.Box(giode.Styles{Width: 1, Height: -1, Background: theme.Border}),
