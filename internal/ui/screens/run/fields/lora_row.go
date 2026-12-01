@@ -13,8 +13,8 @@ import (
 	"crucible/internal/ui/theme"
 )
 
-// loraRow is one LoRA in the stack: on/off, name, strength slider and
-// value, trigger words and remove.
+// loraRow is one LoRA in the stack: on/off, name, move up and down,
+// strength slider and value, trigger words and remove.
 type loraRow struct {
 	stack  *loraStackField
 	index  int
@@ -22,6 +22,8 @@ type loraRow struct {
 	slider *giode.SliderElement
 	num    *giode.NumberInputElement
 	remove *components.IconAction
+	up     *components.IconAction
+	down   *components.IconAction
 	rng    manifest.NumericRange
 }
 
@@ -44,6 +46,8 @@ func newLoRARow(stack *loraStackField, index int) *loraRow {
 			r.update(func(l *jobs.LoRAValue) { l.Strength = v })
 		})
 	r.remove = components.NewIconAction("x", "Remove from stack", func() { stack.removeAt(r.index) })
+	r.up = components.NewIconAction("arrow-up", "Move up", func() { stack.move(r.index, -1) })
+	r.down = components.NewIconAction("arrow-down", "Move down", func() { stack.move(r.index, 1) })
 	return r
 }
 
@@ -79,6 +83,8 @@ func (r *loraRow) View() giode.Element {
 			giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
 				giode.Text(l.Name, giode.Styles{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: nameColor, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),
 				giode.Text(source, giode.Styles{FontSize: theme.SizeXS, Color: theme.Subtle})),
+			components.If(r.index > 0, func() giode.Element { return r.up.View(false) }),
+			components.If(r.index < len(list)-1, func() giode.Element { return r.down.View(false) }),
 			r.remove.View(false)),
 		giode.Row(giode.Styles{Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1},
 			giode.Box(giode.Styles{FlexGrow: 1}, r.slider), r.num),

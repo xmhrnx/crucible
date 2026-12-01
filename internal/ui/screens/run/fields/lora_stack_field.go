@@ -119,6 +119,21 @@ func (f *loraStackField) removeAt(i int) {
 	})
 }
 
+// move swaps the LoRA at i with its neighbour by delta (-1 up, 1 down).
+// The order is the order the engine applies them in.
+func (f *loraStackField) move(i, delta int) {
+	giode.AfterLayout(func() {
+		list := append([]jobs.LoRAValue{}, f.list()...)
+		j := i + delta
+		if i < 0 || j < 0 || i >= len(list) || j >= len(list) {
+			return
+		}
+		list[i], list[j] = list[j], list[i]
+		f.setList(list)
+		f.c.F.Rev++
+	})
+}
+
 // insertTrigger appends a trigger word to the prompt.
 func (f *loraStackField) insertTrigger(word string) {
 	for _, in := range f.c.F.Manifest.Inputs {
