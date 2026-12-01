@@ -231,17 +231,25 @@ func (f *fetcher) ranged(ctx context.Context, st *partState) error {
 	if err := out.Truncate(st.Total); err != nil {
 		return permanentError{err}
 	}
-	var mu sync.Mutex
+	var mu sync.Mutex     // guards st's segments
+	var saveMu sync.Mutex // one save at a time
 	save := func() {
+		saveMu.Lock()
+		defer saveMu.Unlock()
 		mu.Lock()
 		b, _ := json.Marshal(st)
 		mu.Unlock()
-		os.WriteFile(f.statePath(), b, 0o644)
+		// The snapshot only counts bytes already written; put them on disk
+		// before the state says they're there.
+		out.Sync()
+		writeFileAtomic(f.statePath(), b)
 	}
 	save()
 	stop := make(chan struct{})
+	saverDone := make(chan struct{})
 	go func() {
-		t := time.NewTicker(2 * time.Second)
+		defer close(saverDone)
+		t := time.NewTicker(saveEvery)
 		defer t.Stop()
 		for {
 			select {
@@ -272,9 +280,35 @@ func (f *fetcher) ranged(ctx context.Context, st *partState) error {
 			first = err
 		}
 	}
+	// A periodic save may be mid-write; let it finish so it can't overwrite
+	// the final state or still be writing when the next run reads it.
 	close(stop)
+	<-saverDone
 	save()
 	return first
+}
+
+// writeFileAtomic replaces path with b so a reader sees the old or the new
+// contents, never a truncated mix.
+func writeFileAtomic(path string, b []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp*")
+	if err != nil {
+		return err
+	}
+	_, err = tmp.Write(b)
+	if serr := tmp.Sync(); err == nil {
+		err = serr
+	}
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), path)
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+	}
+	return err
 }
 
 func (f *fetcher) segment(ctx context.Context, out *os.File, s *segment, mu *sync.Mutex) error {
@@ -360,6 +394,9 @@ func (c *counter) Read(b []byte) (int, error) {
 
 // minSplit is the smallest file fetched over several connections.
 var minSplit int64 = 64 << 20
+
+// saveEvery is how often a ranged download's state is saved while it runs.
+var saveEvery = 2 * time.Second
 
 // firstWait is the first retry's delay; it doubles each time.
 var firstWait = time.Second

@@ -67,6 +67,7 @@ func newServer(t *testing.T, size int) (*fileServer, *httptest.Server) {
 func init() {
 	minSplit = 1 << 20
 	firstWait = 10 * time.Millisecond
+	saveEvery = 50 * time.Microsecond // saves race with segment writes and the final save
 }
 
 type syncPost struct{ mu sync.Mutex }
