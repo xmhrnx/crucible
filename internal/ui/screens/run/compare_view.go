@@ -54,7 +54,13 @@ func (c *compareView) canvas() giode.Element {
 			left.LineTo(x, r.Y+r.H)
 			left.LineTo(r.X, r.Y+r.H)
 			left.Close()
-			left.FillImage(c.before, r.X, r.Y, r.W, r.H)
+			// The source keeps its shape: scaled to cover the result's
+			// frame and centered, the frame cropping the rest, as the
+			// engine crops it to the output's aspect.
+			bb := c.before.Bounds()
+			sc := max(r.W/float32(bb.Dx()), r.H/float32(bb.Dy()))
+			bw, bh := float32(bb.Dx())*sc, float32(bb.Dy())*sc
+			left.FillImage(c.before, r.X+(r.W-bw)/2, r.Y+(r.H-bh)/2, bw, bh)
 		}
 		right := p.Path()
 		right.MoveTo(x, r.Y)

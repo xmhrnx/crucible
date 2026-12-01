@@ -6,6 +6,8 @@ package sdcpp
 import "C"
 
 import (
+	"image"
+
 	"crucible/internal/engine"
 )
 
@@ -59,7 +61,7 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) e
 		if p.Strength > 0 {
 			o.float("strength", p.Strength)
 		}
-		t, err := imageTensor(p.InitImage, false, 0)
+		t, err := imageTensor(p.InitImage, false, 0, image.Pt(p.Width, p.Height))
 		if err != nil {
 			return err
 		}
@@ -67,7 +69,7 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) e
 		o.tensor("init_image", t)
 	}
 	if p.Mask != "" {
-		t, err := imageTensor(p.Mask, true, 0)
+		t, err := imageTensor(p.Mask, true, 0, image.Pt(p.Width, p.Height))
 		if err != nil {
 			return err
 		}
@@ -76,7 +78,7 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) e
 	}
 	var refs []*C.sd_tensor_t
 	for _, path := range p.RefImages {
-		t, err := imageTensor(path, false, refShort)
+		t, err := imageTensor(path, false, refShort, image.Point{})
 		if err != nil {
 			return err
 		}

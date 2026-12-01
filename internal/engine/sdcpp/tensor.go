@@ -20,7 +20,7 @@ import (
 // imageTensor loads an image file as a U8 [C,W,H] tensor with channels
 // RGB (or one gray channel for masks), shrunk so its short side is at most
 // maxShort when that is above 0. The caller frees it.
-func imageTensor(path string, gray bool, maxShort int) (*C.sd_tensor_t, error) {
+func imageTensor(path string, gray bool, maxShort int, fit image.Point) (*C.sd_tensor_t, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -32,6 +32,12 @@ func imageTensor(path string, gray bool, maxShort int) (*C.sd_tensor_t, error) {
 	}
 	b := src.Bounds()
 	w, h := shrunk(b.Dx(), b.Dy(), maxShort)
+	if fit.X > 0 && fit.Y > 0 {
+		// Cover the output size: crop the middle to its aspect, then scale,
+		// so a source of another shape isn't stretched.
+		b = coverCrop(b, fit.X, fit.Y)
+		w, h = fit.X, fit.Y
+	}
 	rgba := image.NewRGBA(image.Rect(0, 0, w, h))
 	if w == b.Dx() && h == b.Dy() {
 		draw.Draw(rgba, rgba.Bounds(), src, b.Min, draw.Src)
@@ -98,4 +104,17 @@ func shrunk(w, h, maxShort int) (int, int) {
 		return w, h
 	}
 	return max(1, w*maxShort/short), max(1, h*maxShort/short)
+}
+
+// coverCrop is the centered part of b with the aspect of w×h.
+func coverCrop(b image.Rectangle, w, h int) image.Rectangle {
+	bw, bh := b.Dx(), b.Dy()
+	if bw*h > bh*w { // wider than the target: trim the sides
+		cw := bh * w / h
+		x := b.Min.X + (bw-cw)/2
+		return image.Rect(x, b.Min.Y, x+cw, b.Max.Y)
+	}
+	ch := bw * h / w
+	y := b.Min.Y + (bh-ch)/2
+	return image.Rect(b.Min.X, y, b.Max.X, y+ch)
 }

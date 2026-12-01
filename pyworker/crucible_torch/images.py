@@ -7,14 +7,16 @@ from PIL import Image, ImageOps
 def load(path, width=0, height=0):
     img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
     if width and height and img.size != (width, height):
-        img = img.resize((width, height), Image.LANCZOS)
+        # Cover the output size: crop the middle to its aspect, then scale,
+        # so a source of another shape isn't stretched.
+        img = ImageOps.fit(img, (width, height), Image.LANCZOS)
     return torch.from_numpy(np.asarray(img, dtype=np.float32) / 255.0)[None]
 
 
 def load_mask(path, width, height):
     img = Image.open(path).convert("L")
     if img.size != (width, height):
-        img = img.resize((width, height), Image.LANCZOS)
+        img = ImageOps.fit(img, (width, height), Image.LANCZOS)  # the same crop as the image
     return torch.from_numpy(np.asarray(img, dtype=np.float32) / 255.0)[None]
 
 
