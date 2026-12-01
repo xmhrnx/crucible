@@ -38,7 +38,7 @@ func Semantic(m *Manifest) Issues {
 		is.add(Error, "/architecture", "unknown architecture %q; valid: %s", m.Architecture, strings.Join(keys, ", "))
 		return is
 	}
-	if !cap.SDCpp && (m.Backend == "" || m.Backend == "sdcpp") {
+	if !cap.SDCpp && m.Backend != "torch" {
 		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s", cap.Label)
 	}
 	checkDistilled(&is, m, cap)
@@ -251,7 +251,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 				if msg := CheckHeader(f, slot.Role, cap); msg != "" {
 					is.add(Warning, slot.Pointer+"/path", "%s", msg)
 				}
-				if names := comfyOnly(f); len(names) > 0 {
+				if names := comfyOnly(f); len(names) > 0 && m.Backend != "torch" {
 					is = append(is, Issue{Path: slot.Pointer + "/path", Severity: Error, Fix: FixComfyGGUF,
 						Message: fmt.Sprintf("stable-diffusion.cpp can't load %s as it is: its %s is stored in the ComfyUI-GGUF layout. Convert makes a copy it can load; the original stays as it is",
 							filepath.Base(f), strings.Join(names, ", "))})
@@ -321,7 +321,7 @@ func checkModelArgs(is *Issues, m *Manifest) {
 // stable-diffusion.cpp can't do on the GPU (the app applies them at
 // runtime instead).
 func checkLoRAMode(is *Issues, m *Manifest) {
-	if m.EngineOptions == nil || m.EngineOptions.LoRAApplyMode != "immediately" {
+	if m.Backend == "torch" || m.EngineOptions == nil || m.EngineOptions.LoRAApplyMode != "immediately" {
 		return
 	}
 	for _, c := range []*Component{m.Components.DiffusionModel, m.Components.Model} {

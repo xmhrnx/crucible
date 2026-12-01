@@ -50,7 +50,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `name` | string | yes | | Display name in the sidebar, the run view header and the status bar. |
 | `description` | string | no | `""` | One line under the name in the library. |
 | `architecture` | string | yes | | Which model family this is; one of the keys in [Architectures](#architectures). It decides which component roles exist, which `bind` targets are valid, which image modes are offered, and which header checks run on the files. |
-| `backend` | string | no | `"sdcpp"` | Inference backend. Only `sdcpp` (stable-diffusion.cpp) exists today; `mlx` is reserved. |
+| `backend` | string | no | `"sdcpp"` | Inference backend. `sdcpp` runs the model with stable-diffusion.cpp. `torch` runs it with ComfyUI's engine through PyTorch (CUDA on NVIDIA, MPS on Apple Silicon), headless, with the same files ComfyUI loads, GGUF included (set it up with `scripts/get-torch.sh` or `scripts\get-torch.ps1`). With `torch`, `engine_options` other than `model_args` don't apply: ComfyUI manages memory, attention and offloading itself. `mlx` is reserved. |
 | `tasks` | array of string | yes | | What the model is for: any of `generate` (text to image), `edit` (instruction or reference-image editing), `inpaint` (masked regeneration). At least one. The library shows them as tags; the run view uses them to pick its layout (an `edit` manifest shows the before/after compare). |
 | `components` | object | yes | | The model files. See [components](#components). |
 | `engine_options` | object | no | all defaults | Options applied when the model is loaded. See [engine_options](#engine_options). |

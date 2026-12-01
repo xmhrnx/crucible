@@ -1,0 +1,148 @@
+"""Runs jobs with ComfyUI's engine: load components, encode, sample with
+ComfyUI's samplers, decode. Mirrors nodes.common_ksampler, with progress,
+previews and timings reported to the app."""
+import os
+import time
+
+import torch
+
+import comfy.model_management as mm
+import comfy.sample
+import comfy.samplers
+import comfy.utils
+import latent_preview
+import nodes
+from comfy.cli_args import LatentPreviewMethod, args
+
+from . import conditioning, images, loading, names
+from .protocol import ns
+
+args.preview_method = LatentPreviewMethod.Latent2RGB
+
+
+class Canceled(Exception):
+    pass
+
+
+class Engine:
+    def __init__(self, emitter):
+        self.emitter = emitter
+        self.loaded = None
+        self.spec = None
+        self.device = mm.get_torch_device()
+
+    # --- info --------------------------------------------------------------
+
+    def device_name(self):
+        return mm.get_torch_device_name(self.device)
+
+    def memory(self):
+        total = mm.get_total_memory(self.device)
+        free = mm.get_free_memory(self.device)
+        return {"mem_used": int(total - free), "mem_total": int(total), "mem_known": True}
+
+    # --- load --------------------------------------------------------------
+
+    def load(self, req_id, spec):
+        self.unload()
+        self.emitter.log(req_id, "info", "loading %s with ComfyUI's engine" % spec.get("architecture"))
+
+        def on_component(name):
+            self.emitter.emit({"id": req_id, "type": "loading", "component": name})
+            self.emitter.log(req_id, "info", "loading " + name)
+
+        self.loaded = loading.load(spec, on_component)
+        self.spec = spec
+
+    def unload(self):
+        self.loaded, self.spec = None, None
+        mm.unload_all_models()
+        mm.soft_empty_cache()
+
+    # --- generate ----------------------------------------------------------
+
+    def generate(self, req_id, p, out_dir):
+        if self.loaded is None:
+            raise RuntimeError("no model loaded")
+        emit = self.emitter.emit
+        start = time.monotonic()
+        timings = {"load": 0, "text_encode": 0, "steps": [], "vae_decode": 0, "total": 0, "peak_memory": 0}
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+        arch = self.spec.get("architecture", "")
+        options = self.spec.get("options") or {}
+
+        model, clip = loading.apply_loras(self.loaded.model, self.loaded.clip, p.get("loras"))
+
+        emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "encode"})
+        t = time.monotonic()
+        plan = conditioning.build(arch, model, clip, self.loaded.vae, p, options.get("model_args", ""))
+        timings["text_encode"] = ns(time.monotonic() - t)
+        self._check_interrupt()
+
+        steps = int(p.get("sample_steps") or 20)
+        sampler = names.sampler(p.get("sample_method"), comfy.samplers.KSampler.SAMPLERS)
+        scheduler = names.scheduler(p.get("scheduler"), comfy.samplers.KSampler.SCHEDULERS)
+        seed = int(p.get("seed") or 0) & 0xFFFFFFFFFFFFFFFF
+        count = max(1, int(p.get("batch_count") or 1))
+        previewer = latent_preview.get_previewer(plan.model.load_device, plan.model.model.latent_format)
+        paths = []
+        for i in range(count):
+            samples = self._sample(req_id, plan, steps, sampler, scheduler, seed + i, previewer, out_dir, timings)
+            emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "decode"})
+            t = time.monotonic()
+            decoded = nodes.VAEDecode().decode(self.loaded.vae, samples)[0]
+            if decoded.dim() == 5:
+                decoded = decoded.reshape(-1, *decoded.shape[-3:])
+            timings["vae_decode"] += ns(time.monotonic() - t)
+            for j in range(decoded.shape[0]):
+                path = os.path.join(out_dir, "%s-%d.png" % (req_id, len(paths)))
+                images.save(decoded[j], path)
+                paths.append(path)
+        timings["total"] = ns(time.monotonic() - start)
+        if torch.cuda.is_available():
+            timings["peak_memory"] = int(torch.cuda.max_memory_allocated())
+        return paths, timings
+
+    def _sample(self, req_id, plan, steps, sampler, scheduler, seed, previewer, out_dir, timings):
+        emit = self.emitter.emit
+        latent = plan.latent
+        latent_image = comfy.sample.fix_empty_latent_channels(
+            plan.model, latent["samples"], latent.get("downscale_ratio_spacial"), latent.get("downscale_ratio_temporal"))
+        noise = comfy.sample.prepare_noise(latent_image, seed, latent.get("batch_index"))
+        state = {"last": time.monotonic(), "preview": 0}
+        emit({"id": req_id, "type": "progress", "step": 0, "total": steps, "phase": "sample"})
+
+        def callback(step, x0, x, total_steps):
+            now = time.monotonic()
+            timings["steps"].append(ns(now - state["last"]))
+            state["last"] = now
+            emit({"id": req_id, "type": "progress", "step": step + 1, "total": total_steps, "phase": "sample"})
+            if previewer is not None and x0 is not None:
+                try:
+                    if getattr(x0, "is_nested", False):
+                        x0 = x0.tensors[0]
+                    img = previewer.decode_latent_to_preview(x0)
+                    state["preview"] += 1
+                    path = os.path.join(out_dir, "%s-preview-%d.png" % (req_id, state["preview"] % 2))
+                    img.save(path, compress_level=1)
+                    emit({"id": req_id, "type": "preview", "path": path})
+                except Exception:
+                    pass
+
+        samples = comfy.sample.sample(
+            plan.model, noise, steps, plan.cfg, sampler, scheduler, plan.positive, plan.negative, latent_image,
+            denoise=plan.denoise, noise_mask=latent.get("noise_mask"), callback=callback, disable_pbar=True, seed=seed)
+        out = {k: v for k, v in latent.items() if k not in ("downscale_ratio_spacial", "downscale_ratio_temporal")}
+        out["samples"] = samples
+        return out
+
+    # --- cancel ------------------------------------------------------------
+
+    @staticmethod
+    def interrupt():
+        mm.interrupt_current_processing(True)
+
+    @staticmethod
+    def _check_interrupt():
+        mm.throw_exception_if_processing_interrupted()

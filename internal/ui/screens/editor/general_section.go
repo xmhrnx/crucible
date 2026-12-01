@@ -29,7 +29,7 @@ func generalSection(d *Draft) giode.Element {
 		giode.Grid(giode.Styles{Width: -1, GridColumns: "1fr 1fr", Gap: theme.Gap4},
 			props.Select(d.Key("/architecture"), "Architecture", d.Issues.At("/architecture"), keys, labels,
 				func() string { return m.Architecture }, func(s string) { m.Architecture = s; d.Structural() }),
-			props.Select(d.Key("/backend"), "Backend", d.Issues.At("/backend"), []string{"sdcpp", "mlx"}, []string{"stable-diffusion.cpp", "MLX (reserved)"},
+			props.Select(d.Key("/backend"), "Backend", d.Issues.At("/backend"), []string{"sdcpp", "torch"}, []string{"stable-diffusion.cpp", "PyTorch (ComfyUI engine)"},
 				func() string { return or(m.Backend, "sdcpp") }, func(s string) { m.Backend = s; d.Changed() }),
 		),
 		components.FieldRow("Tasks", "What the model is for; edit tasks show before/after on the stage.", nil,

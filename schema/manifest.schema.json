@@ -15,7 +15,7 @@
     "architecture": {
       "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image"]
     },
-    "backend": { "enum": ["sdcpp", "mlx"], "default": "sdcpp" },
+    "backend": { "enum": ["sdcpp", "torch", "mlx"], "default": "sdcpp" },
     "tasks": {
       "type": "array", "minItems": 1, "uniqueItems": true,
       "items": { "enum": ["generate", "edit", "inpaint"] }

@@ -57,6 +57,27 @@ To build stable-diffusion.cpp from source instead (another backend, or a Linux o
 Ubuntu 26.04), use `scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]`. The app looks for the library in
 `CRUCIBLE_SDCPP_DIR`, then in an `sdcpp` folder next to the executable, then where the script put it.
 
+## PyTorch backend
+
+Manifests with `"backend": "torch"` run on ComfyUI's engine (the `comfy` package and its model
+code, plus ComfyUI-GGUF) through PyTorch: CUDA on NVIDIA, MPS on Apple Silicon. It's headless, with
+no ComfyUI server, node graph or UI, and Crucible's app and manifests stay the same. It loads the
+same files ComfyUI does and matches its speed. The worker is `pyworker/crucible_torch`.
+ComfyUI and ComfyUI-GGUF are GPL-3.0; the script downloads them at pinned commits rather than
+shipping them.
+
+```bash
+scripts/get-torch.sh
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\get-torch.ps1
+```
+
+Then rebuild the app. On NVIDIA it needs driver 580 or newer (PyTorch's CUDA 13.0 build).
+`examples/minimax-h3-image-torch.json` is MiniMax H3 Image on this backend. Jobs on different
+backends can share a queue; the app switches workers between them.
+
 ## Use
 
 The app reads manifests from `manifests/` next to the executable and from the folders in Settings.

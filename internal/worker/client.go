@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strconv"
 	"sync"
@@ -17,6 +18,8 @@ import (
 type Client struct {
 	Exe  string
 	Args []string
+	// Env is added to the app's environment for the worker.
+	Env  []string
 	Post func(func())
 
 	OnEvent func(Event)
@@ -47,6 +50,9 @@ func (c *Client) Start() error {
 	}
 	c.causes = nil
 	cmd := exec.Command(c.Exe, c.Args...)
+	if len(c.Env) > 0 {
+		cmd.Env = append(os.Environ(), c.Env...)
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		c.mu.Unlock()
@@ -186,6 +192,12 @@ func (c *Client) Kill() {
 	defer c.mu.Unlock()
 	if c.alive && c.cmd != nil {
 		c.killing = true
+		// A worker that is a launcher (a virtualenv's python.exe on
+		// Windows) runs the real process as a child; closing its input
+		// makes that one exit too.
+		if c.stdin != nil {
+			_ = c.stdin.Close()
+		}
 		_ = c.cmd.Process.Kill()
 	}
 }

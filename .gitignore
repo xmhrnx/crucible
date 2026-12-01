@@ -3,3 +3,6 @@ dist/
 third_party/build/
 third_party/tools/
 internal/engine/sdcpp/zz_backend_gen.go
+internal/engine/torchenv/zz_torch_gen.go
+third_party/torch/
+__pycache__/

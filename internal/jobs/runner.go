@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"crucible/internal/engine"
+	"crucible/internal/engine/torchenv"
 	"crucible/internal/settings"
 	"crucible/internal/worker"
 )
@@ -65,6 +66,12 @@ type Runner struct {
 	OnOutput func(j *Job, e HistoryEntry)
 	// OnError reports errors that don't belong to a job.
 	OnError func(err error)
+	// Command gives the worker process for a backend ("sdcpp", "torch").
+	// The default runs the app itself as the stable-diffusion.cpp worker.
+	Command func(backend string) (exe string, args, env []string, err error)
+
+	// workerBackend is the backend the worker runs (or will start with).
+	workerBackend string
 
 	loadReq   string
 	loadStart time.Time
@@ -73,7 +80,19 @@ type Runner struct {
 
 // NewRunner wires a runner to a worker client.
 func NewRunner(c *worker.Client, s *settings.Settings, h *History, tempDir string) *Runner {
-	r := &Runner{Client: c, Settings: s, History: h, TempDir: tempDir}
+	r := &Runner{Client: c, Settings: s, History: h, TempDir: tempDir, workerBackend: "sdcpp"}
+	self, selfArgs := c.Exe, c.Args
+	r.Command = func(backend string) (string, []string, []string, error) {
+		if backend != "torch" {
+			return self, selfArgs, nil, nil
+		}
+		env, err := torchenv.Find()
+		if err != nil {
+			return "", nil, nil, err
+		}
+		exe, args, vars := env.Command()
+		return exe, args, vars, nil
+	}
 	c.OnEvent = r.onEvent
 	c.OnExit = r.onExit
 	return r
@@ -91,14 +110,39 @@ func (r *Runner) fail(err error) {
 	}
 }
 
-// StartWorker launches the worker if it isn't running.
+// StartWorker launches the worker if it isn't running, for the backend
+// the next job needs.
 func (r *Runner) StartWorker() {
 	if r.Client.Alive() {
 		return
 	}
+	if j := r.peek(); j != nil {
+		r.workerBackend = BackendOf(j)
+	}
 	r.State = WorkerStarting
 	r.CrashMsg = ""
-	if err := r.Client.Start(); err != nil {
+	exe, args, env, err := r.Command(r.workerBackend)
+	if err != nil {
+		// The backend isn't set up: its jobs fail with the reason and the
+		// default worker takes over the rest.
+		r.failQueuedFor(r.workerBackend, err)
+		r.State = WorkerStopped
+		if r.workerBackend != "sdcpp" {
+			r.workerBackend = "sdcpp"
+			r.changed()
+			if len(r.Queue) > 0 {
+				r.StartWorker()
+			}
+			return
+		}
+		r.State, r.CrashMsg = WorkerCrashed, err.Error()
+		r.changed()
+		return
+	}
+	r.Client.Exe, r.Client.Args, r.Client.Env = exe, args, env
+	err = r.Client.Start()
+	if err != nil {
+		r.failQueuedFor(r.workerBackend, err)
 		r.State = WorkerCrashed
 		r.CrashMsg = err.Error()
 	}
@@ -229,6 +273,71 @@ func (r *Runner) Unload() {
 // Busy reports whether a job is running.
 func (r *Runner) Busy() bool { return r.Current != nil }
 
+// peek returns the job next() would return, without taking it.
+func (r *Runner) peek() *Job {
+	if r.Paused {
+		return nil
+	}
+	for _, j := range r.Queue {
+		if !j.Paused {
+			return j
+		}
+	}
+	return nil
+}
+
+// BackendOf is the backend a job's manifest asks for.
+func BackendOf(j *Job) string {
+	if j.Manifest != nil && j.Manifest.Backend == "torch" {
+		return "torch"
+	}
+	return "sdcpp"
+}
+
+// failQueuedFor fails the queued jobs that need a backend that can't start,
+// so they don't wait for it forever.
+func (r *Runner) failQueuedFor(backend string, err error) {
+	kept := r.Queue[:0]
+	var failed []*Job
+	for _, j := range r.Queue {
+		if BackendOf(j) == backend {
+			failed = append(failed, j)
+			continue
+		}
+		kept = append(kept, j)
+	}
+	r.Queue = kept
+	for _, j := range failed {
+		j.Status, j.Err, j.Finished = Failed, err.Error(), time.Now()
+		r.Recent = append([]*Job{j}, r.Recent...)
+	}
+	if len(failed) > 0 && r.OnError != nil {
+		r.OnError(err)
+	}
+}
+
+// switchBackend replaces the worker with one for backend; the model it
+// holds is dropped.
+func (r *Runner) switchBackend(backend string) {
+	r.workerBackend = backend
+	r.Loaded, r.pending, r.Loading = nil, nil, false
+	r.Notice = "Switching to the " + backendLabel(backend) + " backend"
+	if r.Client.Alive() {
+		r.State = WorkerStarting
+		r.Client.Kill() // onExit starts the new one
+		r.changed()
+		return
+	}
+	r.StartWorker()
+}
+
+func backendLabel(b string) string {
+	if b == "torch" {
+		return "PyTorch"
+	}
+	return "stable-diffusion.cpp"
+}
+
 // next returns the first runnable job.
 func (r *Runner) next() *Job {
 	if r.Paused {
@@ -251,6 +360,10 @@ func (r *Runner) pump() {
 		if len(r.Queue) > 0 {
 			r.StartWorker()
 		}
+		return
+	}
+	if p := r.peek(); p != nil && BackendOf(p) != r.workerBackend {
+		r.switchBackend(BackendOf(p))
 		return
 	}
 	j := r.next()
