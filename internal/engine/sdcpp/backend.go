@@ -136,7 +136,15 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 		o.str("max_vram", opts.MaxVRAM)
 	}
 	if opts.DisableSegmentedCompute {
-		o.bool("disable_segmented_compute", true)
+		if b.discreteGPU() {
+			// sd.cpp splits only what doesn't fit in VRAM; refusing to
+			// split there can only turn a slower run into a failure.
+			if cb.Log != nil {
+				cb.Log(3, "ignoring \"Never split the model into segments\" on a discrete GPU: models larger than its memory are run in segments")
+			}
+		} else {
+			o.bool("disable_segmented_compute", true)
+		}
 	}
 	if mode := opts.LoRAApplyMode; mode != "" && mode != "auto" {
 		if mode == "immediately" && quantizedWeights(spec.Files) {
@@ -182,6 +190,13 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 		cb.Loading("model", 1, 1)
 	}
 	return nil
+}
+
+// discreteGPU reports a CUDA or Vulkan device, whose memory is separate
+// from the computer's.
+func (b *Backend) discreteGPU() bool {
+	d := b.Device()
+	return strings.Contains(d, "CUDA") || strings.Contains(d, "Vulkan")
 }
 
 // vae3DOnMetal reports a video-style (3-D convolution) VAE on a Metal

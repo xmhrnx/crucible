@@ -52,15 +52,22 @@ func (b *runBar) View(f *store.Form) giode.Element {
 	}
 	b.run.Label(label)
 	buttons := []giode.Element{giode.Box(giode.Styles{FlexGrow: 1}, b.run), b.queue}
-	if r.Busy() {
-		if r.Current.Cancelling {
+	if r.Busy() || r.Starting() {
+		if r.Busy() && r.Current.Cancelling {
 			b.cancel.Label("Cancelling…").Disabled(true)
 		} else {
 			b.cancel.Label("Cancel").Disabled(false)
 		}
 		buttons = append(buttons, b.cancel)
 	}
-	kids := []giode.Element{progressCard(r),
+	status := progressCard(r)
+	switch {
+	case r.Starting():
+		status = startingCard(r)
+	case !r.Busy():
+		status = failureNote(r, f.Path)
+	}
+	kids := []giode.Element{status,
 		giode.Row(giode.Styles{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, buttons...)}
 	switch {
 	case hint != "":

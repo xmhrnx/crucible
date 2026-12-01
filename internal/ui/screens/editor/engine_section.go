@@ -24,7 +24,7 @@ func engineSection(d *Draft) giode.Element {
 			flag("offload_params_to_cpu", "Offload weights to CPU", &o.OffloadParamsToCPU),
 			flag("keep_text_encoder_on_cpu", "Text encoder on CPU", &o.KeepTextEncoderOnCPU),
 			flag("keep_vae_on_cpu", "VAE on CPU", &o.KeepVAEOnCPU),
-			flag("disable_segmented_compute", "Never split the model into segments", &o.DisableSegmentedCompute),
+			flag("disable_segmented_compute", "Never split the model into segments (Apple and CPU only)", &o.DisableSegmentedCompute),
 		),
 		giode.Grid(giode.Styles{Width: -1, GridColumns: "1fr 1fr 1fr", Gap: theme.Gap4},
 			props.Select(d.Key("/engine_options/weight_type"), "Weight type", d.Issues.At("/engine_options/weight_type"), weightTypes, nil,

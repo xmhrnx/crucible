@@ -73,6 +73,7 @@ func Launch() error {
 	runner.OnChange = func() {}
 	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) { s.LastOutput = e.Path }
 	runner.OnError = s.Error
+	runner.OnFinish = s.JobFinished
 	if cfgErr != nil {
 		s.Error(fmt.Errorf("settings: %w", cfgErr))
 	}

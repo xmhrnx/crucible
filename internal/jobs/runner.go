@@ -67,6 +67,8 @@ type Runner struct {
 	OnOutput func(j *Job, e HistoryEntry)
 	// OnError reports errors that don't belong to a job.
 	OnError func(err error)
+	// OnFinish runs when a job that ran ends: done, failed or canceled.
+	OnFinish func(j *Job)
 	// Command gives the worker process for a backend ("sdcpp", "torch").
 	// The default runs the app itself as the stable-diffusion.cpp worker.
 	Command func(backend string) (exe string, args, env []string, err error)
@@ -226,12 +228,21 @@ var CancelGrace = 5 * time.Second
 // Cancel stops the running job: it asks the engine to stop, and kills the
 // worker (which frees the GPU and unloads the model) if the engine hasn't
 // stopped within CancelGrace.
+// The rest of its batch is dropped from the queue with it.
 func (r *Runner) Cancel() {
 	j := r.Current
-	if j == nil || j.Cancelling {
+	if j == nil {
+		if r.Starting() {
+			r.dropQueued(r.Queue[0])
+			r.changed()
+		}
+		return
+	}
+	if j.Cancelling {
 		return
 	}
 	j.Cancelling = true
+	r.dropQueued(j)
 	r.changed()
 	if r.CanCancel && j.reqID != "" {
 		if _, err := r.Client.Send(worker.Request{Type: worker.ReqCancel, Target: j.reqID}); err == nil {
@@ -246,6 +257,37 @@ func (r *Runner) Cancel() {
 		}
 	}
 	r.forceCancel(j)
+}
+
+// dropQueued cancels j if it is queued and the queued jobs of its batch.
+func (r *Runner) dropQueued(j *Job) {
+	kept := r.Queue[:0]
+	var dropped []*Job
+	for _, q := range r.Queue {
+		if q == j || (j.Group != "" && q.Group == j.Group) {
+			dropped = append(dropped, q)
+			continue
+		}
+		kept = append(kept, q)
+	}
+	r.Queue = kept
+	for _, q := range dropped {
+		q.Status, q.Finished = Canceled, time.Now()
+		r.addRecent(q)
+	}
+}
+
+// Starting reports queued work waiting for the worker to start, as when
+// it switches backends.
+func (r *Runner) Starting() bool {
+	return r.Current == nil && r.State == WorkerStarting && len(r.Queue) > 0
+}
+
+func (r *Runner) addRecent(j *Job) {
+	r.Recent = append([]*Job{j}, r.Recent...)
+	if len(r.Recent) > 50 {
+		r.Recent = r.Recent[:50]
+	}
 }
 
 // forceCancel ends a job by killing the worker; it restarts on its own.
@@ -328,7 +370,7 @@ func (r *Runner) failQueuedFor(backend string, err error) {
 	r.Queue = kept
 	for _, j := range failed {
 		j.Status, j.Err, j.Finished = Failed, err.Error(), time.Now()
-		r.Recent = append([]*Job{j}, r.Recent...)
+		r.addRecent(j)
 	}
 	if len(failed) > 0 && r.OnError != nil {
 		r.OnError(err)
@@ -473,9 +515,9 @@ func (r *Runner) finish(j *Job, s Status, msg string) {
 	if r.Current == j {
 		r.Current = nil
 	}
-	r.Recent = append([]*Job{j}, r.Recent...)
-	if len(r.Recent) > 50 {
-		r.Recent = r.Recent[:50]
+	r.addRecent(j)
+	if r.OnFinish != nil {
+		r.OnFinish(j)
 	}
 	r.changed()
 	r.pump()
@@ -603,7 +645,10 @@ func (r *Runner) onExit(err error) {
 		}
 		r.Current = nil
 		j.Status, j.Err, j.Finished = Failed, msg, time.Now()
-		r.Recent = append([]*Job{j}, r.Recent...)
+		r.addRecent(j)
+		if r.OnFinish != nil {
+			r.OnFinish(j)
+		}
 	}
 	if err != nil {
 		r.State = WorkerCrashed

@@ -29,7 +29,20 @@ func New(s *store.Store, rerun func()) *Screen {
 	sc.filter = giode.Input.Select(theme.Field().With(giode.Styles{Width: 240}), "All models").HoverColor(theme.Hover)
 	sc.scroll = giode.Scroll(sc.content, giode.Styles{ScrollBar: theme.ScrollBar()})
 	sc.scroll.OnReachBottom(func() { sc.shown += pageSize })
+	s.OnHistory = sc.focus
 	return sc
+}
+
+// focus filters to one model's outputs, or all when it has none.
+func (sc *Screen) focus(manifestID string) {
+	sc.syncFilter()
+	sc.shown = pageSize
+	sc.filter.SetSelected(0)
+	for i, id := range sc.ids {
+		if id == manifestID {
+			sc.filter.SetSelected(i + 1)
+		}
+	}
 }
 
 func (sc *Screen) entries() []jobs.HistoryEntry {

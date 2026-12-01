@@ -36,6 +36,9 @@ type Store struct {
 	Viewing string
 	// Painting is set while the stage paints the mask.
 	Painting bool
+	// OnHistory runs when the History screen opens, with the selected
+	// manifest's id, so it shows that model's outputs.
+	OnHistory func(manifestID string)
 
 	forms    map[string]*Form
 	scanning bool
@@ -63,11 +66,19 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings) *Store {
 	return st
 }
 
-// Go switches screens. The editor always opens on the manifest selected
-// in the sidebar; drafts of others keep their unsaved changes.
+// Go switches screens. The editor and History always open on the
+// manifest selected in the sidebar; editor drafts of others keep their
+// unsaved changes.
 func (s *Store) Go(sc Screen) {
 	if sc == ScreenEditor && s.Active != "" {
 		s.Editing = s.Active
+	}
+	if sc == ScreenHistory && sc != s.Screen && s.OnHistory != nil {
+		id := ""
+		if e := s.ActiveEntry(); e != nil && e.Doc.Manifest != nil {
+			id = e.Doc.Manifest.ID
+		}
+		s.OnHistory(id)
 	}
 	s.Screen = sc
 }
