@@ -63,6 +63,8 @@
       "label": "Sampler",
       "options": [
         "euler",
+        "er_sde",
+        "res_multistep",
         "heun"
       ],
       "default": "euler"

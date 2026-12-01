@@ -107,7 +107,10 @@
       "options": [
         "euler",
         "euler_a",
+        "er_sde",
         "dpm++2m",
+        "dpm++2m_sde",
+        "dpm++2s_a",
         "heun",
         "lcm"
       ]
@@ -122,7 +125,11 @@
       "options": [
         "default",
         "karras",
-        "exponential"
+        "exponential",
+        "sgm_uniform",
+        "beta",
+        "kl_optimal",
+        "simple"
       ]
     },
     {

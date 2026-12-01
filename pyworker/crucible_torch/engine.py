@@ -94,8 +94,12 @@ class Engine:
         self._check_interrupt()
 
         steps = int(p.get("sample_steps") or 20)
-        sampler = names.sampler(p.get("sample_method"), comfy.samplers.KSampler.SAMPLERS)
-        scheduler = names.scheduler(p.get("scheduler"), comfy.samplers.KSampler.SCHEDULERS)
+        sampler, note = names.sampler(p.get("sample_method"), comfy.samplers.KSampler.SAMPLERS)
+        if note:
+            self.emitter.log(req_id, "warn", note)
+        scheduler, note = names.scheduler(p.get("scheduler"), comfy.samplers.KSampler.SCHEDULERS)
+        if note:
+            self.emitter.log(req_id, "warn", note)
         seed = int(p.get("seed") or 0) & 0xFFFFFFFFFFFFFFFF
         count = max(1, int(p.get("batch_count") or 1))
         previewer = latent_preview.get_previewer(plan.model.load_device, plan.model.model.latent_format)

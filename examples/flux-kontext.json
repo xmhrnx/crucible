@@ -21,7 +21,7 @@
     { "id": "prompt", "type": "text", "bind": "prompt", "label": "Instruction", "multiline": true, "placeholder": "Describe the change to make" },
     { "id": "steps", "type": "int", "bind": "sample_steps", "label": "Steps", "min": 1, "max": 50, "default": 20 },
     { "id": "guidance", "type": "float", "bind": "guidance", "label": "Guidance", "min": 1, "max": 5, "step": 0.1, "default": 2.5 },
-    { "id": "sampler", "type": "enum", "bind": "sample_method", "label": "Sampler", "options": ["euler", "heun"], "default": "euler" },
+    { "id": "sampler", "type": "enum", "bind": "sample_method", "label": "Sampler", "options": ["euler", "er_sde", "res_multistep", "heun"], "default": "euler" },
     { "id": "size", "type": "size", "bind": ["width", "height"], "label": "Size", "options": ["match_input", "1024x1024", "1344x768", "768x1344"], "default": "match_input", "multiple_of": 16 },
     { "id": "seed", "type": "seed", "bind": "seed", "label": "Seed", "default": -1 }
   ]

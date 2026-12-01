@@ -28,7 +28,7 @@
     { "id": "negative", "type": "text", "bind": "negative_prompt", "label": "Negative prompt", "advanced": true },
     { "id": "steps", "type": "int", "bind": "sample_steps", "label": "Steps", "min": 1, "max": 100, "default": 20 },
     { "id": "cfg", "type": "float", "bind": "cfg_scale", "label": "CFG scale", "min": 1, "max": 10, "step": 0.1, "default": 2.5 },
-    { "id": "sampler", "type": "enum", "bind": "sample_method", "label": "Sampler", "options": ["euler", "euler_a", "dpm++2m"], "default": "euler" },
+    { "id": "sampler", "type": "enum", "bind": "sample_method", "label": "Sampler", "options": ["euler", "euler_a", "er_sde", "res_multistep", "dpm++2m"], "default": "euler" },
     { "id": "size", "type": "size", "bind": ["width", "height"], "label": "Size", "options": ["match_input", "1024x1024", "1328x1328", "1664x928"], "default": "match_input", "multiple_of": 16 },
     { "id": "seed", "type": "seed", "bind": "seed", "label": "Seed", "default": -1, "seed_modes": ["random", "fixed", "increment"] },
     { "id": "batch_count", "type": "int", "bind": "batch_count", "label": "Batch count", "min": 1, "max": 16, "default": 1 },

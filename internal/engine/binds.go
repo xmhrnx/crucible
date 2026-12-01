@@ -32,13 +32,34 @@ var Binds = []BindInfo{
 	{"loras", []string{"lora_stack"}, "LoRAs and strengths."},
 }
 
-// Samplers are the sample_method values the engine accepts.
-var Samplers = []string{"euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2mv2", "ipndm", "ipndm_v", "lcm", "ddim_trailing", "tcd"}
+// Samplers are the sample_method values the engine accepts (the pinned
+// stable-diffusion.cpp's list). The PyTorch backend maps each to ComfyUI's
+// sampler of the same method.
+var Samplers = []string{
+	"euler", "euler_a", "euler_cfg_pp", "euler_a_cfg_pp", "euler_ge", "heun", "dpm2", "dpm++2s_a",
+	"dpm++2m", "dpm++2mv2", "dpm++2m_sde", "dpm++2m_sde_bt", "er_sde", "res_multistep", "res_2s",
+	"ipndm", "ipndm_v", "lms", "lcm", "ddim_trailing", "tcd",
+}
 
-// Schedulers are the scheduler values the engine accepts.
-var Schedulers = []string{"default", "discrete", "karras", "exponential", "ays", "gits", "simple", "smoothstep",
+// TorchSamplers are ComfyUI samplers stable-diffusion.cpp lacks, valid in
+// PyTorch manifests only.
+var TorchSamplers = []string{
+	"heunpp2", "dpm_2_ancestral", "dpm_fast", "dpm_adaptive", "dpmpp_sde", "dpmpp_2m_sde_heun",
+	"dpmpp_3m_sde", "ddpm", "deis", "res_multistep_ancestral", "seeds_2", "seeds_3", "sa_solver",
+	"uni_pc", "uni_pc_bh2",
+}
+
+// Schedulers are the scheduler values the engine accepts. "default" leaves
+// the model's own schedule; ltx2 and llada_image, which only fit models
+// Crucible doesn't run, are left out.
+var Schedulers = []string{"default", "discrete", "karras", "exponential", "ays", "gits", "sgm_uniform", "simple",
+	"smoothstep", "kl_optimal", "beta", "lcm", "bong_tangent", "logit_normal", "flux", "flux2",
 	// sigma presets: the sdcpp backend expands them to fixed schedules
 	"minimax-h3-image", "p-h3-image", "qwen-image-2.1-turbo", "hyperflow-h3-flash-4", "hyperflow-h3-flash-6", "hyperflow-h3-flash-8"}
+
+// TorchSchedulers are ComfyUI schedulers stable-diffusion.cpp lacks, valid
+// in PyTorch manifests only.
+var TorchSchedulers = []string{"ddim_uniform", "linear_quadratic"}
 
 // LookupBind finds a bind target by name.
 func LookupBind(name string) (BindInfo, bool) {

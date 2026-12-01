@@ -172,7 +172,7 @@ func checkInputs(is *Issues, m *Manifest, cap engine.Capability) map[string]Inpu
 			is.add(Warning, base+"/max_refs", "%s takes at most %d reference images", cap.Label, cap.MaxRefs)
 		}
 		if in.Type == TypeEnum {
-			checkEnum(is, base, in)
+			checkEnum(is, m.Backend, base, in)
 		}
 	}
 	for i, in := range m.Inputs {
@@ -191,27 +191,57 @@ func checkInputs(is *Issues, m *Manifest, cap engine.Capability) map[string]Inpu
 	return ids
 }
 
-func checkEnum(is *Issues, base string, in Input) {
-	var valid []string
-	switch in.Bind.First() {
-	case "sample_method":
-		valid = engine.Samplers
-	case "scheduler":
-		valid = engine.Schedulers
-	default:
-		return
-	}
+func checkEnum(is *Issues, backend, base string, in Input) {
 	for j, o := range in.Options {
-		if !containsStr(valid, o.Value) {
-			is.add(Error, fmt.Sprintf("%s/options/%d", base, j), "%q isn't a known %s; valid: %s", o.Value, in.Bind.First(), strings.Join(valid, ", "))
+		if msg := badChoice(backend, in.Bind.First(), o.Value); msg != "" {
+			is.add(Error, fmt.Sprintf("%s/options/%d", base, j), "%s", msg)
 		}
 	}
 }
 
+// badChoice says why a sampler or scheduler name won't run on the
+// backend, or returns "".
+func badChoice(backend, bind, v string) string {
+	var valid, torch []string
+	switch bind {
+	case "sample_method":
+		valid, torch = engine.Samplers, engine.TorchSamplers
+	case "scheduler":
+		valid, torch = engine.Schedulers, engine.TorchSchedulers
+	default:
+		return ""
+	}
+	switch {
+	case containsStr(valid, v):
+		return ""
+	case containsStr(torch, v) && backend == "torch":
+		return ""
+	case containsStr(torch, v):
+		return fmt.Sprintf("%q is a ComfyUI %s only the PyTorch backend has", v, bindNoun(bind))
+	}
+	all := valid
+	if backend == "torch" {
+		all = append(append([]string{}, valid...), torch...)
+	}
+	return fmt.Sprintf("%q isn't a known %s; valid: %s", v, bindNoun(bind), strings.Join(all, ", "))
+}
+
+func bindNoun(bind string) string {
+	if bind == "sample_method" {
+		return "sampler"
+	}
+	return bind
+}
+
 func checkFixed(is *Issues, m *Manifest, cap engine.Capability) {
-	for k := range m.Fixed {
+	for k, v := range m.Fixed {
 		if !cap.HasBind(k) {
 			is.add(Error, "/fixed/"+k, "%q isn't a bind target for %s", k, cap.Label)
+		}
+		if s, ok := v.(string); ok {
+			if msg := badChoice(m.Backend, k, s); msg != "" {
+				is.add(Error, "/fixed/"+k, "%s", msg)
+			}
 		}
 		for _, in := range m.Inputs {
 			for _, b := range in.Bind {

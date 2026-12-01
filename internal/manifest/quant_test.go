@@ -50,3 +50,22 @@ func TestComfyQuant(t *testing.T) {
 		t.Fatalf("int8 on sdcpp: %v", is)
 	}
 }
+
+func TestBadChoice(t *testing.T) {
+	for _, c := range []struct {
+		backend, bind, v string
+		ok               bool
+	}{
+		{"", "sample_method", "er_sde", true},
+		{"", "sample_method", "dpm++2m_sde_bt", true},
+		{"", "scheduler", "kl_optimal", true},
+		{"", "sample_method", "uni_pc", false},
+		{"torch", "sample_method", "uni_pc", true},
+		{"torch", "scheduler", "linear_quadratic", true},
+		{"torch", "sample_method", "nope", false},
+	} {
+		if got := badChoice(c.backend, c.bind, c.v) == ""; got != c.ok {
+			t.Errorf("%s %s %s: ok=%v", c.backend, c.bind, c.v, got)
+		}
+	}
+}

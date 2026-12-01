@@ -368,8 +368,8 @@ valid names when one is wrong.
 | `cfg_scale` | `float` | Classifier-free guidance scale. `1` disables CFG (and the negative prompt). |
 | `img_cfg_scale` | `float` | Image guidance for instruction-edit models. |
 | `guidance` | `float` | Distilled guidance (Flux-style models). |
-| `sample_method` | `enum` | Sampler: `euler`, `euler_a`, `heun`, `dpm2`, `dpm++2s_a`, `dpm++2m`, `dpm++2mv2`, `ipndm`, `ipndm_v`, `lcm`, `ddim_trailing`, `tcd`. |
-| `scheduler` | `enum` | Noise schedule: `default`, `discrete`, `karras`, `exponential`, `ays`, `gits`, `simple`, `smoothstep`. |
+| `sample_method` | `enum` | Sampler: `euler`, `euler_a`, `euler_cfg_pp`, `euler_a_cfg_pp`, `euler_ge`, `heun`, `dpm2`, `dpm++2s_a`, `dpm++2m`, `dpm++2mv2`, `dpm++2m_sde`, `dpm++2m_sde_bt`, `er_sde`, `res_multistep`, `res_2s`, `ipndm`, `ipndm_v`, `lms`, `lcm`, `ddim_trailing`, `tcd`. PyTorch manifests may also use ComfyUI's own: `heunpp2`, `dpm_2_ancestral`, `dpm_fast`, `dpm_adaptive`, `dpmpp_sde`, `dpmpp_2m_sde_heun`, `dpmpp_3m_sde`, `ddpm`, `deis`, `res_multistep_ancestral`, `seeds_2`, `seeds_3`, `sa_solver`, `uni_pc`, `uni_pc_bh2`. On PyTorch, `res_2s` runs as `seeds_2` and `tcd` as `lcm`. |
+| `scheduler` | `enum` | Noise schedule: `default`, `discrete`, `karras`, `exponential`, `ays`, `gits`, `sgm_uniform`, `simple`, `smoothstep`, `kl_optimal`, `beta`, `lcm`, `bong_tangent`, `logit_normal`, `flux`, `flux2`, plus the sigma presets. PyTorch manifests may also use `ddim_uniform` and `linear_quadratic`; there `ays`, `gits`, `smoothstep`, `bong_tangent` and the sigma presets other than `minimax-h3-image` fall back to `simple`, with a warning in the log. |
 | `width`, `height` | `size` | Output size in pixels. |
 | `seed` | `seed` | Noise seed. |
 | `batch_count` | `int` | Images per job, each with the next seed. |

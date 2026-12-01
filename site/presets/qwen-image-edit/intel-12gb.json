@@ -119,6 +119,8 @@
       "options": [
         "euler",
         "euler_a",
+        "er_sde",
+        "res_multistep",
         "dpm++2m"
       ]
     },
