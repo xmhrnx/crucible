@@ -18,7 +18,7 @@
   "fixed": { "cfg_scale": 1 },
   "inputs": [
     { "id": "images", "type": "image", "bind": "ref_images", "label": "Image(s) to edit", "modes": ["single", "batch", "multi_ref"], "default_mode": "single", "max_refs": 4, "required": true },
-    { "id": "prompt", "type": "text", "bind": "prompt", "label": "Instruction", "multiline": true, "placeholder": "Make it a snowy winter scene" },
+    { "id": "prompt", "type": "text", "bind": "prompt", "label": "Instruction", "multiline": true, "placeholder": "Describe the change to make" },
     { "id": "steps", "type": "int", "bind": "sample_steps", "label": "Steps", "min": 1, "max": 50, "default": 20 },
     { "id": "guidance", "type": "float", "bind": "guidance", "label": "Guidance", "min": 1, "max": 5, "step": 0.1, "default": 2.5 },
     { "id": "sampler", "type": "enum", "bind": "sample_method", "label": "Sampler", "options": ["euler", "heun"], "default": "euler" },

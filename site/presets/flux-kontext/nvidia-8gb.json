@@ -75,7 +75,7 @@
       "bind": "prompt",
       "label": "Instruction",
       "multiline": true,
-      "placeholder": "Make it a snowy winter scene"
+      "placeholder": "Describe the change to make"
     },
     {
       "id": "steps",

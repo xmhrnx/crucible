@@ -116,7 +116,7 @@ var capabilities = []Capability{
 	},
 	{
 		Key: "qwen-image-edit", SDCpp: true, Label: "Qwen-Image-Edit", Tasks: []string{"edit"},
-		TextEncoders: []string{"llm", "llm_vision"}, RequiredRoles: []string{"llm", "llm_vision"},
+		TextEncoders: []string{"llm", "llm_vision"}, RequiredRoles: []string{"llm"},
 		Binds: with(commonBinds, "flow_shift", "ref_images"), Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef},
 		MaxRefs: 3, VAECount: 1, DefaultSize: "match_input", MatchInputPixels: 1024 * 1024, DefaultSteps: 20, DefaultCFG: 2.5, DefaultSampler: "euler",
 		HeaderSignature: []string{"transformer_blocks", "img_in"},

@@ -108,14 +108,19 @@ func (sc *Screen) draft() *Draft {
 		return nil
 	}
 	d := sc.drafts[path]
-	if d == nil || (!d.Dirty() && d.Saved != string(e.Doc.Raw)) {
+	raw := string(e.Doc.Raw)
+	// Reload only when the file changed elsewhere: right after a save the
+	// library still holds the old text until its re-check lands.
+	if d == nil || (!d.Dirty() && raw != d.Disk && raw != d.Saved) {
 		d = NewDraft(e.Doc)
 		sc.drafts[path] = d
 	}
-	if !d.Dirty() {
-		d.FileIssues = fileIssues(e.Issues)
-	} else {
+	switch {
+	case d.Dirty():
 		d.FileIssues = nil
+	case raw == d.Saved:
+		d.Disk = raw
+		d.FileIssues = fileIssues(e.Issues)
 	}
 	return d
 }

@@ -288,6 +288,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 			}
 		}
 	}
+	checkVisionTower(&is, m, base)
 	return is
 }
 
@@ -372,6 +373,45 @@ func checkLoRAMode(is *Issues, m *Manifest) {
 			is.add(Warning, "/engine_options/lora_apply_mode", "\"immediately\" can't merge LoRAs into quantized GGUF weights on the GPU; they are applied at runtime instead. Use \"auto\"")
 			return
 		}
+	}
+}
+
+// checkVisionTower warns when an architecture that reads reference images
+// through the text encoder's vision tower gets a GGUF text encoder without
+// one and no separate tower (llama.cpp's mmproj file).
+func checkVisionTower(is *Issues, m *Manifest, base string) {
+	cap, _ := engine.Lookup(m.Architecture)
+	if !cap.HasRole("llm_vision") || m.Backend == "torch" {
+		return
+	}
+	llmAt := -1
+	for i, te := range m.Components.TextEncoders {
+		if te.Role == "llm_vision" {
+			return
+		}
+		if te.Role == "llm" {
+			llmAt = i
+		}
+	}
+	for _, s := range Slots(m) {
+		if s.Role != "llm" {
+			continue
+		}
+		files, _ := s.Path.Expand(base)
+		if len(files) != 1 || !strings.EqualFold(filepath.Ext(files[0]), ".gguf") {
+			return
+		}
+		g, err := gguf.Open(files[0])
+		if err != nil {
+			return
+		}
+		for _, t := range g.Tensors {
+			if strings.HasPrefix(t.Name, "visual.") || strings.HasPrefix(t.Name, "v.") {
+				return
+			}
+		}
+		is.add(Warning, fmt.Sprintf("/components/text_encoders/%d/path", llmAt),
+			"%s has no vision tower, so reference images can't be read; add its mmproj file as the vision tower (llm_vision)", filepath.Base(files[0]))
 	}
 }
 

@@ -15,14 +15,18 @@ func newTextField(c Ctx) Field {
 	f := &textField{c: c}
 	f.input = giode.Input.Text(c.In.Placeholder, theme.Field()).OnChange(func(s string) { c.F.Set(c.In.ID, s) })
 	if c.In.Multiline {
-		lines := 2
+		// A fixed height: a field that grows keeps the scroll offset it
+		// took before growing and hides its first lines.
+		lines := 3
 		if c.In.Bind.First() == "prompt" {
-			lines = 4
+			lines = 6
 		}
-		f.input.Lines(lines, 12)
+		f.input.Lines(lines, lines)
 	}
 	s, _ := c.F.Values[c.In.ID].(string)
 	f.input.SetText(s)
+	// Text the app puts in (a preset, a restore) opens at its start.
+	f.input.SetCaret(0)
 	return f
 }
 

@@ -59,7 +59,7 @@
       "bind": "prompt",
       "label": "Prompt",
       "multiline": true,
-      "placeholder": "A lighthouse on a cliff at dusk, volumetric light"
+      "placeholder": "Describe the image"
     },
     {
       "id": "negative",

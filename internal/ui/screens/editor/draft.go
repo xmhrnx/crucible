@@ -13,10 +13,13 @@ import (
 // Draft is a manifest being edited. Form edits change M and re-encode the
 // JSON; JSON edits re-parse into M and bump Rev so the form rebuilds.
 type Draft struct {
-	Path   string
-	M      *manifest.Manifest
-	JSON   string
-	Saved  string
+	Path  string
+	M     *manifest.Manifest
+	JSON  string
+	Saved string
+	// Disk is the file as the library last read it, to tell a change made
+	// elsewhere from the library not having caught up with a save yet.
+	Disk   string
 	Rev    int
 	Issues manifest.Issues
 	// FileIssues are missing-file and header findings from the last
@@ -29,7 +32,7 @@ type Draft struct {
 
 // NewDraft starts editing a document.
 func NewDraft(doc *manifest.Doc) *Draft {
-	d := &Draft{Path: doc.Path, JSON: string(doc.Raw), Saved: string(doc.Raw)}
+	d := &Draft{Path: doc.Path, JSON: string(doc.Raw), Saved: string(doc.Raw), Disk: string(doc.Raw)}
 	if doc.Manifest != nil {
 		d.M = manifest.Clone(doc.Manifest)
 		if d.M.EngineOptions == nil {

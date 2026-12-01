@@ -73,7 +73,7 @@
       "help": "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added. No editing prefix is added for you.",
       "required": true,
       "multiline": true,
-      "placeholder": "Edit <Picture 1>. Put a red scarf on the cat, preserving its face and the background."
+      "placeholder": "Describe the image, or how to change <Picture 1>"
     },
     {
       "id": "size",

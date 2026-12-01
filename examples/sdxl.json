@@ -19,7 +19,7 @@
   "inputs": [
     { "id": "init", "type": "image", "bind": "init_image", "label": "Init image", "modes": ["single", "batch"], "optional": true },
     { "id": "mask", "type": "mask", "bind": "mask", "for": "init", "optional": true },
-    { "id": "prompt", "type": "text", "bind": "prompt", "label": "Prompt", "multiline": true, "placeholder": "A lighthouse on a cliff at dusk, volumetric light" },
+    { "id": "prompt", "type": "text", "bind": "prompt", "label": "Prompt", "multiline": true, "placeholder": "Describe the image" },
     { "id": "negative", "type": "text", "bind": "negative_prompt", "label": "Negative prompt", "multiline": true, "advanced": true, "default": "blurry, low quality" },
     { "id": "steps", "type": "int", "bind": "sample_steps", "label": "Steps", "min": 1, "max": 100, "default": 30 },
     { "id": "cfg", "type": "float", "bind": "cfg_scale", "label": "CFG scale", "min": 1, "max": 20, "step": 0.5, "default": 6 },
