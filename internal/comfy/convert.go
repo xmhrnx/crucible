@@ -1,7 +1,6 @@
 package comfy
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"path/filepath"
@@ -74,21 +73,48 @@ func Convert(g *Graph, opt Options) (*Result, error) {
 	return &Result{Manifest: m, Notes: c.notes, Missing: c.files.missing}, nil
 }
 
+// convert reads the workflow from wherever it can start: the saved or
+// previewed image, else the last VAE Decode, else the last sampler, else
+// just the loaders and prompts. Nothing is required; what's missing keeps
+// the model's defaults and is noted.
 func (c *converter) convert() (*manifest.Manifest, error) {
-	out := c.output()
-	if out == nil {
-		return nil, errors.New("the workflow has no Save Image or Preview Image node")
-	}
-	img := c.g.Input(out, "images")
 	var detailers []*Node
 	keepAlpha := false
 	var decode *Node
-walk:
-	for img != nil {
+	if out := c.output(); out != nil {
+		decode, detailers, keepAlpha = c.imageChain(c.g.Input(out, "images"))
+	}
+	if decode == nil {
+		if decode = c.last("VAEDecode", "VAEDecodeTiled"); decode != nil {
+			c.note("no Save Image node shows the result; read from the last VAE Decode")
+		}
+	}
+	var passes []pass
+	if decode != nil {
+		passes = c.samplers(c.g.Input(decode, "samples"))
+	}
+	if len(passes) == 0 {
+		if s := c.last(samplerTypes...); s != nil {
+			c.note("the sampler's result isn't decoded or saved; read from the last sampler")
+			passes = c.samplers(s)
+		}
+	}
+	if len(passes) == 0 {
+		c.note("the workflow has no sampler: steps, CFG and sampler keep the model's defaults")
+	}
+	return c.build(passes, detailers, decode, keepAlpha)
+}
+
+var samplerTypes = []string{"KSampler", "KSamplerAdvanced", "SamplerCustomAdvanced", "SamplerCustom"}
+
+// imageChain walks a shown image back to its VAE Decode, collecting
+// detailers and kept alpha. Nodes it doesn't know are stepped over to the
+// nearest decode behind them.
+func (c *converter) imageChain(img *Node) (decode *Node, detailers []*Node, keepAlpha bool) {
+	for hops := 0; img != nil && hops < 64; hops++ {
 		switch img.Type {
 		case "VAEDecode", "VAEDecodeTiled":
-			decode = img
-			break walk
+			return img, detailers, keepAlpha
 		case "JoinImageWithAlpha":
 			keepAlpha = true
 			img = c.g.Input(img, "image")
@@ -99,17 +125,50 @@ walk:
 			c.note("%s after decoding isn't carried over: outputs keep the generated size", img.Type)
 			img = c.g.Input(img, "image")
 		default:
-			return nil, fmt.Errorf("the saved image comes from a %s node, which isn't supported", img.Type)
+			c.note("%s on the result isn't carried over", img.Type)
+			img = c.behind(img, "VAEDecode", "VAEDecodeTiled", "FaceDetailer", "JoinImageWithAlpha")
 		}
 	}
-	if decode == nil {
-		return nil, errors.New("the saved image isn't decoded from a sampler's latent")
+	return nil, detailers, keepAlpha
+}
+
+// behind finds the nearest node of the given types upstream of n.
+func (c *converter) behind(n *Node, types ...string) *Node {
+	seen := map[string]bool{n.ID: true}
+	queue := []*Node{n}
+	for len(queue) > 0 {
+		x := queue[0]
+		queue = queue[1:]
+		names := make([]string, 0, len(x.Inputs))
+		for k := range x.Inputs {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		for _, k := range names {
+			src, _ := c.g.Source(x.Inputs[k])
+			if src == nil || seen[src.ID] {
+				continue
+			}
+			if contains(types, src.Type) {
+				return src
+			}
+			seen[src.ID] = true
+			queue = append(queue, src)
+		}
 	}
-	passes, err := c.samplers(c.g.Input(decode, "samples"))
-	if err != nil {
-		return nil, err
+	return nil
+}
+
+// last is the node of the given types with the most work behind it.
+func (c *converter) last(types ...string) *Node {
+	var best *Node
+	bestN := -1
+	for _, n := range c.g.OfType(types...) {
+		if u := c.g.Upstream(n); u > bestN {
+			best, bestN = n, u
+		}
 	}
-	return c.build(passes, detailers, decode, keepAlpha)
+	return best
 }
 
 // output picks the Save Image (or Preview Image) node with the most work
@@ -158,7 +217,7 @@ type pass struct {
 
 // samplers walks the latent chain back from the decoded latent: the last
 // pass first in the walk, returned first-to-last.
-func (c *converter) samplers(lat *Node) ([]pass, error) {
+func (c *converter) samplers(lat *Node) []pass {
 	var out []pass
 	// between records an upscale on the way from an earlier pass's output
 	// to the pass found last (out[0]), which it belongs to.
@@ -170,10 +229,7 @@ func (c *converter) samplers(lat *Node) ([]pass, error) {
 	for lat != nil {
 		switch lat.Type {
 		case "KSampler", "KSamplerAdvanced", "SamplerCustomAdvanced", "SamplerCustom":
-			s, err := c.sampling(lat)
-			if err != nil {
-				return nil, err
-			}
+			s := c.sampling(lat)
 			out = append([]pass{{s: s}}, out...)
 			lat = s.latnt
 		case "LatentUpscale", "LatentUpscaleBy":
@@ -193,10 +249,7 @@ func (c *converter) samplers(lat *Node) ([]pass, error) {
 			lat = nil
 		}
 	}
-	if len(out) == 0 {
-		return nil, errors.New("no KSampler (or SamplerCustomAdvanced) produces the saved image")
-	}
-	return out, nil
+	return out
 }
 
 // imageFromSampler finds, behind an image, a VAEDecode of an earlier
@@ -222,7 +275,7 @@ func (c *converter) imageFromSampler(img *Node) (decode, upscale *Node) {
 }
 
 // sampling reads a sampler node's settings.
-func (c *converter) sampling(n *Node) (sampling, error) {
+func (c *converter) sampling(n *Node) sampling {
 	g := c.g
 	s := sampling{node: n, denoise: 1, end: -1, addNoise: true}
 	switch n.Type {
@@ -275,16 +328,14 @@ func (c *converter) sampling(n *Node) (sampling, error) {
 			c.note("the %s schedule is replaced by the normal scheduler", sig.Type)
 		}
 	}
-	if s.model == nil {
-		return s, fmt.Errorf("%s %s has no model connected", n.Type, n.ID)
-	}
-	return s, nil
+	return s
 }
 
 // --- building the manifest ---
 
 type modelInfo struct {
 	checkpoint, diffusion string // file paths
+	name                  string // the model's ComfyUI name, with its subfolders
 	flowShift             float64
 	loras                 []loraInfo
 	ggufTE                bool
@@ -308,7 +359,19 @@ type condInfo struct {
 }
 
 func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAlpha bool) (*manifest.Manifest, error) {
-	base := passes[0].s
+	var base sampling
+	if len(passes) > 0 {
+		base = passes[0].s
+	}
+	if base.model == nil {
+		base.model = c.last(modelTypes...)
+	}
+	if base.pos == nil {
+		base.pos, base.neg = c.prompts()
+	}
+	if base.latnt == nil {
+		base.latnt = c.last(latentTypes...)
+	}
 	mi := c.model(base.model)
 	pos := c.cond(base.pos)
 	neg := condInfo{}
@@ -320,11 +383,14 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 		}
 	}
 	clip := pos.clip
-	textEncoders, clipSkip, checkpointTE := c.textEncoders(clip)
-	arch, err := c.architecture(mi, pos, textEncoders, checkpointTE)
-	if err != nil {
-		return nil, err
+	if clip == nil {
+		clip = c.last(clipTypes...)
 	}
+	textEncoders, clipSkip, checkpointTE := c.textEncoders(clip)
+	if mi.checkpoint == "" && mi.diffusion == "" {
+		c.note("the workflow loads no model: set the model file in the editor")
+	}
+	arch := c.architecture(mi, pos, textEncoders, checkpointTE)
 	m := manifest.Template(arch)
 	if m == nil {
 		return nil, fmt.Errorf("no template for %s", arch)
@@ -343,12 +409,21 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 
 	// Components.
 	m.Components = manifest.Components{}
-	if mi.checkpoint != "" {
+	switch {
+	case mi.checkpoint != "":
 		m.Components.Model = &manifest.Component{Path: manifest.File(mi.checkpoint)}
-	} else {
+	case mi.diffusion != "":
 		m.Components.DiffusionModel = &manifest.Component{Path: manifest.File(mi.diffusion)}
+	case cap.SingleFile:
+		m.Components.Model = &manifest.Component{Path: manifest.File("")}
+	default:
+		m.Components.DiffusionModel = &manifest.Component{Path: manifest.File("")}
 	}
-	if vae := c.vae(c.g.Input(decode, "vae")); vae != "" {
+	vaeNode := c.g.Input(decode, "vae")
+	if vaeNode == nil {
+		vaeNode = c.last("VAELoader")
+	}
+	if vae := c.vae(vaeNode); vae != "" {
 		m.Components.VAE = manifest.One(manifest.Component{Path: manifest.File(vae)})
 	}
 	for role, path := range textEncoders {
@@ -374,20 +449,24 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 	// Values the form starts with, and what's fixed.
 	defaults := map[string]any{}
 	fixed := map[string]any{}
-	smp, n := sampler(base.sampler, c.opt.Backend)
-	if n != "" {
-		c.note("%s", n)
-	}
-	sch, n := scheduler(base.scheduler, c.opt.Backend)
-	if n != "" {
-		c.note("%s", n)
+	var smp, sch string
+	if len(passes) > 0 {
+		var n string
+		if smp, n = sampler(base.sampler, c.opt.Backend); n != "" {
+			c.note("%s", n)
+		}
+		if sch, n = scheduler(base.scheduler, c.opt.Backend); n != "" {
+			c.note("%s", n)
+		}
 	}
 	defaults["prompt"] = pos.text
 	defaults["negative"] = neg.text
-	defaults["steps"] = float64(base.steps)
-	defaults["cfg"] = base.cfg
-	defaults["sampler"] = smp
-	defaults["scheduler"] = sch
+	if len(passes) > 0 {
+		defaults["steps"] = float64(base.steps)
+		defaults["cfg"] = base.cfg
+		defaults["sampler"] = smp
+		defaults["scheduler"] = sch
+	}
 	if pos.guidance > 0 {
 		defaults["guidance"] = pos.guidance
 	}
@@ -407,7 +486,7 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 	if batch > 1 {
 		defaults["batch_count"] = float64(batch)
 	}
-	if initImage != nil && !pos.reference {
+	if initImage != nil && !pos.reference && len(passes) > 0 {
 		defaults["strength"] = base.denoise
 		m.Tasks = []string{"edit"}
 		if mask {
@@ -419,7 +498,9 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 	}
 
 	// Stages and further passes.
-	c.passes(m, passes, defaults, fixed)
+	if len(passes) > 0 {
+		c.passes(m, passes, defaults, fixed)
+	}
 
 	// Detailers.
 	for i, d := range detailers {
@@ -455,10 +536,12 @@ func (c *converter) model(n *Node) modelInfo {
 	for hops := 0; n != nil && hops < 64; hops++ {
 		switch n.Type {
 		case "CheckpointLoaderSimple", "CheckpointLoader", "CheckpointLoaderNF4":
-			mi.checkpoint = c.files.find("checkpoint", g.String(n, "ckpt_name", ""))
+			mi.name = g.String(n, "ckpt_name", "")
+			mi.checkpoint = c.files.find("checkpoint", mi.name)
 			return mi
 		case "UNETLoader", "UnetLoaderGGUF", "UnetLoaderGGUFAdvanced", "UNETLoaderMultiGPU":
-			mi.diffusion = c.files.find("diffusion", g.String(n, "unet_name", ""))
+			mi.name = g.String(n, "unet_name", "")
+			mi.diffusion = c.files.find("diffusion", mi.name)
 			return mi
 		case "ModelSamplingAuraFlow", "ModelSamplingSD3":
 			if mi.flowShift == 0 {
@@ -650,58 +733,64 @@ func roleOf(name, typ string, slot int) string {
 }
 
 // architecture decides the model family from the loaders and conditioning.
-func (c *converter) architecture(mi modelInfo, pos condInfo, te map[string]string, checkpointTE bool) (string, error) {
+func (c *converter) architecture(mi modelInfo, pos condInfo, te map[string]string, checkpointTE bool) string {
 	switch {
 	case pos.minimax:
-		return "minimax-h3-image", nil
+		return "minimax-h3-image"
 	case pos.qwenEdit:
-		return "qwen-image-edit", nil
+		return "qwen-image-edit"
 	}
 	if p := te["llm"]; p != "" {
 		l := strings.ToLower(filepath.Base(p) + " " + filepath.Base(mi.diffusion))
 		switch {
 		case strings.Contains(l, "minimax"):
-			return "minimax-h3-image", nil
+			return "minimax-h3-image"
 		case strings.Contains(l, "edit"):
-			return "qwen-image-edit", nil
+			return "qwen-image-edit"
 		case strings.Contains(l, "qwen"):
-			return "qwen-image", nil
+			return "qwen-image"
 		}
-		return "", fmt.Errorf("unsupported model: its text encoder %s isn't one Crucible knows", filepath.Base(p))
+		c.note("the text encoder %s isn't one Crucible knows; the architecture is a guess (Qwen-Image): check it in the editor", filepath.Base(p))
+		return "qwen-image"
 	}
 	if te["t5xxl"] != "" && te["clip_g"] != "" {
-		return "sd3", nil
+		return "sd3"
 	}
 	if te["t5xxl"] != "" {
 		if pos.reference || strings.Contains(strings.ToLower(mi.diffusion), "kontext") {
-			return "flux-kontext", nil
+			return "flux-kontext"
 		}
-		return "flux-dev", nil
+		return "flux-dev"
 	}
 	if te["clip_g"] != "" {
-		return "sdxl", nil
+		return "sdxl"
 	}
 	file := mi.checkpoint + mi.diffusion
 	if arch := c.headerArch(file); arch != "" {
-		return arch, nil
+		return arch
 	}
-	l := strings.ToLower(filepath.Base(file))
+	l := strings.ToLower(mi.name)
 	for _, k := range []string{"xl", "pony", "illustrious", "noob", "animagine", "juggernaut"} {
 		if strings.Contains(l, k) {
-			return "sdxl", nil
+			return "sdxl"
 		}
 	}
 	if strings.Contains(l, "sd3") {
-		return "sd3", nil
+		return "sd3"
 	}
 	if strings.Contains(l, "flux") {
-		return "flux-dev", nil
+		return "flux-dev"
 	}
 	if checkpointTE {
 		c.note("%s is assumed to be Stable Diffusion 1.x; change the architecture if it's SDXL", filepath.Base(file))
-		return "sd1", nil
+		return "sd1"
 	}
-	return "", errors.New("couldn't tell the model's architecture from the workflow")
+	if mi.diffusion != "" {
+		c.note("couldn't tell the model's architecture; it's a guess (Flux): check it in the editor")
+		return "flux-dev"
+	}
+	c.note("couldn't tell the model's architecture; it's a guess (SDXL): check it in the editor")
+	return "sdxl"
 }
 
 // headerArch reads a local checkpoint's tensor names to tell SD 1.x from
@@ -1024,4 +1113,37 @@ func (c *converter) dropBound(m *manifest.Manifest, bind string) {
 		keep = append(keep, in)
 	}
 	m.Inputs = keep
+}
+
+// Nodes the fallbacks look for when the workflow's chain doesn't lead to
+// them.
+var (
+	modelTypes = []string{"LoraLoader", "LoraLoader|pysssss", "LoraLoaderModelOnly", "Power Lora Loader (rgthree)",
+		"ModelSamplingAuraFlow", "ModelSamplingSD3", "ModelSamplingFlux", "CheckpointLoaderSimple", "CheckpointLoader",
+		"CheckpointLoaderNF4", "UNETLoader", "UnetLoaderGGUF", "UnetLoaderGGUFAdvanced"}
+	clipTypes = []string{"CLIPSetLastLayer", "CLIPLoader", "CLIPLoaderGGUF", "DualCLIPLoader", "DualCLIPLoaderGGUF",
+		"TripleCLIPLoader", "TripleCLIPLoaderGGUF", "QuadrupleCLIPLoader", "CheckpointLoaderSimple", "CheckpointLoader"}
+	latentTypes = []string{"EmptyLatentImage", "EmptySD3LatentImage", "EmptyFlux2LatentImage", "VAEEncode", "VAEEncodeForInpaint"}
+	promptTypes = []string{"CLIPTextEncode", "TextEncodeQwenImageEdit", "TextEncodeQwenImageEditPlus", "TextEncodeQwenImage21",
+		"CLIPTextEncodeSDXL", "CLIPTextEncodeFlux"}
+)
+
+// prompts finds the positive and negative text encodings when no sampler
+// says which is which: by title ("negative"), else in order.
+func (c *converter) prompts() (pos, neg *Node) {
+	var rest []*Node
+	for _, n := range c.g.OfType(promptTypes...) {
+		if strings.Contains(strings.ToLower(n.Title), "neg") && neg == nil {
+			neg = n
+			continue
+		}
+		rest = append(rest, n)
+	}
+	if len(rest) > 0 {
+		pos = rest[0]
+	}
+	if neg == nil && len(rest) > 1 {
+		neg = rest[1]
+	}
+	return pos, neg
 }

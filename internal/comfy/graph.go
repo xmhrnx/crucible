@@ -71,6 +71,13 @@ func (g *Graph) Source(v any) (*Node, int) {
 		case n.Type == "ComfySwitchNode":
 			l, ok = n.Inputs[g.switchBranch(n)].(Link)
 			continue
+		case n.Type == "FromBasicPipe" || n.Type == "FromBasicPipe_v2":
+			next, found := g.fromPipe(n, l.Slot)
+			if !found {
+				return nil, 0
+			}
+			l, ok = next, true
+			continue
 		}
 		return n, l.Slot
 	}
@@ -253,4 +260,25 @@ func (g *Graph) switchBranch(n *Node) string {
 		return "on_true"
 	}
 	return "on_false"
+}
+
+// pipeFields are the parts of an Impact Pack basic pipe, in output order.
+var pipeFields = []string{"model", "clip", "vae", "positive", "negative"}
+
+// fromPipe follows a FromBasicPipe output to the ToBasicPipe input that
+// filled it.
+func (g *Graph) fromPipe(n *Node, slot int) (Link, bool) {
+	pipe, _ := n.Inputs["basic_pipe"].(Link)
+	if n.Type == "FromBasicPipe_v2" {
+		if slot == 0 {
+			return pipe, pipe.From != ""
+		}
+		slot--
+	}
+	src, _ := g.Source(pipe)
+	if src == nil || src.Type != "ToBasicPipe" || slot >= len(pipeFields) {
+		return Link{}, false
+	}
+	l, ok := src.Inputs[pipeFields[slot]].(Link)
+	return l, ok
 }

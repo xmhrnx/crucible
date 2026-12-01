@@ -9,10 +9,15 @@ go run ./cmd/app import-comfy workflow.json --out my-model.json
 
 It reads the editor's workflow JSON (**Save** / **Export** in ComfyUI), the API JSON
 (**Export (API)**), or a PNG ComfyUI saved, which carries both. Subgraphs, reroutes, primitive
-nodes, switches, bypassed and muted nodes are followed the way ComfyUI runs them.
+nodes, switches, older group nodes, Impact Pack's basic pipes, bypassed and muted nodes are followed
+the way ComfyUI runs them.
 
-The importer starts at the **Save Image** node with the most work behind it and walks back through
-the pipeline. Model files are looked up by their ComfyUI names in the models folder from Settings
+Nothing in the workflow is required. The importer starts where it can: the **Save Image** (or
+Preview) node with the most work behind it, else the last **VAE Decode**, else the last sampler,
+and walks back through the pipeline. A workflow without any of these (a loader-and-prompt group, a
+half-built graph) still gives a manifest with its models, LoRAs and prompts, and the model's default
+sampler settings. Nodes it doesn't know are stepped over; an architecture it can't tell is guessed and
+flagged. Model files are looked up by their ComfyUI names in the models folder from Settings
 (ComfyUI's layout: `checkpoints`, `diffusion_models`/`unet`, `text_encoders`/`clip`, `vae`, `loras`,
 `upscale_models`, `ultralytics/bbox`). Pass `--models dir` to look elsewhere, for example
 ComfyUI's own `models` folder. Files it can't find are listed; the manifest points where they'd be,

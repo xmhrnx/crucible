@@ -123,6 +123,30 @@ type uiWorkflow struct {
 	Definitions struct {
 		Subgraphs []uiSubgraph `json:"subgraphs"`
 	} `json:"definitions"`
+	Extra struct {
+		// GroupNodes are the editor's older node groups, used as
+		// "workflow>Name" (or "workflow/Name") node types.
+		GroupNodes map[string]uiGroup `json:"groupNodes"`
+	} `json:"extra"`
+}
+
+type uiGroup struct {
+	Nodes []struct {
+		Index         int             `json:"index"`
+		Type          string          `json:"type"`
+		Inputs        []uiInput       `json:"inputs"`
+		WidgetsValues json.RawMessage `json:"widgets_values"`
+		Outputs       []struct {
+			Type any `json:"type"`
+		} `json:"outputs"`
+	} `json:"nodes"`
+	Links [][]any `json:"links"`
+}
+
+// uiDefs are the reusable definitions a workflow's nodes refer to.
+type uiDefs struct {
+	subs   map[string]uiSubgraph
+	groups map[string]uiGroup
 }
 
 func parseUI(data []byte) (*Graph, error) {
@@ -130,12 +154,12 @@ func parseUI(data []byte) (*Graph, error) {
 	if err := json.Unmarshal(data, &wf); err != nil {
 		return nil, fmt.Errorf("reading the workflow: %w", err)
 	}
-	subs := map[string]uiSubgraph{}
+	defs := uiDefs{subs: map[string]uiSubgraph{}, groups: wf.Extra.GroupNodes}
 	for _, s := range wf.Definitions.Subgraphs {
-		subs[s.ID] = s
+		defs.subs[s.ID] = s
 	}
 	g := &Graph{Nodes: map[string]*Node{}}
-	if err := addUINodes(g, "", wf.Nodes, wf.Links, subs, 0, nil); err != nil {
+	if err := addUINodes(g, "", wf.Nodes, wf.Links, defs, 0, nil); err != nil {
 		return nil, err
 	}
 	if len(g.Nodes) == 0 {
@@ -146,7 +170,7 @@ func parseUI(data []byte) (*Graph, error) {
 
 // addUINodes adds one level of nodes; ids get the prefix of the subgraph
 // instances they're inside, and proxy is that instance's input node.
-func addUINodes(g *Graph, prefix string, nodes []uiNode, rawLinks []json.RawMessage, subs map[string]uiSubgraph, depth int, proxy *Node) error {
+func addUINodes(g *Graph, prefix string, nodes []uiNode, rawLinks []json.RawMessage, defs uiDefs, depth int, proxy *Node) error {
 	if depth > 16 {
 		return errors.New("subgraphs are nested too deeply")
 	}
@@ -177,8 +201,9 @@ func addUINodes(g *Graph, prefix string, nodes []uiNode, rawLinks []json.RawMess
 			n.inputOrder = append(n.inputOrder, in.Name)
 			n.inputTypes = append(n.inputTypes, fmt.Sprint(in.Type))
 		}
-		s, isSub := subs[un.Type]
-		if !isSub {
+		s, isSub := defs.subs[un.Type]
+		group, isGroup := defs.group(un.Type)
+		if !isSub && !isGroup {
 			setWidgets(n, un)
 		}
 		var given []any // a subgraph instance's linked inputs
@@ -200,9 +225,12 @@ func addUINodes(g *Graph, prefix string, nodes []uiNode, rawLinks []json.RawMess
 		}
 		g.Nodes[n.ID] = n
 		if isSub {
-			if err := addSubgraph(g, n, un, given, s, subs, depth); err != nil {
+			if err := addSubgraph(g, n, un, given, s, defs, depth); err != nil {
 				return err
 			}
+		}
+		if isGroup {
+			addGroup(g, n, un, group)
 		}
 	}
 	return nil
@@ -211,7 +239,7 @@ func addUINodes(g *Graph, prefix string, nodes []uiNode, rawLinks []json.RawMess
 // addSubgraph adds a subgraph instance's inner nodes. Its inputs become a
 // proxy node the inner links read from; its outputs map to the inner
 // nodes that produce them.
-func addSubgraph(g *Graph, inst *Node, un uiNode, given []any, s uiSubgraph, subs map[string]uiSubgraph, depth int) error {
+func addSubgraph(g *Graph, inst *Node, un uiNode, given []any, s uiSubgraph, defs uiDefs, depth int) error {
 	prefix := inst.ID + ":"
 	proxy := &Node{ID: prefix + subgraphInput, Type: subgraphInput, Inputs: map[string]any{}}
 	used := make([]bool, len(un.Inputs))
@@ -240,7 +268,7 @@ func addSubgraph(g *Graph, inst *Node, un uiNode, given []any, s uiSubgraph, sub
 			inst.subOut[l.TargetSlot] = Link{From: from, Slot: l.OriginSlot}
 		}
 	}
-	if err := addUINodes(g, prefix, s.Nodes, s.Links, subs, depth+1, proxy); err != nil {
+	if err := addUINodes(g, prefix, s.Nodes, s.Links, defs, depth+1, proxy); err != nil {
 		return err
 	}
 	// The instance's own widget values override the inner widgets they
@@ -397,4 +425,89 @@ func sortNodes(ns []*Node) {
 		}
 		return a < b
 	})
+}
+
+// group finds a group node's definition by its node type.
+func (d uiDefs) group(typ string) (uiGroup, bool) {
+	for _, sep := range []string{"workflow>", "workflow/"} {
+		if name, ok := strings.CutPrefix(typ, sep); ok {
+			gr, found := d.groups[name]
+			return gr, found
+		}
+	}
+	return uiGroup{}, false
+}
+
+// addGroup adds an older group node's inner nodes. The instance's widget
+// values are the inner nodes' in order; inner inputs not linked inside
+// the group are the instance's inputs, and inner outputs not used inside
+// are its outputs, both in node order.
+func addGroup(g *Graph, inst *Node, un uiNode, gr uiGroup) {
+	prefix := inst.ID + ":"
+	values := widgetList(un.WidgetsValues)
+	vi := 0
+	linkedIn := map[[2]int]bool{}
+	usedOut := map[[2]int]bool{}
+	for _, l := range gr.Links {
+		if len(l) >= 4 {
+			o, os, t, ts := num(l[0], -1), num(l[1], -1), num(l[2], -1), num(l[3], -1)
+			linkedIn[[2]int{int(t), int(ts)}] = true
+			usedOut[[2]int{int(o), int(os)}] = true
+		}
+	}
+	nodes := map[int]*Node{}
+	extIn := 0
+	inst.subOut = map[int]Link{}
+	out := 0
+	for _, gn := range gr.Nodes {
+		n := &Node{ID: prefix + strconv.Itoa(gn.Index), Type: gn.Type, Inputs: map[string]any{}}
+		own := widgetList(gn.WidgetsValues)
+		take := len(own)
+		if take == 0 {
+			take = len(widgetNames[gn.Type])
+		}
+		mine := make([]any, 0, take)
+		for k := 0; k < take; k++ {
+			switch {
+			case vi < len(values):
+				mine = append(mine, values[vi])
+				vi++
+			case k < len(own):
+				mine = append(mine, own[k])
+			}
+		}
+		raw, _ := json.Marshal(mine)
+		setWidgets(n, uiNode{Type: gn.Type, Inputs: gn.Inputs, WidgetsValues: raw})
+		for slot, in := range gn.Inputs {
+			n.inputOrder = append(n.inputOrder, in.Name)
+			n.inputTypes = append(n.inputTypes, fmt.Sprint(in.Type))
+			if linkedIn[[2]int{gn.Index, slot}] || in.Widget != nil {
+				continue
+			}
+			if extIn < len(un.Inputs) {
+				if v, ok := inst.Inputs[un.Inputs[extIn].Name]; ok {
+					n.Inputs[in.Name] = v
+				}
+			}
+			extIn++
+		}
+		for slot, o := range gn.Outputs {
+			n.outputTypes = append(n.outputTypes, fmt.Sprint(o.Type))
+			if !usedOut[[2]int{gn.Index, slot}] {
+				inst.subOut[out] = Link{From: n.ID, Slot: slot}
+				out++
+			}
+		}
+		nodes[gn.Index] = n
+		g.Nodes[n.ID] = n
+	}
+	for _, l := range gr.Links {
+		if len(l) < 4 {
+			continue
+		}
+		o, os, t, ts := int(num(l[0], -1)), int(num(l[1], -1)), int(num(l[2], -1)), int(num(l[3], -1))
+		if target := nodes[t]; target != nil && nodes[o] != nil && ts < len(target.inputOrder) {
+			target.Inputs[target.inputOrder[ts]] = Link{From: nodes[o].ID, Slot: os}
+		}
+	}
 }
