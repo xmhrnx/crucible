@@ -81,6 +81,11 @@ class Engine:
         t = time.monotonic()
         plan = conditioning.build(arch, model, clip, self.loaded.vae, p, options.get("model_args", ""))
         timings["text_encode"] = ns(time.monotonic() - t)
+        # On unified memory (Apple GPUs) ComfyUI keeps the text encoder
+        # resident while sampling and both models while decoding; with
+        # MiniMax's 32B encoder that runs out of memory. Release each model
+        # after its phase, as stable-diffusion.cpp does.
+        self._release_on_mps()
         refs = p.get("ref_images") or []
         self.emitter.log(req_id, "info", "encoded in %.1fs · latent %s · %d reference image(s) · %s" % (
             time.monotonic() - t, tuple(plan.latent["samples"].shape), len(refs), memory.snapshot()))
@@ -95,6 +100,7 @@ class Engine:
         paths = []
         for i in range(count):
             samples = self._sample(req_id, plan, steps, sampler, scheduler, seed + i, previewer, out_dir, timings)
+            self._release_on_mps()
             self.phase = "decoding"
             emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "decode"})
             t = time.monotonic()
@@ -147,6 +153,11 @@ class Engine:
         out = {k: v for k, v in latent.items() if k not in ("downscale_ratio_spacial", "downscale_ratio_temporal")}
         out["samples"] = samples
         return out
+
+    def _release_on_mps(self):
+        if self.device.type == "mps":
+            mm.unload_all_models()
+            mm.soft_empty_cache()
 
     # --- cancel ------------------------------------------------------------
 
