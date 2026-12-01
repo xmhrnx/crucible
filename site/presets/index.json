@@ -248,7 +248,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 8.2 GB of 11.4 GB: every model stays loaded between runs."
+       "Detail": "About 8.8 GB of 12.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -281,7 +281,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 15.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 16.6 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -314,7 +314,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 19.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 20.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -347,7 +347,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 23.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 25.1 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -380,7 +380,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -413,7 +413,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -448,7 +448,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 5.0 GB of 7.4 GB: every model stays loaded between runs."
+       "Detail": "About 5.4 GB of 8.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -481,7 +481,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 105.0 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 112.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -514,7 +514,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 10.7 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 11.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -547,7 +547,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 157.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 169.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -580,7 +580,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 16.0 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 17.2 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -613,7 +613,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 209.9 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 225.4 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -646,7 +646,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 21.3 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 22.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -679,7 +679,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 24.0 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 25.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -712,7 +712,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 39.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 42.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -745,7 +745,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 419.8 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 450.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -778,7 +778,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 52.5 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 56.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -811,7 +811,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 78.7 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 84.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -845,7 +845,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 8.2 GB of 11.4 GB: every model stays loaded between runs."
+       "Detail": "About 8.8 GB of 12.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -878,7 +878,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 15.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 16.6 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -911,7 +911,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 23.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 25.1 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -944,7 +944,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -979,7 +979,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 5.0 GB of 7.4 GB: every model stays loaded between runs."
+       "Detail": "About 5.4 GB of 8.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1013,7 +1013,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 8.2 GB of 11.4 GB: every model stays loaded between runs."
+       "Detail": "About 8.8 GB of 12.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1046,7 +1046,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 15.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 16.6 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1079,7 +1079,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 23.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 25.1 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1112,7 +1112,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1145,7 +1145,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1180,7 +1180,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 5.0 GB of 7.4 GB: every model stays loaded between runs."
+       "Detail": "About 5.4 GB of 8.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1213,7 +1213,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 9.9 GB of 95.4 GB: every model stays loaded between runs."
+       "Detail": "About 10.6 GB of 102.5 GB: every model stays loaded between runs."
       }
      ]
     }
@@ -1269,7 +1269,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 17.8 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 19.1 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -1316,7 +1316,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.5 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -1363,7 +1363,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.7 GB and the GPU has 19.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.5 GB and about 20.8 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -1410,7 +1410,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.7 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.5 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -1457,7 +1457,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1504,7 +1504,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1552,7 +1552,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 11.7 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 12.6 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -1599,7 +1599,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 105.0 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 112.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1646,7 +1646,7 @@
       {
        "Level": 2,
        "Title": "Tight on system memory",
-       "Detail": "It needs about 15.1 GB of 16.0 GB; close other apps, or it may swap and slow down a lot."
+       "Detail": "It needs about 16.2 GB of 17.2 GB; close other apps, or it may swap and slow down a lot."
       }
      ]
     },
@@ -1693,7 +1693,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 157.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 169.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1740,7 +1740,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 14.7 GB of 16.0 GB: every model stays loaded between runs."
+       "Detail": "About 15.7 GB of 17.2 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1787,7 +1787,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 209.9 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 225.4 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1834,7 +1834,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 20.2 GB of 21.3 GB: every model stays loaded between runs."
+       "Detail": "About 21.7 GB of 22.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1922,7 +1922,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 39.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 42.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -1969,7 +1969,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 419.8 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 450.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2016,7 +2016,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 52.5 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 56.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2063,7 +2063,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 78.7 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 84.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2111,7 +2111,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 17.8 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 19.1 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2158,7 +2158,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.5 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2205,7 +2205,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.7 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.5 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2252,7 +2252,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2300,7 +2300,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 11.7 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 12.6 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2348,7 +2348,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 17.8 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 19.1 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2395,7 +2395,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.5 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2442,7 +2442,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.7 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.5 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2489,7 +2489,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2536,7 +2536,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2584,7 +2584,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 11.7 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 12.6 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2631,7 +2631,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.7 GB of 95.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.5 GB of 102.5 GB: every model stays loaded between runs."
       }
      ]
     }
@@ -2687,7 +2687,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 20.0 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 21.4 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2734,7 +2734,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2781,7 +2781,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 19.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 20.8 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2828,7 +2828,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -2875,7 +2875,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2922,7 +2922,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -2970,7 +2970,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 11.3 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 12.2 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3017,7 +3017,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 105.0 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 112.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3064,7 +3064,7 @@
       {
        "Level": 2,
        "Title": "Tight on system memory",
-       "Detail": "It needs about 15.8 GB of 16.0 GB; close other apps, or it may swap and slow down a lot."
+       "Detail": "It needs about 17.0 GB of 17.2 GB; close other apps, or it may swap and slow down a lot."
       }
      ]
     },
@@ -3111,7 +3111,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 157.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 169.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3199,7 +3199,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 209.9 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 225.4 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3246,7 +3246,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 20.0 GB of 21.3 GB: every model stays loaded between runs."
+       "Detail": "About 21.5 GB of 22.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3334,7 +3334,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 39.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 42.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3381,7 +3381,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 419.8 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 450.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3428,7 +3428,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 52.5 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 56.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3475,7 +3475,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 78.7 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 84.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3523,7 +3523,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 20.0 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 21.4 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3570,7 +3570,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3617,7 +3617,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3664,7 +3664,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3712,7 +3712,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 11.3 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 12.2 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3760,7 +3760,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 20.0 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 21.4 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3807,7 +3807,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3854,7 +3854,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -3901,7 +3901,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3948,7 +3948,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -3996,7 +3996,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 11.3 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 12.2 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4043,7 +4043,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 24.6 GB of 95.4 GB: every model stays loaded between runs."
+       "Detail": "About 26.4 GB of 102.5 GB: every model stays loaded between runs."
       }
      ]
     }
@@ -4092,7 +4092,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 17.1 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 18.4 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4132,7 +4132,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4172,7 +4172,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.1 GB and the GPU has 19.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 30.2 GB and about 20.8 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4212,7 +4212,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 32.7 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.1 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4252,7 +4252,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 32.7 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.1 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4292,7 +4292,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4333,7 +4333,7 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.3 GB (weights 6.6 GB + working memory 2.7 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.0 GB (weights 7.1 GB + working memory 2.9 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       }
      ]
     },
@@ -4373,7 +4373,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 105.0 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 112.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4413,7 +4413,7 @@
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 17.6 GB of memory and the machine has 16.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 18.9 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -4453,7 +4453,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 157.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 169.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4527,7 +4527,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 209.9 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 225.4 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4635,7 +4635,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 39.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 42.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4675,7 +4675,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 419.8 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 450.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4715,7 +4715,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 52.5 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 56.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4755,7 +4755,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 78.7 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 84.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -4796,7 +4796,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 17.1 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 18.4 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4836,7 +4836,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4876,7 +4876,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 32.7 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.1 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4916,7 +4916,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 32.7 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.1 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -4957,7 +4957,7 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.3 GB (weights 6.6 GB + working memory 2.7 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.0 GB (weights 7.1 GB + working memory 2.9 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       }
      ]
     },
@@ -4998,7 +4998,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 17.1 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 18.4 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5038,7 +5038,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.6 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 26.4 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5078,7 +5078,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 32.7 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.1 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5118,7 +5118,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 32.7 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.1 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5158,7 +5158,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -5199,7 +5199,7 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.3 GB (weights 6.6 GB + working memory 2.7 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.0 GB (weights 7.1 GB + working memory 2.9 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       }
      ]
     },
@@ -5239,7 +5239,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 32.7 GB of 95.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.1 GB of 102.5 GB: every model stays loaded between runs."
       }
      ]
     }
@@ -5295,7 +5295,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 18.9 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 20.3 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5342,7 +5342,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.1 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 25.9 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5389,7 +5389,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.9 GB and the GPU has 19.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 31.0 GB and about 20.8 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5436,7 +5436,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.9 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 31.0 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5483,7 +5483,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 33.0 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.4 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -5530,7 +5530,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -5578,7 +5578,7 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.9 GB (weights 7.2 GB + working memory 2.7 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.6 GB (weights 7.7 GB + working memory 2.9 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       }
      ]
     },
@@ -5625,7 +5625,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 105.0 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 112.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -5672,7 +5672,7 @@
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 19.4 GB of memory and the machine has 16.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 20.9 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -5719,7 +5719,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 157.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 169.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -5807,7 +5807,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 209.9 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 225.4 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -5936,7 +5936,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 39.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 42.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -5983,7 +5983,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 419.8 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 450.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -6030,7 +6030,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 52.5 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 56.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -6077,7 +6077,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 78.7 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 84.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -6125,7 +6125,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 18.9 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 20.3 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6172,7 +6172,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.1 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 25.9 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6219,7 +6219,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.9 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 31.0 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6266,7 +6266,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 33.0 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.4 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6314,7 +6314,7 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.9 GB (weights 7.2 GB + working memory 2.7 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.6 GB (weights 7.7 GB + working memory 2.9 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       }
      ]
     },
@@ -6362,7 +6362,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 18.9 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 20.3 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6409,7 +6409,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 24.1 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 25.9 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6456,7 +6456,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.9 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 31.0 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6503,7 +6503,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 33.0 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 35.4 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6550,7 +6550,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -6598,7 +6598,7 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.9 GB (weights 7.2 GB + working memory 2.7 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.6 GB (weights 7.7 GB + working memory 2.9 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       }
      ]
     },
@@ -6645,7 +6645,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.0 GB of 95.4 GB: every model stays loaded between runs."
+       "Detail": "About 35.4 GB of 102.5 GB: every model stays loaded between runs."
       }
      ]
     }
@@ -6701,7 +6701,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 20.8 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 22.3 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6748,7 +6748,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 21.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 23.3 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6795,7 +6795,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.8 GB and the GPU has 19.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 30.9 GB and about 20.8 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6842,7 +6842,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.8 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 30.9 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -6889,7 +6889,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -6936,7 +6936,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -6984,7 +6984,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 13.3 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 14.2 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7031,7 +7031,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 105.0 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 112.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7078,7 +7078,7 @@
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 17.8 GB of memory and the machine has 16.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 19.1 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -7125,7 +7125,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 157.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 169.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7213,7 +7213,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 209.9 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 225.4 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7301,7 +7301,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 21.7 GB of 24.0 GB: every model stays loaded between runs."
+       "Detail": "About 23.3 GB of 25.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7348,7 +7348,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 39.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 42.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7395,7 +7395,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 419.8 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 450.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7442,7 +7442,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 52.5 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 56.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7489,7 +7489,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 78.7 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 84.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7537,7 +7537,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 20.8 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 22.3 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7584,7 +7584,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 21.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 23.3 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7631,7 +7631,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.8 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 30.9 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7678,7 +7678,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7726,7 +7726,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 13.3 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 14.2 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7774,7 +7774,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 20.8 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 22.3 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7821,7 +7821,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 21.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 23.3 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7868,7 +7868,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 28.8 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 30.9 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -7915,7 +7915,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 31.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 33.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -7962,7 +7962,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8010,7 +8010,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 13.3 GB and the GPU has 7.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 14.2 GB and about 8.0 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8057,7 +8057,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 28.8 GB of 95.4 GB: every model stays loaded between runs."
+       "Detail": "About 30.9 GB of 102.5 GB: every model stays loaded between runs."
       }
      ]
     }
@@ -8105,12 +8105,12 @@
       {
        "Level": 2,
        "Title": "The text encoder only partly fits",
-       "Detail": "It needs about 17.6 GB and the GPU budget is 11.4 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
+       "Detail": "It needs about 18.8 GB and the GPU budget is 12.3 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
       },
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 27.7 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 29.7 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8150,7 +8150,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 27.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 29.8 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8190,7 +8190,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 32.5 GB and the GPU has 19.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 34.9 GB and about 20.8 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8230,7 +8230,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 39.5 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 42.4 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8270,7 +8270,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 39.5 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 42.4 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8310,7 +8310,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 39.5 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 42.4 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8350,17 +8350,17 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.6 GB (weights 8.2 GB + working memory 1.5 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.3 GB (weights 8.8 GB + working memory 1.6 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       },
       {
        "Level": 2,
        "Title": "The text encoder only partly fits",
-       "Detail": "It needs about 12.8 GB and the GPU budget is 7.4 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
+       "Detail": "It needs about 13.7 GB and the GPU budget is 8.0 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
       },
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 17.0 GB of memory and the machine has 16.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 18.3 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -8400,7 +8400,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 38.4 GB of 105.0 GB: every model stays loaded between runs."
+       "Detail": "About 41.2 GB of 112.7 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8440,12 +8440,12 @@
       {
        "Level": 2,
        "Title": "The text encoder only partly fits",
-       "Detail": "It needs about 12.8 GB and the GPU budget is 10.7 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
+       "Detail": "It needs about 13.7 GB and the GPU budget is 11.5 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
       },
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 27.4 GB of memory and the machine has 16.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 29.4 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -8485,7 +8485,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 38.4 GB of 157.4 GB: every model stays loaded between runs."
+       "Detail": "About 41.2 GB of 169.0 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8525,7 +8525,7 @@
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 27.4 GB of memory and the machine has 24.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 29.4 GB of memory and the machine has 25.8 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -8565,7 +8565,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 38.4 GB of 209.9 GB: every model stays loaded between runs."
+       "Detail": "About 41.2 GB of 225.4 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8605,7 +8605,7 @@
       {
        "Level": 2,
        "Title": "Tight on system memory",
-       "Detail": "It needs about 29.9 GB of 32.0 GB; close other apps, or it may swap and slow down a lot."
+       "Detail": "It needs about 32.1 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
       }
      ]
     },
@@ -8679,7 +8679,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 33.6 GB of 39.4 GB: every model stays loaded between runs."
+       "Detail": "About 36.1 GB of 42.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8719,7 +8719,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 38.4 GB of 419.8 GB: every model stays loaded between runs."
+       "Detail": "About 41.2 GB of 450.8 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8759,7 +8759,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 38.4 GB of 52.5 GB: every model stays loaded between runs."
+       "Detail": "About 41.2 GB of 56.3 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8799,7 +8799,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 38.4 GB of 78.7 GB: every model stays loaded between runs."
+       "Detail": "About 41.2 GB of 84.5 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -8839,12 +8839,12 @@
       {
        "Level": 2,
        "Title": "The text encoder only partly fits",
-       "Detail": "It needs about 17.6 GB and the GPU budget is 11.4 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
+       "Detail": "It needs about 18.8 GB and the GPU budget is 12.3 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
       },
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 27.7 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 29.7 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8884,7 +8884,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 27.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 29.8 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8924,7 +8924,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 39.5 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 42.4 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -8964,7 +8964,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 39.5 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 42.4 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -9004,17 +9004,17 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.6 GB (weights 8.2 GB + working memory 1.5 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.3 GB (weights 8.8 GB + working memory 1.6 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       },
       {
        "Level": 2,
        "Title": "The text encoder only partly fits",
-       "Detail": "It needs about 12.8 GB and the GPU budget is 7.4 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
+       "Detail": "It needs about 13.7 GB and the GPU budget is 8.0 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
       },
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 17.0 GB of memory and the machine has 16.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 18.3 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -9054,12 +9054,12 @@
       {
        "Level": 2,
        "Title": "The text encoder only partly fits",
-       "Detail": "It needs about 17.6 GB and the GPU budget is 11.4 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
+       "Detail": "It needs about 18.8 GB and the GPU budget is 12.3 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
       },
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 27.7 GB and the GPU has 11.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 29.7 GB and about 12.3 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -9099,7 +9099,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 27.7 GB and the GPU has 15.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 29.8 GB and about 16.6 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -9139,7 +9139,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 39.5 GB and the GPU has 23.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 42.4 GB and about 25.1 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -9179,7 +9179,7 @@
       {
        "Level": 1,
        "Title": "Fits one model at a time",
-       "Detail": "All models together need about 39.5 GB and the GPU has 31.4 GB, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
+       "Detail": "All models together need about 42.4 GB and about 33.7 GB of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them."
       }
      ]
     },
@@ -9219,7 +9219,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 39.5 GB of 47.4 GB: every model stays loaded between runs."
+       "Detail": "About 42.4 GB of 50.9 GB: every model stays loaded between runs."
       }
      ]
     },
@@ -9259,17 +9259,17 @@
       {
        "Level": 2,
        "Title": "The diffusion model only partly fits",
-       "Detail": "It needs about 9.6 GB (weights 8.2 GB + working memory 1.5 GB) and the GPU budget is 7.4 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
+       "Detail": "It needs about 10.3 GB (weights 8.8 GB + working memory 1.6 GB) and the GPU budget is 8.0 GB. It's streamed through the GPU in segments every step, which is several times slower; a smaller quantization fits."
       },
       {
        "Level": 2,
        "Title": "The text encoder only partly fits",
-       "Detail": "It needs about 12.8 GB and the GPU budget is 7.4 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
+       "Detail": "It needs about 13.7 GB and the GPU budget is 8.0 GB; prompt encoding streams it in segments (slower). keep_text_encoder_on_cpu runs it on the CPU instead."
       },
       {
        "Level": 3,
        "Title": "Not enough system memory",
-       "Detail": "It needs about 17.0 GB of memory and the machine has 16.0 GB: it can crash or be killed by the system. Use smaller quantizations."
+       "Detail": "It needs about 18.3 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
       }
      ]
     },
@@ -9309,7 +9309,7 @@
       {
        "Level": 0,
        "Title": "Fits in GPU memory",
-       "Detail": "About 39.5 GB of 95.4 GB: every model stays loaded between runs."
+       "Detail": "About 42.4 GB of 102.5 GB: every model stays loaded between runs."
       }
      ]
     }

@@ -1,0 +1,43 @@
+# Builds the website (site/) with freshly generated presets and publishes it
+# to GitHub Pages. Run it by hand from the Actions tab ("Run workflow").
+# Needs Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Website
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Generate the presets
+        run: |
+          rm -rf site/presets
+          go run ./cmd/presetgen -out site/presets
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

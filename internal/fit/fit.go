@@ -189,7 +189,7 @@ func checkGPU(r *Report, hw hwinfo.Info, opts engine.Options, torch bool, budget
 		r.add(OK, "Fits in GPU memory", "About %s of %s: every model stays loaded between runs.", gbs(gpuWeights+peak), gbs(budget))
 	case ditNeed <= budget && !hw.Unified:
 		r.add(Info, "Fits one model at a time",
-			"All models together need about %s and the GPU has %s, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them.",
+			"All models together need about %s and about %s of GPU memory is usable, so the text encoder and the diffusion model take turns in GPU memory; each run spends a few seconds moving them.",
 			gbs(gpuWeights+peak), gbs(budget))
 	}
 	if opts.OffloadParamsToCPU {

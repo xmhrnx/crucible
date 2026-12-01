@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crucible · Local AI image models, forged on your machine</title>
+<meta name="description" content="A fast native app for running AI image models locally: SDXL, FLUX, Qwen Image, MiniMax H3. No node graph, no Python to install. Ready-made setups for every GPU.">
+<meta name="theme-color" content="#0f0d0c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Crucible home">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#crucible-mark"/></svg>
+    <span>Crucible</span>
+  </a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#presets">Presets</a>
+    <a href="#matrix">Compatibility</a>
+    <a href="#manifests">Manifests</a>
+  </nav>
+  <a class="btn btn-ghost gh" href="https://github.com/xmhrnx/crucible">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    GitHub
+  </a>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span> Native · Local · No node graph</p>
+      <h1>Forge images<br><span class="molten">on your own machine.</span></h1>
+      <p class="lede">Crucible runs today's best open image models — SDXL, FLUX, Qwen Image, MiniMax H3 — in a fast native app. Pick a setup made for your GPU, press Download, and generate. The engines install themselves.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/xmhrnx/crucible/releases">Get Crucible</a>
+        <a class="btn btn-ghost" href="#presets">Find your GPU's setup →</a>
+      </div>
+      <ul class="platforms" aria-label="Platforms">
+        <li>macOS · Apple silicon (Metal)</li><li>Windows · CUDA / Vulkan</li><li>Linux · Vulkan / CUDA</li>
+      </ul>
+    </div>
+
+    <div class="mock" aria-hidden="true">
+      <div class="mock-bar"><span></span><span></span><span></span><em>Create · Qwen Image 2.1 · NVIDIA 12 GB</em></div>
+      <div class="mock-body">
+        <aside class="mock-side">
+          <div class="mock-brand"><svg viewBox="0 0 32 32"><use href="#crucible-mark"/></svg>Crucible</div>
+          <i class="on">Create</i><i>Queue</i><i>History</i><i>Downloads <b>2</b></i><i>Manifests</i>
+          <div class="mock-models">
+            <div class="m on"><span class="sw qwen"></span>Qwen Image 2.1</div>
+            <div class="m"><span class="sw flux"></span>FLUX.1 dev</div>
+            <div class="m"><span class="sw mm"></span>MiniMax H3</div>
+          </div>
+        </aside>
+        <section class="mock-form">
+          <div class="mock-title">Qwen Image 2.1 · NVIDIA 12 GB</div>
+          <div class="mock-fit"><span>✓</span> Fits one model at a time · 9.8 of 11.4 GB</div>
+          <div class="mock-dl"><div>Downloading 4 files · 18.2 GB</div><div class="bar"><b></b></div><small>7.1 GB of 18.2 GB · 92 MB/s · 2m 01s left</small></div>
+          <label>Prompt</label>
+          <div class="mock-input typing"><span id="typed"></span><i class="caret"></i></div>
+          <label>Size</label>
+          <div class="mock-seg"><b>1328×1328</b><span>1664×928</span><span>928×1664</span></div>
+          <div class="mock-go">Generate</div>
+        </section>
+        <section class="mock-stage">
+          <div class="art"></div>
+          <div class="mock-progress"><span>Sampling · step 22 of 30</span><div class="bar"><b></b></div></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="At a glance">
+    <div><strong data-count="models">7</strong><span>models, ready to run</span></div>
+    <div><strong data-count="tiers">30</strong><span>GPU tiers tuned</span></div>
+    <div><strong data-count="presets">210</strong><span>ready-made setups</span></div>
+    <div><strong>0</strong><span>Python installs to babysit</span></div>
+  </section>
+
+  <section id="features" class="features">
+    <h2>Everything ComfyUI's engine can do.<br><span class="dim">None of the wiring.</span></h2>
+    <div class="grid">
+      <article class="card">
+        <div class="ico">⚙︎</div>
+        <h3>Engines install themselves</h3>
+        <p>stable-diffusion.cpp's GPU build for your card on first launch — Metal, CUDA or Vulkan — and a private PyTorch with ComfyUI's engine the first time a model needs it.</p>
+      </article>
+      <article class="card">
+        <div class="ico">⬇︎</div>
+        <h3>Downloads that don't give up</h3>
+        <p>Several connections per file, resume after a restart, SHA-256 checked, disk space checked first. Gated Hugging Face models work with your token.</p>
+      </article>
+      <article class="card">
+        <div class="ico">▤</div>
+        <h3>Knows your GPU</h3>
+        <p>Before you press Generate, Crucible tells you whether a model fits, swaps between phases, streams in segments, or will run out of memory — and why.</p>
+      </article>
+      <article class="card">
+        <div class="ico">{ }</div>
+        <h3>Manifests, not graphs</h3>
+        <p>One JSON file describes a model, its files and the form you see. Per-GPU variants, download links and presets live right in it.</p>
+      </article>
+      <article class="card">
+        <div class="ico">≡</div>
+        <h3>Queue and batches</h3>
+        <p>Line up jobs across models, run a folder of images through an edit, cancel a whole batch. Every output keeps the parameters that made it.</p>
+      </article>
+      <article class="card">
+        <div class="ico">◐</div>
+        <h3>Two engines, one app</h3>
+        <p>Native stable-diffusion.cpp for speed and low memory, or ComfyUI's engine through PyTorch, headless. Switch per manifest.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="steps">
+    <ol>
+      <li><span>1</span><h3>Pick your setup</h3><p>Choose a model and your GPU below. Each setup picks the quantizations that fit.</p></li>
+      <li><span>2</span><h3>Import and download</h3><p>Drop the manifest on Crucible and press <b>Download</b>. Files land in one shared models folder.</p></li>
+      <li><span>3</span><h3>Generate</h3><p>Write a prompt, add reference images, press <b>Generate</b>. Queue more while it works.</p></li>
+    </ol>
+  </section>
+
+  <section id="presets" class="presets">
+    <div class="section-head">
+      <h2>Setups for every GPU</h2>
+      <p>Each one is a ready manifest with download links, sizes and checksums, tuned for that much memory with the same fit estimate the app uses. Assumes the system RAM shown.</p>
+    </div>
+    <div class="models" id="model-tabs" role="tablist" aria-label="Model"></div>
+    <div class="picker">
+      <div class="vendors" id="vendor-tabs" role="tablist" aria-label="GPU vendor"></div>
+      <div class="tiers" id="tier-chips" role="tablist" aria-label="Memory"></div>
+    </div>
+    <article class="result" id="result" aria-live="polite"></article>
+  </section>
+
+  <section id="matrix" class="matrix-sec">
+    <div class="section-head">
+      <h2>What runs where</h2>
+      <p>Every model on every tier, at a glance. Click a cell to open that setup.</p>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="matrix-wrap"><table class="matrix" id="matrix-table"></table></div>
+  </section>
+
+  <section id="manifests" class="manifests">
+    <div class="split">
+      <div>
+        <h2>Write your own</h2>
+        <p>A manifest names the files, where to download them, and a different file per accelerator when it matters: an INT8 text encoder on NVIDIA, a GGUF on Apple GPUs. The form builds itself from the inputs.</p>
+        <ul class="ticks">
+          <li><b>download</b> — URL, SHA-256 and size; no path needed</li>
+          <li><b>variants</b> — <code>cuda</code>, <code>rocm</code>, <code>vulkan</code>, <code>metal</code>, <code>cpu</code></li>
+          <li><b>inputs</b> — prompt, images, sizes, sliders, LoRA stacks</li>
+          <li>Validated against a JSON Schema as you type</li>
+        </ul>
+        <a class="btn btn-ghost" href="https://github.com/xmhrnx/crucible/blob/main/docs/manifest.md">Manifest reference →</a>
+      </div>
+      <pre class="code" id="schema-sample"><code>{
+  "architecture": "qwen-image-edit",
+  "components": {
+    "diffusion_model": {
+      "download": {
+        "url": "https://huggingface.co/leejet/Qwen-Image-2.1-GGUF/resolve/main/qwen_image_2.1-Q8_0.gguf",
+        "sha256": "…", "size": 7687155744
+      }
+    },
+    "text_encoders": [{
+      "role": "llm",
+      "download": "…/Qwen3VL-8B-Instruct-Q8_0.gguf",
+      "variants": {
+        "cuda":  { "download": "…/qwen3vl_8b_int8_convrot.safetensors" },
+        "metal": { "path": "~/models/Qwen3VL-8B-Instruct-Q4_K_M.gguf" }
+      }
+    }]
+  }
+}</code></pre>
+    </div>
+  </section>
+
+  <section class="closing">
+    <svg class="big-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#crucible-mark"/></svg>
+    <h2>Your GPU. Your models. Your images.</h2>
+    <a class="btn btn-primary" href="https://github.com/xmhrnx/crucible/releases">Get Crucible</a>
+  </section>
+</main>
+
+<footer>
+  <span>Crucible · open source</span>
+  <span>Engines: <a href="https://github.com/leejet/stable-diffusion.cpp">stable-diffusion.cpp</a> · <a href="https://github.com/Comfy-Org/ComfyUI">ComfyUI</a> (headless) · UI: <a href="https://github.com/xmhrnx/giode">Giode</a></span>
+  <span>Model files are hosted by their publishers on Hugging Face; check each license.</span>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-bowl" x1="0" y1="13" x2="0" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc04a"/><stop offset=".45" stop-color="#ff7a2f"/><stop offset="1" stop-color="#d9441c"/>
+    </linearGradient>
+    <linearGradient id="g-flame" x1="0" y1="2.5" x2="0" y2="10.6" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0c4"/><stop offset=".35" stop-color="#ffc04a"/><stop offset="1" stop-color="#ff7a2f"/>
+    </linearGradient>
+    <filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+    <symbol id="crucible-mark" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="8" fill="#1b1512"/>
+      <circle cx="16" cy="19.5" r="7.5" fill="#ff7a2f" opacity=".6" filter="url(#f-glow)"/>
+      <path d="M6.5 13C6.6 20 8.2 27 12 27H20C23.8 27 25.4 20 25.5 13Z" fill="url(#g-bowl)"/>
+      <rect x="5" y="10.8" width="22" height="2.5" rx="1.25" fill="#3a2c24"/>
+      <rect x="8.2" y="13.3" width="15.6" height="1.6" rx=".8" fill="#fff0c4"/>
+      <path d="M16 2.5C19 5.5 20.5 7.5 18.8 9.8 18 10.8 14 10.8 13.2 9.8 12 8.3 13 6.8 14.2 6 14.3 7.3 15 8 15.6 8 15 6 15.3 4.3 16 2.5Z" fill="url(#g-flame)"/>
+    </symbol>
+  </defs>
+</svg>
+<script src="app.js" defer></script>
+</body>
+</html>
