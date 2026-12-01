@@ -56,8 +56,11 @@ func inputRow(d *Draft, i int, open map[string]bool) giode.Element {
 	}, func() {
 		d.M.Inputs = append(d.M.Inputs[:i], d.M.Inputs[i+1:]...)
 		d.Structural()
-	}, i == 0, i == len(d.M.Inputs)-1)
-	kids := []giode.Element{giode.Row(giode.Styles{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, head, actions)}
+	}, i, len(d.M.Inputs))
+	// The header grows into the space the actions leave; laid out on its
+	// own, the clickable takes the whole row and squeezes them out.
+	kids := []giode.Element{giode.Row(giode.Styles{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
+		giode.Box(giode.Styles{FlexGrow: 1}, head), actions)}
 	if expanded {
 		kids = append(kids, giode.Box(giode.Styles{Height: 1, Width: -1, Background: theme.Border}), inputCommon(d, i), inputDetails(d, i))
 	} else if len(issues) > 0 {

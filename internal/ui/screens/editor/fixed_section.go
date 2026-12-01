@@ -38,7 +38,7 @@ func fixedSection(d *Draft, add *giode.ButtonElement) giode.Element {
 				})),
 			giode.Box(giode.Styles{FlexGrow: 1}, props.Mono(d.Key(ptr+"/v"), "Value", "", nil,
 				func() string { return fmt.Sprint(d.M.Fixed[key]) }, func(v string) { d.M.Fixed[key] = parseScalar(v); d.Changed() })),
-			actionsFor(d.Key(ptr)).View(nil, func() { delete(d.M.Fixed, key); d.Structural() }, true, true),
+			actionsFor(d.Key(ptr)).View(nil, func() { delete(d.M.Fixed, key); d.Structural() }, 0, 1),
 		))
 	}
 	return components.Section("Fixed parameters", add, rows...)

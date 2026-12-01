@@ -51,7 +51,7 @@ func loraEditorRow(s *store.Store, d *Draft, i int) giode.Element {
 	}, func() {
 		c.LoRAs = append(c.LoRAs[:i], c.LoRAs[i+1:]...)
 		d.Structural()
-	}, i == 0, i == len(c.LoRAs)-1)
+	}, i, len(c.LoRAs))
 	return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Sunken,
 		BorderRadius: theme.RadiusMD, BorderColor: theme.Border, BorderWidth: 1},
 		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},

@@ -38,7 +38,7 @@ func presetRow(d *Draft, i int) giode.Element {
 			}, func() {
 				d.M.Presets = append(d.M.Presets[:i], d.M.Presets[i+1:]...)
 				d.Structural()
-			}, i == 0, i == len(d.M.Presets)-1)),
+			}, i, len(d.M.Presets))),
 		props.Mono(d.Key(ptr+"/values"), "Values (JSON)", `{"steps": 4, "cfg": 1}`, d.Issues.At(ptr+"/values"),
 			func() string {
 				b, _ := json.Marshal(p.Values)
