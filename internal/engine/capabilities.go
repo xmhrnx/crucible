@@ -50,6 +50,10 @@ type Capability struct {
 	// VAE3D marks a VAE built from 3-D convolutions; on Apple GPUs it runs
 	// on the CPU (see the sdcpp backend).
 	VAE3D bool
+	// VAETilesItself marks a VAE that always works in tiles with its own
+	// overlap (MiniMax H3's, 256 px with 25%); the vae_tiling option would
+	// only raise the overlap to 50% and redo each pixel about four times.
+	VAETilesItself bool
 	// RecommendedRNG is the noise RNG the model's docs use.
 	RecommendedRNG string
 	// SDCpp reports whether the pinned stable-diffusion.cpp can run it.
@@ -129,7 +133,7 @@ var capabilities = []Capability{
 		TextEncoders: []string{"llm", "llm_vision"}, RequiredRoles: []string{"llm"},
 		Binds: []string{"prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "batch_count", "ref_images", "loras"},
 		Modes: []Mode{ModeSingle, ModeBatch, ModeMultiRef}, MaxRefs: 16, VAECount: 1,
-		DefaultSize: "2048x2048", MatchInputPixels: 2048 * 2048, RefShortSide: 1024, VAE3D: true, DefaultSteps: 6, DefaultCFG: 1, DefaultSampler: "euler", MultipleOf: 32,
+		DefaultSize: "2048x2048", MatchInputPixels: 2048 * 2048, RefShortSide: 1024, VAE3D: true, VAETilesItself: true, DefaultSteps: 6, DefaultCFG: 1, DefaultSampler: "euler", MultipleOf: 32,
 		Fixed: map[string]any{"sample_steps": 6, "cfg_scale": 1, "sample_method": "euler", "scheduler": "minimax-h3-image"},
 		SizeOptions: []string{"match_input", "1024x1024", "2048x2048", "2368x1760", "1760x2368", "2720x1536", "1536x2720",
 			"4096x4096", "4736x3552", "3552x4736", "5472x3072", "3072x5472"},

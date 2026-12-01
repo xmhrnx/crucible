@@ -36,7 +36,6 @@
   },
   "engine_options": {
     "flash_attention": true,
-    "vae_tiling": true,
     "rng": "cpu",
     "reference_size": 1024
   },

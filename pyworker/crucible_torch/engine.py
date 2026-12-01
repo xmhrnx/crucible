@@ -1,6 +1,7 @@
 """Runs jobs with ComfyUI's engine: load components, encode, sample with
 ComfyUI's samplers, decode. Mirrors nodes.common_ksampler, with progress,
 previews and timings reported to the app."""
+import gc
 import os
 import time
 
@@ -59,6 +60,7 @@ class Engine:
     def unload(self):
         self.loaded, self.spec = None, None
         mm.unload_all_models()
+        gc.collect()
         mm.soft_empty_cache()
 
     # --- generate ----------------------------------------------------------
@@ -85,7 +87,7 @@ class Engine:
         # resident while sampling and both models while decoding; with
         # MiniMax's 32B encoder that runs out of memory. Release each model
         # after its phase, as stable-diffusion.cpp does.
-        self._release_on_mps()
+        self._release_on_mps(req_id, "encoding")
         refs = p.get("ref_images") or []
         self.emitter.log(req_id, "info", "encoded in %.1fs · latent %s · %d reference image(s) · %s" % (
             time.monotonic() - t, tuple(plan.latent["samples"].shape), len(refs), memory.snapshot()))
@@ -100,7 +102,7 @@ class Engine:
         paths = []
         for i in range(count):
             samples = self._sample(req_id, plan, steps, sampler, scheduler, seed + i, previewer, out_dir, timings)
-            self._release_on_mps()
+            self._release_on_mps(req_id, "sampling")
             self.phase = "decoding"
             emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "decode"})
             t = time.monotonic()
@@ -154,10 +156,21 @@ class Engine:
         out["samples"] = samples
         return out
 
-    def _release_on_mps(self):
-        if self.device.type == "mps":
-            mm.unload_all_models()
-            mm.soft_empty_cache()
+    def _release_on_mps(self, req_id, after):
+        """Frees the Apple GPU between phases. Tensors in reference cycles
+        (ComfyUI's patchers and closures make them) aren't freed until the
+        garbage collector runs, so it runs before the cache is emptied, as
+        ComfyUI's server does after each prompt. Memory still held after
+        that is reported with what holds it."""
+        if self.device.type != "mps":
+            return
+        mm.unload_all_models()
+        gc.collect()
+        mm.soft_empty_cache()
+        held = torch.mps.current_allocated_memory()
+        if held > 4 * memory.GB:
+            self.emitter.log(req_id, "warn", "%.1f GB still on the GPU after %s: %s" % (
+                held / memory.GB, after, memory.largest_mps_tensors()))
 
     # --- cancel ------------------------------------------------------------
 

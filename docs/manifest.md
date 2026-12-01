@@ -157,7 +157,7 @@ the model, and the run view says why.
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `flash_attention` | boolean | `false` | Use flash attention in the diffusion model. Less memory, usually faster on Metal and CUDA. |
-| `vae_tiling` | boolean | `false` | Decode the VAE in tiles. Much less peak memory at large sizes; can show faint seams. |
+| `vae_tiling` | boolean | `false` | Decode the VAE in tiles. Much less peak memory at large sizes; can show faint seams. Ignored for `minimax-h3-image`, whose VAE always works in 256 px tiles with its own 25% overlap (the option would raise it to 50%, about twice the VAE time). |
 | `offload_params_to_cpu` | boolean | `false` | Keep weights in system memory and move them to the GPU as needed. Fits bigger models into small VRAM at the cost of speed. No effect with unified memory. |
 | `keep_text_encoder_on_cpu` | boolean | `false` | Run the text encoders on the CPU, saving GPU memory for the diffusion model. |
 | `keep_vae_on_cpu` | boolean | `false` | Run the VAE on the CPU. On Apple GPUs, `minimax-h3-image`'s VAE always runs on the CPU: Metal has no fast path for its 3-D convolutions, and on the GPU encoding one reference image or decoding one result takes minutes. |

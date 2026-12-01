@@ -157,8 +157,11 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 			o.str("lora_apply_mode", mode)
 		}
 	}
+	if opts.VAETiling && vaeTilesItself(spec.Architecture) && cb.Log != nil {
+		cb.Log(3, "ignoring vae_tiling: this model's VAE always tiles with its own overlap, and the option would double the overlap and the VAE's work")
+	}
 	var onCPU []string
-	if opts.KeepTextEncoderOnCPU {
+	if opts.KeepTextEncoderOnCPU || b.int8TextEncoderOnMetal(spec.Files, cb) {
 		onCPU = append(onCPU, "te=cpu")
 	}
 	if opts.KeepVAEOnCPU || b.vae3DOnMetal(spec.Architecture) {
@@ -197,6 +200,27 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 func (b *Backend) discreteGPU() bool {
 	d := b.Device()
 	return strings.Contains(d, "CUDA") || strings.Contains(d, "Vulkan")
+}
+
+// int8TextEncoderOnMetal reports an INT8 text encoder on a Metal build.
+// sd.cpp's INT8 matrix multiply has CPU, CUDA and Vulkan kernels but none
+// for Metal, so each layer runs on the CPU against weights placed in GPU
+// memory, which crashes (Qwen Image 2.1's qwen3vl_8b_int8_convrot). The
+// whole encoder on the CPU works and is quick for a prompt.
+func (b *Backend) int8TextEncoderOnMetal(files map[string][]string, cb engine.Callbacks) bool {
+	if runtime.GOOS != "darwin" || !strings.Contains(b.Device(), "MTL") {
+		return false
+	}
+	path, ok := int8TextEncoder(files)
+	if ok && cb.Log != nil {
+		cb.Log(3, "running the text encoder on the CPU: "+filepath.Base(path)+" has INT8 weights, which stable-diffusion.cpp can't run on Apple GPUs")
+	}
+	return ok
+}
+
+func vaeTilesItself(arch string) bool {
+	c, _ := engine.Lookup(arch)
+	return c.VAETilesItself
 }
 
 // vae3DOnMetal reports a video-style (3-D convolution) VAE on a Metal
@@ -268,7 +292,7 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 	if err := setParams(&o, p, b.refShortSide(), &owned); err != nil {
 		return nil, t, err
 	}
-	if b.spec.Options.VAETiling {
+	if b.spec.Options.VAETiling && !vaeTilesItself(b.spec.Architecture) {
 		o.bool("vae_tiling.enabled", true)
 		if o.err != nil {
 			return nil, t, o.err
