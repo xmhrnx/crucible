@@ -23,7 +23,8 @@ func LoadSpec(m *manifest.Manifest, base string, threads int) (engine.LoadSpec, 
 		spec.Options.Threads = engine.Threads(threads)
 	}
 	for _, s := range manifest.Slots(m) {
-		if len(s.Role) > 5 && s.Role[:5] == "lora:" {
+		if len(s.Role) > 5 && s.Role[:5] == "lora:" || s.Role == "upscaler" {
+			// LoRAs and the highres upscaler are per job.
 			continue
 		}
 		files, err := s.Path.Expand(base)

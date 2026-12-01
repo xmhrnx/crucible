@@ -37,7 +37,10 @@ type Components struct {
 	VAE            ComponentList `json:"vae,omitzero"`
 	TextEncoders   []TextEncoder `json:"text_encoders,omitempty"`
 	PreviewDecoder *Component    `json:"preview_decoder,omitempty"`
-	LoRAs          []LoRA        `json:"loras,omitempty"`
+	// Upscaler is an image upscaler model (ESRGAN and the like) for the
+	// highres pass.
+	Upscaler *Component `json:"upscaler,omitempty"`
+	LoRAs    []LoRA     `json:"loras,omitempty"`
 }
 
 // Component is one model file, or a set of shards.

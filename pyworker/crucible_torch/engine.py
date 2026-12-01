@@ -15,7 +15,7 @@ import latent_preview
 import nodes
 from comfy.cli_args import LatentPreviewMethod, args
 
-from . import conditioning, images, loading, memory, names
+from . import conditioning, hires, images, loading, memory, names
 from .protocol import ns
 
 args.preview_method = LatentPreviewMethod.Latent2RGB
@@ -32,6 +32,7 @@ class Engine:
         self.spec = None
         self.phase = ""
         self.device = mm.get_torch_device()
+        self.upscalers = {}
 
     # --- info --------------------------------------------------------------
 
@@ -104,8 +105,13 @@ class Engine:
         count = max(1, int(p.get("batch_count") or 1))
         previewer = latent_preview.get_previewer(plan.model.load_device, plan.model.model.latent_format)
         paths = []
+        sigmas = p.get("sigmas") or None
+        hr = p.get("hires") or {}
         for i in range(count):
-            samples = self._sample(req_id, plan, steps, sampler, scheduler, seed + i, previewer, out_dir, timings)
+            samples = self._sample(req_id, plan, plan.latent, steps, sampler, scheduler, seed + i, plan.denoise, sigmas,
+                                   previewer, out_dir, timings)
+            if hr.get("enabled"):
+                samples = self._hires(req_id, plan, samples, hr, steps, sampler, scheduler, seed + i, previewer, out_dir, timings)
             self._release_on_mps(req_id, "sampling")
             self.phase = "decoding"
             emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "decode"})
@@ -124,9 +130,24 @@ class Engine:
             timings["peak_memory"] = int(torch.cuda.max_memory_allocated())
         return paths, timings
 
-    def _sample(self, req_id, plan, steps, sampler, scheduler, seed, previewer, out_dir, timings):
+    def _hires(self, req_id, plan, samples, hr, steps, sampler, scheduler, seed, previewer, out_dir, timings):
+        """The highres-fix pass on one image's latent."""
+        self.phase = "upscaling"
         emit = self.emitter.emit
-        latent = plan.latent
+        emit({"id": req_id, "type": "progress", "step": 0, "total": 0, "phase": "decode"})
+        t = time.monotonic()
+        latent = hires.upscale(samples, self.loaded.vae, hr, self.upscalers)
+        h, w = latent["samples"].shape[-2:]
+        self.emitter.log(req_id, "info", "highres pass: %s upscale to %dx%d in %.1fs" % (
+            hr.get("upscaler") or "latent", w * 8, h * 8, time.monotonic() - t))
+        strength = float(hr.get("strength") or hires.DEFAULT_STRENGTH)
+        return self._sample(req_id, plan, latent, int(hr.get("steps") or steps), sampler, scheduler, seed, strength,
+                            hr.get("sigmas") or None, previewer, out_dir, timings)
+
+    def _sample(self, req_id, plan, latent, steps, sampler, scheduler, seed, denoise, sigmas, previewer, out_dir, timings):
+        """Samples one latent: with the scheduler's schedule at denoise, or
+        with explicit sigmas (which already say how much is denoised)."""
+        emit = self.emitter.emit
         latent_image = comfy.sample.fix_empty_latent_channels(
             plan.model, latent["samples"], latent.get("downscale_ratio_spacial"), latent.get("downscale_ratio_temporal"))
         noise = comfy.sample.prepare_noise(latent_image, seed, latent.get("batch_index"))
@@ -153,9 +174,15 @@ class Engine:
                 except Exception:
                     pass
 
-        samples = comfy.sample.sample(
-            plan.model, noise, steps, plan.cfg, sampler, scheduler, plan.positive, plan.negative, latent_image,
-            denoise=plan.denoise, noise_mask=latent.get("noise_mask"), callback=callback, disable_pbar=True, seed=seed)
+        if sigmas:
+            samples = comfy.sample.sample_custom(
+                plan.model, noise, plan.cfg, comfy.samplers.sampler_object(sampler), torch.FloatTensor(sigmas),
+                plan.positive, plan.negative, latent_image, noise_mask=latent.get("noise_mask"), callback=callback,
+                disable_pbar=True, seed=seed)
+        else:
+            samples = comfy.sample.sample(
+                plan.model, noise, steps, plan.cfg, sampler, scheduler, plan.positive, plan.negative, latent_image,
+                denoise=denoise, noise_mask=latent.get("noise_mask"), callback=callback, disable_pbar=True, seed=seed)
         out = {k: v for k, v in latent.items() if k not in ("downscale_ratio_spacial", "downscale_ratio_temporal")}
         out["samples"] = samples
         return out

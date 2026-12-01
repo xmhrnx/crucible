@@ -29,8 +29,10 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) e
 	if p.SampleMethod != "" {
 		o.str("sample.method", p.SampleMethod)
 	}
-	if sig, ok := sigmaPresets[p.Scheduler]; ok {
-		o.floats("sample.sigmas", sig)
+	if sig, ok := engine.SigmaPresets[p.Scheduler]; ok && len(p.Sigmas) == 0 {
+		o.floats("sample.sigmas", f32(sig))
+	} else if len(p.Sigmas) > 0 {
+		o.floats("sample.sigmas", f32(p.Sigmas))
 	} else {
 		if p.Scheduler != "" && p.Scheduler != "default" {
 			o.str("sample.scheduler", p.Scheduler)
@@ -91,5 +93,38 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) e
 		ls = append(ls, lora{path: l.Path, strength: float32(l.Strength)})
 	}
 	o.loras("loras", ls)
+	setHires(o, p.Hires)
 	return o.err
+}
+
+func f32(v []float64) []float32 {
+	out := make([]float32, len(v))
+	for i, x := range v {
+		out[i] = float32(x)
+	}
+	return out
+}
+
+// setHires adds the highres-fix pass.
+func setHires(o *opt, h *engine.Hires) {
+	if h == nil || !h.Enabled {
+		return
+	}
+	o.bool("hires.enabled", true)
+	if h.Upscaler != "" {
+		o.str("hires.upscaler", h.Upscaler)
+	}
+	if h.ModelPath != "" {
+		o.str("hires.model_path", h.ModelPath)
+	}
+	if h.Scale > 0 {
+		o.float("hires.scale", h.Scale)
+	}
+	if h.Steps > 0 {
+		o.int("hires.steps", int64(h.Steps))
+	}
+	if h.Strength > 0 {
+		o.float("hires.denoising_strength", h.Strength)
+	}
+	o.floats("hires.sigmas", f32(h.Sigmas))
 }

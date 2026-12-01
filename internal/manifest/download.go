@@ -107,7 +107,7 @@ func CurrentEnv() Env {
 // layout, so a models folder can be shared with it.
 var roleDirs = map[string]string{
 	"model": "checkpoints", "diffusion_model": "diffusion_models", "vae": "vae",
-	"preview_decoder": "vae_approx", "clip_vision": "clip_vision",
+	"preview_decoder": "vae_approx", "clip_vision": "clip_vision", "upscaler": "upscale_models",
 }
 
 // DownloadPath is where a download without a path is saved: the models

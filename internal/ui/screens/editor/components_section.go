@@ -95,6 +95,14 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 				c.PreviewDecoder.Optional = true
 			}
 		}))
+	rows = append(rows, componentSlot(s, d, "/components/upscaler", "Upscaler model (optional)", "An image upscaler (ESRGAN, 4x-UltraSharp, …) for the highres pass.",
+		func() manifest.PathSpec { return pathOf(c.Upscaler) },
+		func(p manifest.PathSpec) {
+			c.Upscaler = setPath(c.Upscaler, p)
+			if c.Upscaler != nil {
+				c.Upscaler.Optional = true
+			}
+		}))
 	return components.Section("Model files", components.Badge(cap.Label, theme.ArchColor(m.Architecture)),
 		append(rows, components.IssueList(d.Issues.Exactly("/components")))...)
 }

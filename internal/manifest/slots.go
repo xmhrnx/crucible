@@ -44,6 +44,9 @@ func Slots(m *Manifest) []Slot {
 	if c.PreviewDecoder != nil {
 		out = append(out, slot("preview_decoder", "/components/preview_decoder", c.PreviewDecoder.Path, c.PreviewDecoder.Download, c.PreviewDecoder.Variants, c.PreviewDecoder.Optional))
 	}
+	if c.Upscaler != nil {
+		out = append(out, slot("upscaler", "/components/upscaler", c.Upscaler.Path, c.Upscaler.Download, c.Upscaler.Variants, c.Upscaler.Optional))
+	}
 	for i, l := range c.LoRAs {
 		lp := PathSpec{}
 		if l.Path != "" {

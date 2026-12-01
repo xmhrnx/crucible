@@ -167,6 +167,9 @@ func Export(doc *manifest.Doc, root, dest string) error {
 	if c.PreviewDecoder != nil {
 		c.PreviewDecoder.Path = rel(c.PreviewDecoder.Path)
 	}
+	if c.Upscaler != nil {
+		c.Upscaler.Path = rel(c.Upscaler.Path)
+	}
 	for i := range c.LoRAs {
 		c.LoRAs[i].Path = rel(manifest.File(c.LoRAs[i].Path)).Files[0]
 	}

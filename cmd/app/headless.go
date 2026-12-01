@@ -22,14 +22,13 @@ type headless struct {
 	ready   time.Duration
 }
 
-func newHeadless(backend, outDir string) (*headless, error) {
+func newHeadless(outDir string) (*headless, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
 	h := &headless{tasks: make(chan func(), 256), started: time.Now()}
 	cfg := settings.Defaults()
-	cfg.Backend = backend
 	if outDir != "" {
 		cfg.OutputFolder = outDir
 	}
@@ -41,7 +40,7 @@ func newHeadless(backend, outDir string) (*headless, error) {
 	if err != nil {
 		return nil, err
 	}
-	client := worker.NewClient(exe, []string{"--worker", "--backend", backend}, func(fn func()) { h.tasks <- fn })
+	client := worker.NewClient(exe, []string{"--worker", "--backend", "sdcpp"}, func(fn func()) { h.tasks <- fn })
 	h.runner = jobs.NewRunner(client, cfg, hist, tmp)
 	h.runner.OnError = func(err error) { fmt.Fprintln(os.Stderr, "error:", err) }
 	return h, nil
@@ -60,8 +59,8 @@ func (h *headless) until(done func() bool) {
 
 // start launches the worker and waits for it, reporting why it couldn't
 // start (e.g. stable-diffusion.cpp's library is missing).
-func (h *headless) start() error {
-	h.runner.StartWorker()
+func (h *headless) start(backend string) error {
+	h.runner.StartWorkerFor(backend)
 	h.until(func() bool { return h.runner.State != jobs.WorkerStarting })
 	if h.runner.State == jobs.WorkerReady {
 		return nil

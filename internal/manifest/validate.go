@@ -48,6 +48,7 @@ func Semantic(m *Manifest) Issues {
 	checkComponents(&is, m, cap)
 	ids := checkInputs(&is, m, cap)
 	checkFixed(&is, m, cap)
+	checkHiresModel(&is, m)
 	checkPresets(&is, m, ids)
 	return is
 }
@@ -117,6 +118,9 @@ func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
 	for i, te := range c.TextEncoders {
 		checkFileRefs(is, fmt.Sprintf("/components/text_encoders/%d", i), te.Path, te.Download, te.Variants)
 	}
+	if c.Upscaler != nil {
+		checkFileRefs(is, "/components/upscaler", c.Upscaler.Path, c.Upscaler.Download, c.Upscaler.Variants)
+	}
 	if c.PreviewDecoder != nil {
 		checkFileRefs(is, "/components/preview_decoder", c.PreviewDecoder.Path, c.PreviewDecoder.Download, c.PreviewDecoder.Variants)
 	}
@@ -174,6 +178,11 @@ func checkInputs(is *Issues, m *Manifest, cap engine.Capability) map[string]Inpu
 		if in.Type == TypeEnum {
 			checkEnum(is, m.Backend, base, in)
 		}
+		if d, ok := in.Default.(string); ok && d != "" && in.Type == TypeText {
+			if msg := badChoice(m.Backend, in.Bind.First(), d); msg != "" {
+				is.add(Error, base+"/default", "%s", msg)
+			}
+		}
 	}
 	for i, in := range m.Inputs {
 		base := fmt.Sprintf("/inputs/%d", i)
@@ -208,6 +217,16 @@ func badChoice(backend, bind, v string) string {
 		valid, torch = engine.Samplers, engine.TorchSamplers
 	case "scheduler":
 		valid, torch = engine.Schedulers, engine.TorchSchedulers
+	case "hires_upscaler":
+		if !containsStr(engine.HiresUpscalers, v) {
+			return fmt.Sprintf("%q isn't a highres upscaler; valid: %s", v, strings.Join(engine.HiresUpscalers, ", "))
+		}
+		return ""
+	case "sigmas", "hires_sigmas":
+		if _, err := engine.ParseSigmas(v); err != nil {
+			return err.Error()
+		}
+		return ""
 	default:
 		return ""
 	}
@@ -237,6 +256,9 @@ func checkFixed(is *Issues, m *Manifest, cap engine.Capability) {
 	for k, v := range m.Fixed {
 		if !cap.HasBind(k) {
 			is.add(Error, "/fixed/"+k, "%q isn't a bind target for %s", k, cap.Label)
+		}
+		if list, ok := v.([]any); ok && (k == "sigmas" || k == "hires_sigmas") {
+			v = strings.Trim(fmt.Sprint(list), "[]")
 		}
 		if s, ok := v.(string); ok {
 			if msg := badChoice(m.Backend, k, s); msg != "" {
@@ -462,5 +484,26 @@ func checkVisionDup(is *Issues, m *Manifest) {
 	if llm != "" && vision != "" && filepath.Clean(llm) == filepath.Clean(vision) {
 		is.add(Warning, fmt.Sprintf("/components/text_encoders/%d/path", visionAt),
 			"the vision tower is already inside the text encoder file; leave this empty (it is ignored)")
+	}
+}
+
+// checkHiresModel flags a highres pass set to upscale with a model when
+// the manifest has no upscaler model.
+func checkHiresModel(is *Issues, m *Manifest) {
+	if m.Components.Upscaler != nil {
+		return
+	}
+	if v, _ := m.Fixed["hires_upscaler"].(string); v == "model" {
+		is.add(Error, "/fixed/hires_upscaler", "the highres pass upscales with a model, but components has no upscaler")
+	}
+	for i, in := range m.Inputs {
+		if in.Bind.First() != "hires_upscaler" {
+			continue
+		}
+		for j, o := range in.Options {
+			if o.Value == "model" {
+				is.add(Error, fmt.Sprintf("/inputs/%d/options/%d", i, j), "\"model\" needs an upscaler model in components")
+			}
+		}
 	}
 }

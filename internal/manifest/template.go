@@ -108,6 +108,19 @@ func TemplateInputs(cap engine.Capability) []Input {
 	in = append(in, Input{ID: "seed", Type: TypeSeed, Bind: Bind{"seed"}, Label: "Seed", Default: -1,
 		SeedModes: []string{"random", "fixed", "increment"}})
 	in = append(in, Input{ID: "batch_count", Type: TypeInt, Bind: Bind{"batch_count"}, Label: "Batch count", Min: f64(1), Max: f64(16), Default: 1, Advanced: true})
+	if can("hires") && generates {
+		on := map[string]any{"hires": true}
+		in = append(in,
+			Input{ID: "hires", Type: TypeBool, Bind: Bind{"hires"}, Label: "Highres fix", Advanced: true, Default: false,
+				Help: "Upscales the image and refines it at the larger size."},
+			Input{ID: "hires_scale", Type: TypeFloat, Bind: Bind{"hires_scale"}, Label: "Highres scale", Advanced: true,
+				Min: f64(1), Max: f64(4), Step: 0.05, Default: 1.5, VisibleIf: on},
+			Input{ID: "hires_strength", Type: TypeFloat, Bind: Bind{"hires_strength"}, Label: "Highres denoise", Advanced: true,
+				Min: f64(0.05), Max: f64(1), Step: 0.01, Default: 0.5, VisibleIf: on},
+			Input{ID: "hires_upscaler", Type: TypeEnum, Bind: Bind{"hires_upscaler"}, Label: "Highres upscaler", Advanced: true,
+				Options: opts("latent", "latent_bicubic", "lanczos"), Default: "latent", VisibleIf: on,
+				Help: "Add an upscaler model under Model files and the option \"model\" to use it."})
+	}
 	if can("loras") {
 		in = append(in, Input{ID: "loras", Type: TypeLoRAStack, Bind: Bind{"loras"}, Label: "LoRAs", AllowExternal: true,
 			Max: f64(4), StrengthRange: &NumericRange{Min: -2, Max: 2, Step: 0.05}})

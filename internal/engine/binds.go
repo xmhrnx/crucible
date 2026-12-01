@@ -30,6 +30,13 @@ var Binds = []BindInfo{
 	{"ref_images", []string{"image"}, "Reference images."},
 	{"mask", []string{"mask"}, "Inpainting mask."},
 	{"loras", []string{"lora_stack"}, "LoRAs and strengths."},
+	{"sigmas", []string{"text"}, "Explicit noise schedule: descending values ending in 0, or a preset name."},
+	{"hires", []string{"bool"}, "Run the highres-fix second pass."},
+	{"hires_upscaler", []string{"enum"}, "How the highres pass upscales: latent, lanczos, model, …"},
+	{"hires_scale", []string{"float"}, "Highres pass size, as a multiple of the first."},
+	{"hires_steps", []string{"int"}, "Highres pass steps; 0 uses the first pass's."},
+	{"hires_strength", []string{"float"}, "Highres pass denoising strength."},
+	{"hires_sigmas", []string{"text"}, "Explicit noise schedule for the highres pass."},
 }
 
 // Samplers are the sample_method values the engine accepts (the pinned

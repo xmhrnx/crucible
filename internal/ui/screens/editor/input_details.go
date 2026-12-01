@@ -95,7 +95,9 @@ func defaultProp(d *Draft, i int) giode.Element {
 		},
 		func(v string) {
 			switch {
-			case strings.TrimSpace(v) == "":
+			case v == "" || (strings.TrimSpace(v) == "" && in.Type != manifest.TypeText):
+				// A text default may be only spaces: a negative prompt of " "
+				// encodes differently from none.
 				in.Default = nil
 			case in.Type == manifest.TypeText || in.Type == manifest.TypeEnum || in.Type == manifest.TypeSize:
 				in.Default = v

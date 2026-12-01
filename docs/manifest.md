@@ -83,6 +83,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `vae` | component, or array of components | The VAE that turns latents into pixels and back. An array is allowed only for architectures that need more than one. When omitted, the VAE inside `model` is used, if the architecture has one. |
 | `text_encoders` | array of [text encoder](#text-encoder-object) | The text (and vision-language) encoders. Each has a `role`; the roles each architecture needs are in [Architectures](#architectures). |
 | `preview_decoder` | [component](#component-object) | A tiny decoder (TAESD-style) used only for the live preview while sampling. Without it there's no live preview; the final image is unaffected. |
+| `upscaler` | [component](#component-object) | An image upscaler model for the highres pass (`hires_upscaler` `model`); downloads go to `upscale_models`. stable-diffusion.cpp loads 4× ESRGAN (RRDBNet, e.g. 4x-UltraSharp, RealESRGAN_x4plus) and MoSR files; the PyTorch backend loads anything ComfyUI's Load Upscale Model does. |
 | `loras` | array of [LoRA](#lora-object) | LoRAs that ship with this manifest. They appear in the run form's LoRA stack when a `lora_stack` input allows manifest LoRAs. |
 
 ### Component object
@@ -381,6 +382,13 @@ valid names when one is wrong.
 | `ref_images` | `image` | Reference images for edit models. |
 | `mask` | `mask` | Inpainting mask. |
 | `loras` | `lora_stack` | LoRAs and their strengths. |
+| `sigmas` | `text` | An explicit noise schedule that replaces the scheduler's: descending noise levels ending in 0, one more than the steps (`"14.61, 7.8, 3.5, 1.2, 0"`), or a preset name (`minimax-h3-image`, `qwen-image-2.1-turbo`, …). In `fixed` it may also be an array of numbers. The levels are the model's own sigmas: about 14.6 down to 0 for SD 1.x/SDXL, 1 down to 0 for flow models (Flux, Qwen, SD3). |
+| `hires` | `bool` | Runs the highres-fix pass: the image is upscaled and refined at the larger size with the same model and prompt. The other `hires_*` targets apply only while it's on. |
+| `hires_upscaler` | `enum` | How the pass upscales: `latent` (default), `latent_nearest`, `latent_nearest_exact`, `latent_antialiased`, `latent_bicubic`, `latent_bicubic_antialiased`, `lanczos`, `nearest`, `model` (the `upscaler` component; the default when the manifest has one) or `none`. |
+| `hires_scale` | `float` | Size of the pass as a multiple of the first image (default 2). The result follows the model's size granularity, so 320 × 1.5 on SD 1.x gives 512. |
+| `hires_steps` | `int` | Steps of the pass; 0 or unset uses the first pass's. |
+| `hires_strength` | `float` | Denoising strength of the pass (default 0.7). |
+| `hires_sigmas` | `text` | An explicit noise schedule for the pass, as `sigmas`; it replaces `hires_steps` and `hires_strength`. |
 
 ---
 

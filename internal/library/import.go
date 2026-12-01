@@ -51,6 +51,9 @@ func Import(src, dir string) (string, error) {
 	if c.PreviewDecoder != nil {
 		c.PreviewDecoder.Path = abs(c.PreviewDecoder.Path)
 	}
+	if c.Upscaler != nil {
+		c.Upscaler.Path = abs(c.Upscaler.Path)
+	}
 	for i := range c.LoRAs {
 		c.LoRAs[i].Path = abs(manifest.File(c.LoRAs[i].Path)).Files[0]
 	}

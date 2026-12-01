@@ -32,7 +32,32 @@ type Params struct {
 	RefImages      []string `json:"ref_images,omitempty"`
 	Mask           string   `json:"mask,omitempty"`
 	LoRAs          []LoRA   `json:"loras,omitempty"`
+	// Sigmas replaces the scheduler's schedule: descending noise levels,
+	// one more than the steps.
+	Sigmas []float64 `json:"sigmas,omitempty"`
+	// Hires is a second pass at a larger size; nil or disabled skips it.
+	Hires *Hires `json:"hires,omitempty"`
 }
+
+// Hires is the highres-fix pass: the first image is upscaled (in latent
+// space, by resampling, or with an upscaler model) and refined with the
+// same model and prompt.
+type Hires struct {
+	Enabled bool `json:"enabled"`
+	// Upscaler is latent, latent_nearest, latent_nearest_exact,
+	// latent_antialiased, latent_bicubic, latent_bicubic_antialiased,
+	// lanczos, nearest, model or none.
+	Upscaler  string    `json:"upscaler,omitempty"`
+	ModelPath string    `json:"model_path,omitempty"`
+	Scale     float64   `json:"scale,omitempty"`
+	Steps     int       `json:"steps,omitempty"`
+	Strength  float64   `json:"strength,omitempty"`
+	Sigmas    []float64 `json:"sigmas,omitempty"`
+}
+
+// HiresUpscalers are the valid Hires.Upscaler values.
+var HiresUpscalers = []string{"latent", "latent_nearest", "latent_nearest_exact", "latent_antialiased", "latent_bicubic",
+	"latent_bicubic_antialiased", "lanczos", "nearest", "model", "none"}
 
 // Timings is the time spent in each phase of a job.
 type Timings struct {

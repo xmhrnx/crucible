@@ -25,7 +25,7 @@
     "fixed": {
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/bindTarget" },
-      "additionalProperties": { "type": ["number", "string", "boolean"] }
+      "additionalProperties": { "anyOf": [{ "type": ["number", "string", "boolean"] }, { "type": "array", "items": { "type": "number" } }] }
     },
     "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" } },
     "presets": { "type": "array", "items": { "$ref": "#/$defs/preset" } },
@@ -144,6 +144,7 @@
         },
         "text_encoders": { "type": "array", "items": { "$ref": "#/$defs/textEncoder" } },
         "preview_decoder": { "$ref": "#/$defs/component" },
+        "upscaler": { "$ref": "#/$defs/component" },
         "loras": { "type": "array", "items": { "$ref": "#/$defs/lora" } }
       },
       "anyOf": [{ "required": ["model"] }, { "required": ["diffusion_model"] }]
@@ -170,7 +171,8 @@
       "enum": [
         "prompt", "negative_prompt", "sample_steps", "cfg_scale", "img_cfg_scale", "guidance",
         "sample_method", "scheduler", "width", "height", "seed", "batch_count", "strength",
-        "clip_skip", "eta", "flow_shift", "init_image", "ref_images", "mask", "loras"
+        "clip_skip", "eta", "flow_shift", "init_image", "ref_images", "mask", "loras",
+        "sigmas", "hires", "hires_upscaler", "hires_scale", "hires_steps", "hires_strength", "hires_sigmas"
       ]
     },
     "visibleIf": {

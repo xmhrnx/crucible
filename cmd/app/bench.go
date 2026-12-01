@@ -16,13 +16,18 @@ func bench(args []string) int {
 		fmt.Fprintln(os.Stderr, "bench:", err)
 		return 2
 	}
-	h, err := newHeadless(f.backend, os.TempDir())
+	h, err := newHeadless(os.TempDir())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "bench:", err)
 		return 1
 	}
 	defer h.close()
-	if err := h.start(); err != nil {
+	first, err := plan(f)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "bench:", err)
+		return 1
+	}
+	if err := h.start(jobs.BackendOf(first[0])); err != nil {
 		fmt.Fprintln(os.Stderr, "bench:", err)
 		return 1
 	}

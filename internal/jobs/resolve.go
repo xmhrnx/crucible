@@ -77,6 +77,9 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 			}
 		}
 	}
+	if err := hiresModel(&p, m, base); err != nil {
+		return p, err
+	}
 	if p.Width == 0 || p.Height == 0 {
 		p.Width, p.Height = 1024, 1024
 	}
@@ -87,6 +90,28 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 		p.SampleMethod = "euler"
 	}
 	return p, nil
+}
+
+// hiresModel fills the highres pass's upscaler model from the manifest's
+// upscaler component, and drops a disabled pass.
+func hiresModel(p *engine.Params, m *manifest.Manifest, base string) error {
+	if p.Hires == nil || !p.Hires.Enabled {
+		p.Hires = nil
+		return nil
+	}
+	var files []string
+	for _, s := range manifest.Slots(m) {
+		if s.Role == "upscaler" {
+			files, _ = s.Path.Expand(base)
+		}
+	}
+	switch {
+	case len(files) > 0 && (p.Hires.Upscaler == "" || p.Hires.Upscaler == "model"):
+		p.Hires.Upscaler, p.Hires.ModelPath = "model", files[0]
+	case p.Hires.Upscaler == "model":
+		return errors.New("the highres pass is set to upscale with a model, but the manifest has no upscaler model")
+	}
+	return nil
 }
 
 func isEmpty(v any) bool {
@@ -148,6 +173,12 @@ func setBind(p *engine.Params, name string, v any) error {
 	case "seed":
 		p.Seed = int64(f)
 		return needNum()
+	case "sigmas":
+		sig, err := engine.ParseSigmas(sigmaText(v))
+		p.Sigmas = sig
+		return err
+	case "hires", "hires_upscaler", "hires_scale", "hires_steps", "hires_strength", "hires_sigmas":
+		return setHires(p, name, v, f, isNum)
 	default:
 		return fmt.Errorf("can't set %s here", name)
 	}

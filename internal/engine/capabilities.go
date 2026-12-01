@@ -63,6 +63,7 @@ type Capability struct {
 var commonBinds = []string{
 	"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler",
 	"width", "height", "seed", "batch_count", "strength", "eta", "init_image", "mask", "loras",
+	"sigmas", "hires", "hires_upscaler", "hires_scale", "hires_steps", "hires_strength", "hires_sigmas",
 }
 
 func with(base []string, extra ...string) []string {

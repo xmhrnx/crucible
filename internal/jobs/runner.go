@@ -122,6 +122,13 @@ func (r *Runner) fail(err error) {
 	}
 }
 
+// StartWorkerFor launches the worker for a backend before any job is
+// queued.
+func (r *Runner) StartWorkerFor(backend string) {
+	r.workerBackend = backend
+	r.StartWorker()
+}
+
 // StartWorker launches the worker if it isn't running, for the backend
 // the next job needs.
 func (r *Runner) StartWorker() {
