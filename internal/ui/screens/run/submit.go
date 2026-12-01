@@ -16,7 +16,7 @@ import (
 // submit plans jobs from the form and queues them. now puts them at the
 // front of the queue (Run); otherwise they go to the end (Queue).
 func submit(s *store.Store, f *store.Form, now bool) error {
-	e := s.Entry(f.Path)
+	e := s.FreshEntry(f.Path)
 	if e == nil {
 		return fmt.Errorf("the manifest is gone")
 	}

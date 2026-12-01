@@ -113,6 +113,7 @@ func Launch() error {
 		s.LastOutput = hist.Entries[n-1].Path
 	}
 	s.ReloadLibrary()
+	s.WatchFiles()
 	go pollMemory(app, runner)
 	app.Post(func() {
 		// The engine every manifest can use is installed on first launch.
