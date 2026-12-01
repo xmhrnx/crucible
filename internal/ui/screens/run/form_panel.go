@@ -1,6 +1,8 @@
 package run
 
 import (
+	"strings"
+
 	"github.com/xmhrnx/giode"
 
 	"crucible/internal/jobs"
@@ -19,11 +21,13 @@ type formPanel struct {
 	bar      *runBar
 	edit     *components.IconAction
 	download *downloadCard
+	torch    *giode.ButtonElement
 	advanced map[string]*advancedSection
 }
 
 func newFormPanel(s *store.Store) *formPanel {
 	p := &formPanel{s: s, bar: newRunBar(s), download: newDownloadCard(s), advanced: map[string]*advancedSection{}}
+	p.torch = components.NewButton(components.ButtonPrimary, "Use PyTorch", "zap", func() { s.SwitchToTorch(s.ActiveEntry()) })
 	p.edit = components.NewIconAction("pencil", "Edit manifest", func() {
 		s.Editing = s.Active
 		s.Go(store.ScreenEditor)
@@ -39,7 +43,10 @@ func (p *formPanel) content() giode.Element {
 		return components.Hidden()
 	}
 	kids := []giode.Element{manifestHeader(e, p.edit), p.download.View(e), fitCard(p.s, f)}
-	if errs := e.Issues; errs.HasErrors() && !store.OnlyDownloadIssues(e) {
+	if errs := e.Issues; store.NeedsTorch(e) {
+		kids = append(kids, components.Banner(components.BannerDanger, "stable-diffusion.cpp can't load this model's files",
+			torchIssue(errs)+". Switch the manifest to the PyTorch backend (ComfyUI's engine), which loads them; it's installed the first time it runs.", p.torch))
+	} else if errs.HasErrors() && !store.OnlyDownloadIssues(e) {
 		kids = append(kids, components.Banner(components.BannerDanger, "This manifest has errors",
 			"Open it in the editor to see each one next to its field."))
 	} else if warns := errs.Without(manifest.FixDownload); len(warns) > 0 && e.Checked && !warns.HasErrors() {
@@ -97,6 +104,16 @@ func (p *formPanel) View() giode.Element {
 		giode.Box(giode.Styles{Height: 1, Width: -1, Background: theme.Border}),
 		p.bar.View(f),
 	)
+}
+
+func torchIssue(is manifest.Issues) string {
+	for _, i := range is {
+		if i.Fix == manifest.FixUseTorch {
+			msg, _, _ := strings.Cut(i.Message, ". The PyTorch backend")
+			return msg
+		}
+	}
+	return ""
 }
 
 // hasTask reports whether the manifest lists a task.

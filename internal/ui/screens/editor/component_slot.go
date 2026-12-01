@@ -24,6 +24,16 @@ func componentSlot(s *store.Store, d *Draft, pointer, label, help string, get fu
 	field := props.Path(s, d.Key(pointer), label, dirOf(d.Path), issues,
 		func() string { return get().String() },
 		func(v string) { set(manifest.File(v)); d.Changed() })
+	if needsTorch(issues) {
+		btn := giode.Keyed("usetorch", d.Path+pointer, func() *giode.ButtonElement {
+			return components.NewButton(components.ButtonSecondary, "Use the PyTorch backend", "zap", func() {
+				d.M.Backend = "torch"
+				d.Structural()
+				s.Toast(giode.ToastInfo, "Backend set to PyTorch. Save the manifest to use it.")
+			})
+		})
+		return giode.Stack(giode.Styles{Width: -1, Gap: 8}, field, btn)
+	}
 	if !needsConvert(issues) || len(spec.Files) != 1 {
 		return field
 	}

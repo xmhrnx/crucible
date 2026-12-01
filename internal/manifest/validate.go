@@ -276,6 +276,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 			case st.Size() < 1024:
 				is.add(Error, slot.Pointer+"/path", "%s is only %d bytes", f, st.Size())
 			default:
+				checkQuant(&is, m, slot, f)
 				if msg := CheckHeader(f, slot.Role, cap); msg != "" {
 					is.add(Warning, slot.Pointer+"/path", "%s", msg)
 				}

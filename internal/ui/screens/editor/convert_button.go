@@ -71,3 +71,13 @@ func needsConvert(issues manifest.Issues) bool {
 	}
 	return false
 }
+
+// needsTorch reports whether issues ask for the PyTorch backend.
+func needsTorch(issues manifest.Issues) bool {
+	for _, is := range issues {
+		if is.Fix == manifest.FixUseTorch {
+			return true
+		}
+	}
+	return false
+}
