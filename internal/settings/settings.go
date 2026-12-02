@@ -22,7 +22,10 @@ type Settings struct {
 	Backend         string   `json:"backend"` // "sdcpp"
 	Device          string   `json:"device"`
 	KeepWorkerAlive bool     `json:"keep_worker_alive"`
-	LastManifest    string   `json:"last_manifest,omitempty"`
+	// MCP serves the app to AI agents over the Model Context Protocol on
+	// this machine (127.0.0.1:7600), read at launch.
+	MCP          bool   `json:"mcp"`
+	LastManifest string `json:"last_manifest,omitempty"`
 	// ModelsFolder is where downloads without a path in their manifest go,
 	// in ComfyUI's layout (diffusion_models, text_encoders, vae, loras…).
 	ModelsFolder string `json:"models_folder"`
@@ -106,6 +109,7 @@ func Defaults() *Settings {
 		Theme:           "dark",
 		Backend:         "sdcpp",
 		KeepWorkerAlive: true,
+		MCP:             true,
 	}
 }
 

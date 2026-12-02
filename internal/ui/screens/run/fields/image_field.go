@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/xmhrnx/giode"
@@ -34,6 +35,9 @@ type imageField struct {
 	last   *components.IconAction
 	clear  *components.IconAction
 	batch  *batchFolder
+	// Per-image prompts for batch mode: the Prompts screen and a JSON file.
+	prompts    *giode.ButtonElement
+	importJSON *components.IconAction
 }
 
 func newImageField(c Ctx) Field {
@@ -99,6 +103,12 @@ func newImageField(c Ctx) Field {
 		f.set(v)
 	})
 	f.batch = newBatchFolder(f)
+	f.prompts = components.NewButton(components.ButtonSecondary, "Prompts per image", "pencil", func() {
+		c.S.OpenPrompts(c.F, c.In.ID)
+	})
+	f.importJSON = components.NewIconAction("upload", "Import per-image prompts (JSON)", func() {
+		c.S.ImportPrompts(c.F, c.In.ID)
+	})
 	return f
 }
 
@@ -145,6 +155,10 @@ func (f *imageField) addPaths(paths []string) {
 	v := f.value()
 	var ok []string
 	for _, p := range paths {
+		if strings.EqualFold(filepath.Ext(p), ".json") && f.has(engine.ModeBatch) {
+			f.c.S.ImportPromptsFile(f.c.F, f.c.In.ID, p)
+			return
+		}
 		if st, err := os.Stat(p); err == nil && st.IsDir() {
 			v.Mode, v.Folder = engine.ModeBatch, p
 			continue
@@ -258,7 +272,43 @@ func (f *imageField) View() giode.Element {
 		actions = append(actions, f.clear.View(false))
 	}
 	kids = append(kids, giode.Row(giode.Styles{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}, actions...))
+	if f.has(engine.ModeBatch) && v.Mode == engine.ModeBatch {
+		kids = append(kids, f.promptsRow(v))
+	}
 	return frame(f.c, giode.Stack(giode.Styles{Gap: theme.Gap2, Width: -1}, kids...))
+}
+
+// promptsRow opens the per-image prompts and says how many images have one.
+func (f *imageField) promptsRow(v jobs.ImageValue) giode.Element {
+	note := "Same prompt for every image"
+	if own := ownPrompts(v); own > 0 {
+		note = fmt.Sprintf("%d with their own prompt", own)
+	}
+	return giode.Row(giode.Styles{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1},
+		f.prompts,
+		giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(note, theme.Caption())),
+		f.importJSON.View(false))
+}
+
+// ownPrompts counts the batch images that have their own prompt, without
+// listing the folder (this runs every frame): the batch's files, and
+// prompts for files under its folder.
+func ownPrompts(v jobs.ImageValue) int {
+	listed := map[string]bool{}
+	for _, p := range v.Paths {
+		listed[p] = true
+	}
+	dir := ""
+	if v.Folder != "" {
+		dir = filepath.Clean(v.Folder) + string(filepath.Separator)
+	}
+	n := 0
+	for p, o := range v.PerImage {
+		if !o.IsZero() && (listed[p] || (dir != "" && strings.HasPrefix(p, dir))) {
+			n++
+		}
+	}
+	return n
 }
 
 func (f *imageField) has(m engine.Mode) bool {

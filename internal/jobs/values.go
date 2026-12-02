@@ -19,6 +19,8 @@ type ImageValue struct {
 	Folder    string      `json:"folder,omitempty"`
 	Glob      string      `json:"glob,omitempty"`
 	Recursive bool        `json:"recursive,omitempty"`
+	// PerImage is what each image changes in batch mode, by image path.
+	PerImage map[string]ImageOverride `json:"per_image,omitempty"`
 }
 
 // LoRAValue is one entry of a LoRA stack.
@@ -49,6 +51,13 @@ func (v Values) Clone() Values {
 		switch t := x.(type) {
 		case ImageValue:
 			t.Paths = append([]string{}, t.Paths...)
+			if t.PerImage != nil {
+				per := make(map[string]ImageOverride, len(t.PerImage))
+				for p, o := range t.PerImage {
+					per[p] = o
+				}
+				t.PerImage = per
+			}
 			out[k] = t
 		case []LoRAValue:
 			out[k] = append([]LoRAValue{}, t...)

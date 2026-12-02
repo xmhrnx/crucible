@@ -112,6 +112,34 @@ go run ./cmd/app bench --manifest examples/sdxl.json --job job.json --runs 3
 
 `job.json` holds input values by input id, e.g. `{"values": {"prompt": "a red fox"}}`.
 
+### Prompts per image
+
+In batch mode an image input runs one job per image. **Prompts per image** (under the image input)
+opens a page with every image of the batch and a prompt box for each; an empty box uses the form's
+prompt. The same list imports from and exports to a JSON file (**Import JSON** / **Export JSON**, or
+drop the file on the image input), so it can be written in another tool:
+
+```json
+{
+  "images": [
+    { "image": "photos/a.png", "prompt": "make it night" },
+    { "image": "photos/b.png", "prompt": "add snow", "negative_prompt": "blurry" },
+    { "image": "photos/c.png", "values": { "steps": 12, "strength": 0.6 } }
+  ]
+}
+```
+
+Image paths are relative to the JSON file (or absolute); `values` sets other inputs by input id for
+that image; a bare array of the same entries works too. From the command line:
+`go run ./cmd/app run --manifest m.json --prompts prompts.json`.
+
+### MCP
+
+The app runs a Model Context Protocol server on `http://127.0.0.1:7600/mcp` (this computer only),
+so AI agents such as Claude Code can see and drive it: read the UI, click, type, drop files, take
+screenshots. Add it to Claude Code with `claude mcp add --transport http crucible
+http://127.0.0.1:7600/mcp`. Settings → Automation turns it off (applies on restart).
+
 A ComfyUI workflow (JSON or a PNG ComfyUI saved) becomes a manifest with **Import**, by dropping it
 on the window, or with `go run ./cmd/app import-comfy workflow.json`: models, LoRAs, prompts,
 sampler settings, KSamplerAdvanced stages, highres passes and FaceDetailer passes carry over. See

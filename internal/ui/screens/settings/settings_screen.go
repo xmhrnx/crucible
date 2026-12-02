@@ -23,6 +23,7 @@ type Screen struct {
 	themeSeg  *giode.SegmentedElement
 	threads   *giode.NumberInputElement
 	keepAlive *giode.SwitchElement
+	mcp       *giode.SwitchElement
 	restart   *giode.ButtonElement
 	engines   []*engineRow
 	downloads *downloadsSection
@@ -66,6 +67,12 @@ func New(s *store.Store) *Screen {
 		s.SaveSettings()
 	})
 	sc.keepAlive.SetChecked(cfg.KeepWorkerAlive)
+	sc.mcp = giode.Input.Switch("").OnChange(func(on bool) {
+		cfg.MCP = on
+		s.SaveSettings()
+		s.Toast(giode.ToastInfo, "Restart Crucible to %s the MCP server", map[bool]string{true: "start", false: "stop"}[on])
+	})
+	sc.mcp.SetChecked(cfg.MCP)
 	sc.restart = components.NewButton(components.ButtonOutline, "Restart worker", "refresh", s.Runner.RestartWorker)
 	sc.downloads = newDownloadsSection(s)
 	sc.engines = []*engineRow{newEngineRow(s, store.EngineSDCpp), newEngineRow(s, store.EngineTorch)}
@@ -108,6 +115,9 @@ func (sc *Screen) content() giode.Element {
 			settingRow("CPU threads", threads, sc.threads),
 			settingRow("Keep the worker running", "Start the engine with the app and keep it between runs, so the first job starts sooner.", sc.keepAlive),
 		),
+		components.Section("Automation", nil,
+			settingRow("MCP server", sc.mcpStatus(), sc.mcp),
+		),
 		components.Section("About", nil,
 			components.KVRow("App version", jobs.AppVersion),
 			components.KVRow("Worker protocol", itoa(worker.ProtocolVersion)),
@@ -130,4 +140,15 @@ func (sc *Screen) engineViews() []giode.Element {
 		out[i] = e.View()
 	}
 	return out
+}
+
+// mcpStatus says where agents reach the app, or why they can't.
+func (sc *Screen) mcpStatus() string {
+	if addr := sc.s.App.MCPAddress(); addr != "" {
+		return "AI agents such as Claude Code can see and drive the app at http://" + addr + "/mcp (this computer only). Changes apply on restart."
+	}
+	if sc.s.Settings.MCP {
+		return "On at the next start: agents connect to http://127.0.0.1:7600/mcp (this computer only)."
+	}
+	return "Off. Turn it on to let AI agents such as Claude Code see and drive the app; applies on restart."
 }

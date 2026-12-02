@@ -35,6 +35,7 @@ var screenTitles = map[store.Screen]string{
 	store.ScreenSettings:  "Settings",
 	store.ScreenLogs:      "Logs",
 	store.ScreenDownloads: "Downloads",
+	store.ScreenPrompts:   "Prompts per image",
 }
 
 // View lays the bar out with the current screen and model.

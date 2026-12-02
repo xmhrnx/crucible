@@ -61,7 +61,11 @@ func Launch() error {
 		Font:            theme.FontUI,
 		Background:      "theme.background",
 		FileDropTargets: true,
-		OnFileDrop:      func(paths []string) { root.dropFiles(paths) },
+		// AI agents (Claude Code and others) can see and drive the app on
+		// http://127.0.0.1:7600/mcp; GIODE_MCP=1 turns it on regardless.
+		MCP:        cfg.MCP,
+		MCPOptions: giode.MCPOptions{Name: appinfo.Name, Version: jobs.AppVersion},
+		OnFileDrop: func(paths []string) { root.dropFiles(paths) },
 		// Stop the engine with the window, whatever it is doing, so it can't
 		// keep the GPU busy after the app is gone.
 		OnShutdown:    func() { killWorker() },

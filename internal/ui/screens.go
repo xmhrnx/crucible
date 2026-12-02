@@ -5,6 +5,7 @@ import (
 	"crucible/internal/ui/screens/editor"
 	"crucible/internal/ui/screens/history"
 	"crucible/internal/ui/screens/logs"
+	"crucible/internal/ui/screens/prompts"
 	"crucible/internal/ui/screens/queue"
 	"crucible/internal/ui/screens/settings"
 	"crucible/internal/ui/screens/wizard"
@@ -23,6 +24,7 @@ func addScreens(r *Root) {
 	r.screens[store.ScreenSettings] = settings.New(r.s)
 	r.screens[store.ScreenLogs] = logs.New(r.s)
 	r.screens[store.ScreenDownloads] = downloads.New(r.s)
+	r.screens[store.ScreenPrompts] = prompts.New(r.s)
 }
 
 // newManifest opens the new-manifest wizard.

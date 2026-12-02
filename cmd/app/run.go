@@ -18,7 +18,7 @@ type jobFile struct {
 }
 
 type runFlags struct {
-	manifest, job, input, out string
+	manifest, job, input, prompts, out string
 	runs                      int
 }
 
@@ -28,6 +28,7 @@ func parseRunFlags(name string, args []string) (runFlags, error) {
 	fs.StringVar(&f.manifest, "manifest", "", "manifest file")
 	fs.StringVar(&f.job, "job", "", "job JSON with input values")
 	fs.StringVar(&f.input, "input", "", "folder of input images (batch mode)")
+	fs.StringVar(&f.prompts, "prompts", "", "per-image prompts JSON (batch mode): {\"images\": [{\"image\": \"a.png\", \"prompt\": \"…\"}, …]}")
 	fs.StringVar(&f.out, "out", "", "output folder (default: the app's)")
 	fs.IntVar(&f.runs, "runs", 3, "bench: number of runs")
 	if err := fs.Parse(args); err != nil {
@@ -65,10 +66,22 @@ func plan(f runFlags) ([]*jobs.Job, error) {
 	if err != nil {
 		return nil, err
 	}
-	if f.input != "" {
+	if f.input != "" || f.prompts != "" {
+		iv := jobs.ImageValue{Mode: engine.ModeBatch, Folder: f.input, Glob: "*"}
+		if f.prompts != "" {
+			paths, per, err := jobs.ReadPromptSheet(f.prompts)
+			if err != nil {
+				return nil, err
+			}
+			if f.input == "" {
+				iv.Folder, iv.Paths = "", paths
+			}
+			iv.PerImage = per
+		}
 		for _, in := range doc.Manifest.Inputs {
 			if in.Type == manifest.TypeImage {
-				vals[in.ID] = jobs.ImageValue{Mode: engine.ModeBatch, Folder: f.input, Glob: "*"}
+				vals[in.ID] = iv
+				break
 			}
 		}
 	}

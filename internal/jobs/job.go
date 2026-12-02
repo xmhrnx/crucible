@@ -174,11 +174,33 @@ func Plan(doc *manifest.Doc, v Values) ([]*Job, error) {
 	seed := seedOf(m, v)
 	group := newID()
 	jobs := make([]*Job, 0, len(groups))
+	imgID, per := perImage(m, v)
 	for i, imgs := range groups {
 		s := seed.next(i, v.batch(m))
-		p, err := Resolve(m, doc.Dir(), v, imgs, s)
+		jv, prompt, negative := v, "", ""
+		if len(imgs) == 1 && per != nil {
+			if o, ok := per[imgs[0]]; ok && !o.IsZero() {
+				if jv, prompt, negative, err = applyOverride(m, v, o); err != nil {
+					return nil, fmt.Errorf("%s: %w", filepath.Base(imgs[0]), err)
+				}
+			}
+		}
+		p, err := Resolve(m, doc.Dir(), jv, imgs, s)
 		if err != nil {
 			return nil, err
+		}
+		if prompt != "" {
+			p.Prompt = prompt
+		}
+		if negative != "" {
+			p.NegativePrompt = negative
+		}
+		jv = jv.Clone()
+		if iv, ok := jv[imgID].(ImageValue); ok && imgID != "" {
+			// Each job keeps its own prompt in its values; the whole
+			// batch's list would be copied into every output's metadata.
+			iv.PerImage = nil
+			jv[imgID] = iv
 		}
 		name := "txt2img"
 		if len(imgs) > 0 {
@@ -189,11 +211,26 @@ func Plan(doc *manifest.Doc, v Values) ([]*Job, error) {
 		}
 		jobs = append(jobs, &Job{
 			ID: newID(), Group: group, GroupIndex: i, GroupSize: len(groups),
-			ManifestPath: doc.Path, Manifest: m, Values: v.Clone(), Params: p,
+			ManifestPath: doc.Path, Manifest: m, Values: jv, Params: p,
 			InputName: name, InputImages: imgs,
 		})
 	}
 	return jobs, nil
+}
+
+// perImage is the batch image input's id and its per-image overrides.
+func perImage(m *manifest.Manifest, v Values) (string, map[string]ImageOverride) {
+	for _, in := range m.Inputs {
+		if in.Type != manifest.TypeImage || !Visible(in, v) {
+			continue
+		}
+		iv, _ := v[in.ID].(ImageValue)
+		if iv.Mode == engine.ModeBatch {
+			return in.ID, iv.PerImage
+		}
+		return in.ID, nil
+	}
+	return "", nil
 }
 
 func imageGroups(m *manifest.Manifest, v Values) ([][]string, error) {

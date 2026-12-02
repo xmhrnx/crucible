@@ -15,4 +15,7 @@ const (
 	ScreenSettings
 	ScreenLogs
 	ScreenDownloads
+	// ScreenPrompts edits a batch's per-image prompts; it isn't in the
+	// sidebar and opens from the image input.
+	ScreenPrompts
 )
