@@ -103,3 +103,22 @@ func TestMLXIgnoresOtherComponents(t *testing.T) {
 		t.Errorf("on stable-diffusion.cpp the VAE is checked again, got:\n%v", is)
 	}
 }
+
+// A diffusion model the editor moved into components.model is read back
+// as the diffusion model.
+func TestModelPathOnDiTIsDiffusionModel(t *testing.T) {
+	raw := []byte(`{"schema_version":1,"id":"q","name":"q","architecture":"qwen-image-edit","tasks":["edit"],
+		"components":{"model":{"path":"./qwen-image-2.1-Q8_0.gguf"}},"inputs":[]}`)
+	m, err := Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Components.Model != nil || m.Components.DiffusionModel == nil || m.Components.DiffusionModel.Path.String() != "./qwen-image-2.1-Q8_0.gguf" {
+		t.Errorf("got model %v, diffusion_model %v", m.Components.Model, m.Components.DiffusionModel)
+	}
+	sd := []byte(`{"schema_version":1,"id":"s","name":"s","architecture":"sdxl","tasks":["generate"],
+		"components":{"model":{"path":"./sdxl.safetensors"}},"inputs":[]}`)
+	if m, _ := Parse(sd); m.Components.Model == nil {
+		t.Error("an SDXL checkpoint must stay a checkpoint")
+	}
+}

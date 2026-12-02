@@ -245,7 +245,7 @@ the model, and the run view says why.
 `qwen-image-edit` (Qwen Image Edit and 2.1). It loads models in MLX's own layout, which neither
 stable-diffusion.cpp nor the PyTorch backend reads:
 
-- `components.model` is a model folder: one saved by `mflux-save` (quantized or not), or a Hugging
+- `components.diffusion_model` (or `model`) is a model folder: one saved by `mflux-save` (quantized or not), or a Hugging
   Face snapshot of the model (`transformer/`, `text_encoder/`, `vae/`, …). The text encoders and VAE
   come from the folder, so `text_encoders` and `vae` are left out. A folder whose `transformer/`,
   `text_encoder/` or `vae/` holds no `.safetensors` (a single file, a partial conversion, an LLM

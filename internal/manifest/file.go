@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"crucible/internal/engine"
 )
 
 // Doc is a manifest together with where it lives.
@@ -43,7 +45,18 @@ func Parse(raw []byte) (*Manifest, error) {
 	if err := dec.Decode(&m); err != nil {
 		return nil, fmt.Errorf("invalid JSON: %w", err)
 	}
+	normalizeModel(&m)
 	return &m, nil
+}
+
+// normalizeModel reads a components.model path on an architecture without
+// single-file checkpoints as the diffusion model it can only be. The
+// editor's MLX folder field once moved the diffusion model there.
+func normalizeModel(m *Manifest) {
+	c := &m.Components
+	if cap, ok := engine.Lookup(m.Architecture); ok && !cap.SingleFile && c.Model != nil && c.DiffusionModel == nil {
+		c.DiffusionModel, c.Model = c.Model, nil
+	}
 }
 
 // Encode writes a manifest as indented JSON with a trailing newline.
