@@ -65,6 +65,17 @@ As an app instead of running from the terminal:
 giode build -arch arm64 macos     # → dist/macos/Crucible.app
 ```
 
+Installers, with artwork in the app's look (`assets/installer`, drawn by
+`scripts/installer-art.py`; `giode.toml` lays them out):
+
+```bash
+giode build -arch arm64 dmg        # macOS disk image: the app, an arrow to Applications
+```
+
+```bash
+giode build windows-installer      # Windows setup program with Crucible's welcome and header art
+```
+
 For development, `scripts/get-sdcpp.sh` / `scripts\get-sdcpp.ps1` and `scripts/get-torch.sh` /
 `scripts\get-torch.ps1` still set the engines up inside the repository, and
 `scripts/build-sdcpp.sh [cpu|metal|cuda|vulkan]` builds stable-diffusion.cpp from source (another

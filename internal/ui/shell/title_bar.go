@@ -1,30 +1,22 @@
 package shell
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/titlebar"
-
 	"crucible/internal/appinfo"
 	"crucible/internal/ui/store"
-	"crucible/internal/ui/theme"
 )
 
-// TitleBar is the window's own title bar (the window is frameless): what
-// is open, and the system's window buttons in the app's theme. The
-// sidebar carries the brand.
+// TitleBar shows what is open in the window's native frame: on macOS a
+// title row the view lays out under the transparent title bar, beside the
+// native window buttons (title_bar_darwin.go); elsewhere the native
+// title itself (title_bar_other.go). The sidebar carries the brand.
 type TitleBar struct {
-	s   *store.Store
-	bar *titlebar.TitleBar
+	s *store.Store
+	platformBar
 }
 
 // NewTitleBar creates the bar.
 func NewTitleBar(s *store.Store) *TitleBar {
-	bar := giode.TitleBar(s.App, appinfo.Name, giode.Styles{Background: theme.Surface, Color: theme.Muted,
-		FontSize: theme.SizeSM, BorderWidth: 1, BorderColor: theme.Border}).
-		Variant(giode.TitleBarSystemVariant()).
-		TitlePlacement(giode.TitleBarTitleCenter).
-		TitleMaxWidth(560)
-	return &TitleBar{s: s, bar: bar}
+	return &TitleBar{s: s, platformBar: newPlatformBar(s)}
 }
 
 var screenTitles = map[store.Screen]string{
@@ -38,8 +30,8 @@ var screenTitles = map[store.Screen]string{
 	store.ScreenPrompts:   "Prompts per image",
 }
 
-// View lays the bar out with the current screen and model.
-func (t *TitleBar) View() giode.Element {
+// title is the current screen and, on Create and the editor, its model.
+func (t *TitleBar) title() string {
 	title := screenTitles[t.s.Screen]
 	path := t.s.Active
 	if t.s.Screen == store.ScreenEditor {
@@ -48,6 +40,8 @@ func (t *TitleBar) View() giode.Element {
 	if e := t.s.Entry(path); e != nil && (t.s.Screen == store.ScreenRun || t.s.Screen == store.ScreenEditor) {
 		title += " · " + e.Name()
 	}
-	t.bar.Title(title)
-	return t.bar
+	return title
 }
+
+// windowTitle is the title the system shows (window switcher, taskbar).
+func (t *TitleBar) windowTitle() string { return t.title() + " — " + appinfo.Name }

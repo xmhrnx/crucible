@@ -9,3 +9,23 @@ build = 1
 package = "./cmd/app"
 icon = "assets/icon.png"
 description = "Run AI models locally. Images first."
+
+[macos.dmg]
+# The disk image's window: drawn by scripts/installer-art.py in the app's
+# look, with the app on the ember glow and the arrow to Applications.
+background = "assets/installer/dmg-background.png"
+background_2x = "assets/installer/dmg-background@2x.png"
+window_size = [660, 400]
+icon_size = 128
+text_size = 13
+app_position = [165, 200]
+applications_position = [495, 200]
+
+[windows.installer]
+desktop_shortcut = true
+welcome_image = "assets/installer/windows-welcome.png"
+header_image = "assets/installer/windows-header.png"
+welcome_title = "Welcome to Crucible"
+welcome_text = "Crucible runs image models on your own computer: no node graph, no cloud.\n\nSetup installs the app for you alone; it doesn't need administrator rights.\n\nOn its first start Crucible downloads the stable-diffusion.cpp engine built for your graphics card."
+finish_title = "Crucible is ready"
+finish_text = "Open Crucible from the Start menu or the desktop.\n\nPick a model from the examples, or import a ComfyUI workflow, and start creating."
