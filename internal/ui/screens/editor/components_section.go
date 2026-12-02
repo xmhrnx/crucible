@@ -20,6 +20,9 @@ var roleHelp = map[string]string{
 
 // componentsSection edits the model files the architecture needs.
 func componentsSection(s *store.Store, d *Draft) giode.Element {
+	if d.M.IsMLX() {
+		return mlxComponentsSection(s, d)
+	}
 	m := d.M
 	cap, _ := engine.Lookup(m.Architecture)
 	c := &m.Components

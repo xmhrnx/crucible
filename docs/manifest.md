@@ -247,7 +247,9 @@ stable-diffusion.cpp nor the PyTorch backend reads:
 
 - `components.model` is a model folder: one saved by `mflux-save` (quantized or not), or a Hugging
   Face snapshot of the model (`transformer/`, `text_encoder/`, `vae/`, …). The text encoders and VAE
-  come from the folder, so `text_encoders` and `vae` are left out.
+  come from the folder, so `text_encoders` and `vae` are left out. A folder without `transformer/`
+  and `vae/` (a single file, or an LLM converted with mlx-lm) is reported as an error, since mflux
+  can't load it. In the editor, the Browse button next to "Model folder" picks the folder.
 - With no model component, `engine_options.mlx_model` names it and mflux downloads it into the
   Hugging Face cache on the first run. FLUX.1 dev is gated: set the Hugging Face token in Settings.
 

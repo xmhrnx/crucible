@@ -15,6 +15,17 @@ class Canceled(Exception):
     pass
 
 
+def check_folder(folder):
+    """Fails with a clear message for a folder mflux can't load, before
+    mflux fails somewhere inside its loader."""
+    if not os.path.isdir(folder):
+        raise ValueError("model folder %s doesn't exist" % folder)
+    missing = [d + "/" for d in ("transformer", "vae") if not os.path.isdir(os.path.join(folder, d))]
+    if missing:
+        raise ValueError("%s isn't an mflux model folder: it has no %s (mflux loads the diffusers layout "
+                         "that mflux-save writes and Hugging Face repos have)" % (folder, " or ".join(missing)))
+
+
 class StepReporter:
     """mflux step callback: reports progress and stops a canceled job by
     raising KeyboardInterrupt, which mflux turns into a clean stop."""
@@ -105,7 +116,9 @@ class Engine:
         folder = (files.get("model") or files.get("diffusion_model") or [None])[0]
         alias = options.get("mlx_model") or models.DEFAULT_ALIAS[arch]
         base = options.get("mlx_base_model") or None
-        if "/" in alias and not folder:
+        if folder:
+            check_folder(folder)
+        elif "/" in alias:
             folder = alias  # a Hugging Face repo id: mflux downloads it
         config = ModelConfig.from_name(model_name=alias, base_model=base)
         cls = models.model_class(arch, config.model_name)

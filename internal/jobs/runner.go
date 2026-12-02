@@ -189,7 +189,7 @@ func (r *Runner) EngineReady(backend string, err error) {
 // reason and the default worker takes over the rest.
 func (r *Runner) cannotStart(err error) {
 	r.failQueuedFor(r.workerBackend, err)
-	r.State = WorkerStopped
+	r.State, r.Notice = WorkerStopped, ""
 	if r.workerBackend != "sdcpp" {
 		r.workerBackend = "sdcpp"
 		r.changed()

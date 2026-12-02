@@ -107,6 +107,11 @@ func TestMLXWorker(t *testing.T) {
 		t.Fatalf("ready %+v", ev)
 	}
 	folder := t.TempDir()
+	for _, sub := range []string{"transformer", "vae", "text_encoder"} {
+		if err := os.Mkdir(filepath.Join(folder, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
 	w.send(worker.Request{ID: "l", Type: worker.ReqLoad, Load: &engine.LoadSpec{Architecture: "flux-dev",
 		Files: map[string][]string{"model": {folder}}, Options: engine.Options{Quantize: 4}}})
 	w.until("l", worker.EvLoaded)

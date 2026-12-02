@@ -334,7 +334,9 @@ func CheckFiles(m *Manifest, base string) Issues {
 			case err != nil:
 				is.add(sev, slot.Pointer+"/path", "missing file: %s", f)
 			case st.IsDir() && m.IsMLX() && (slot.Role == "model" || slot.Role == "diffusion_model"):
-				// mflux loads a model folder.
+				if msg := checkMLXFolder(f); msg != "" {
+					is.add(Error, slot.Pointer+"/path", "%s", msg)
+				}
 			case st.IsDir():
 				is.add(Error, slot.Pointer+"/path", "%s is a folder", f)
 			case m.IsMLX():

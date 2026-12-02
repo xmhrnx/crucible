@@ -46,6 +46,15 @@ func TestMLXModelFolder(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(folder, "transformer"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	m0 := Template("flux-dev")
+	m0.ID, m0.Backend = "t", "mlx"
+	m0.Components = Components{Model: &Component{Path: File("./flux-dev-4bit")}}
+	if is := CheckFiles(m0, dir); !strings.Contains(fmt.Sprint(is), "no vae/") {
+		t.Errorf("a folder without vae/ should be an error, got:\n%v", is)
+	}
+	if err := os.MkdirAll(filepath.Join(folder, "vae"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	m := Template("flux-dev")
 	m.ID = "t"
 	m.Backend = "mlx"

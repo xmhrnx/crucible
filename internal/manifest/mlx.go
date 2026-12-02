@@ -2,6 +2,8 @@ package manifest
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -14,6 +16,25 @@ func (m *Manifest) UsesSDCpp() bool { return m.Backend == "" || m.Backend == "sd
 
 // IsMLX reports whether the MLX backend runs the manifest.
 func (m *Manifest) IsMLX() bool { return m.Backend == "mlx" }
+
+// mlxSubfolders are the parts every mflux model folder has, in the
+// diffusers layout mflux-save also writes.
+var mlxSubfolders = []string{"transformer", "vae"}
+
+// checkMLXFolder reports what keeps mflux from loading a model folder.
+func checkMLXFolder(dir string) string {
+	var missing []string
+	for _, sub := range mlxSubfolders {
+		if st, err := os.Stat(filepath.Join(dir, sub)); err != nil || !st.IsDir() {
+			missing = append(missing, sub+"/")
+		}
+	}
+	if len(missing) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s isn't an mflux model folder: it has no %s. mflux loads the diffusers layout (transformer/, text_encoder/, vae/, …) that mflux-save writes and Hugging Face repos have; single files and mlx-lm conversions don't load",
+		filepath.Base(dir), strings.Join(missing, " or "))
+}
 
 // checkMLX checks what the MLX backend needs: one of its architectures,
 // a model folder or an mflux model name, and no passes it can't run.
