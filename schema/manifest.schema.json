@@ -6,6 +6,10 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "id", "name", "architecture", "tasks", "components", "inputs"],
+  "if": { "required": ["backend"], "properties": { "backend": { "const": "mlx" } } },
+  "else": {
+    "properties": { "components": { "anyOf": [{ "required": ["model"] }, { "required": ["diffusion_model"] }] } }
+  },
   "properties": {
     "$schema": { "type": "string" },
     "schema_version": { "const": 1 },
@@ -173,8 +177,7 @@
           }
         },
         "loras": { "type": "array", "items": { "$ref": "#/$defs/lora" } }
-      },
-      "anyOf": [{ "required": ["model"] }, { "required": ["diffusion_model"] }]
+      }
     },
     "engine_options": {
       "type": "object", "additionalProperties": false,
@@ -191,7 +194,10 @@
         "max_vram": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
         "disable_segmented_compute": { "type": "boolean" },
         "lora_apply_mode": { "enum": ["auto", "immediately", "at_runtime"] },
-        "reference_size": { "type": "integer", "minimum": 0 }
+        "reference_size": { "type": "integer", "minimum": 0 },
+        "mlx_model": { "type": "string" },
+        "mlx_base_model": { "type": "string" },
+        "quantize": { "enum": [0, 3, 4, 5, 6, 8] }
       }
     },
     "detailer": {

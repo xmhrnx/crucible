@@ -1,0 +1,2 @@
+class StopImageGenerationException(Exception):
+    pass

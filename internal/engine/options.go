@@ -33,6 +33,17 @@ type Options struct {
 	// ReferenceSize caps the short side of reference images in pixels;
 	// 0 uses the architecture's default.
 	ReferenceSize int `json:"reference_size,omitempty"`
+	// MLXModel is the MLX backend's model: an mflux alias ("dev",
+	// "schnell", "dev-kontext", "qwen-image", "qwen-image-2.1", …) or a
+	// Hugging Face repo id that mflux downloads. With a model folder in
+	// components it names the folder's family.
+	MLXModel string `json:"mlx_model,omitempty"`
+	// MLXBaseModel is the family of a third-party MLX repo or folder mflux
+	// doesn't know by name ("dev", "qwen-image" …).
+	MLXBaseModel string `json:"mlx_base_model,omitempty"`
+	// Quantize has the MLX backend quantize the weights to this many bits
+	// (3, 4, 5, 6 or 8) as it loads them; 0 keeps them as they are.
+	Quantize int `json:"quantize,omitempty"`
 }
 
 // Threads is a thread count; 0 means "auto".

@@ -81,6 +81,11 @@ type phase struct {
 // Check estimates whether m runs on hw at width×height.
 func Check(m *manifest.Manifest, base string, hw hwinfo.Info, width, height int) Report {
 	var r Report
+	if m.IsMLX() {
+		// mflux's memory use isn't modelled; a model folder's size says
+		// little about it after load-time quantization.
+		return r
+	}
 	opts := engine.Options{}
 	if m.EngineOptions != nil {
 		opts = *m.EngineOptions

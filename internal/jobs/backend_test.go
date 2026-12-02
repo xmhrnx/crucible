@@ -16,11 +16,18 @@ func TestBackendOf(t *testing.T) {
 		{"sdcpp", "a.safetensors", "sdcpp"},
 		{"torch", "a.safetensors", "torch"},
 		{"torch", "a.GGUF", "torch-gguf"},
+		{"mlx", "./flux-dev-4bit", "mlx"},
 	}
 	for _, c := range cases {
 		if got := BackendOf(mk(c.backend, c.path)); got != c.want {
 			t.Errorf("%s %s: got %s, want %s", c.backend, c.path, got, c.want)
 		}
+	}
+}
+
+func TestFamily(t *testing.T) {
+	if family("torch-gguf") != family("torch") || family("mlx") == family("torch") || family("mlx") == family("sdcpp") {
+		t.Error("torch and torch-gguf are one engine; mlx and sdcpp are their own")
 	}
 }
 

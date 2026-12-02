@@ -21,9 +21,14 @@ The app downloads and installs the engines it runs; nothing is compiled and no s
   model code) and ComfyUI-GGUF at pinned commits. It runs headless: no ComfyUI server, node graph or
   UI. ComfyUI and ComfyUI-GGUF are GPL-3.0; the app downloads them rather than shipping them. The
   worker is `pyworker/crucible_torch`, embedded in the app.
+- **MLX** (Apple Silicon only): installed the first time a manifest with `"backend": "mlx"` runs, or
+  from Settings → Engines. A private Python with [mflux](https://github.com/filipstrand/mflux)
+  0.24.0, for MLX-format models (FLUX.1 dev/schnell/Krea, Kontext, Qwen Image and Qwen Image Edit,
+  including 2.1). The worker is `pyworker/crucible_mlx`. See
+  [The MLX backend](docs/manifest.md#the-mlx-backend).
 
 Settings → Engines shows what's installed, its progress while installing, and reinstalls or updates
-either engine. Engines go in `%LocalAppData%\Crucible\engines` on Windows,
+any engine. Engines go in `%LocalAppData%\Crucible\engines` on Windows,
 `~/Library/Application Support/Crucible/engines` on macOS and `~/.local/share/crucible/engines` on
 Linux (`CRUCIBLE_ENGINES_DIR` overrides it). Jobs on different backends can share a queue; the app
 switches workers between them. `examples/minimax-h3-image-torch.json` is MiniMax H3 Image on the

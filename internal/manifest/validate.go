@@ -38,8 +38,11 @@ func Semantic(m *Manifest) Issues {
 		is.add(Error, "/architecture", "unknown architecture %q; valid: %s", m.Architecture, strings.Join(keys, ", "))
 		return is
 	}
-	if !cap.SDCpp && m.Backend != "torch" {
+	if !cap.SDCpp && m.UsesSDCpp() {
 		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s", cap.Label)
+	}
+	if m.IsMLX() {
+		checkMLX(&is, m)
 	}
 	checkDistilled(&is, m, cap)
 	checkModelArgs(&is, m)
@@ -49,7 +52,9 @@ func Semantic(m *Manifest) Issues {
 	ids := checkInputs(&is, m, cap)
 	checkFixed(&is, m, cap)
 	checkHiresModel(&is, m)
-	checkPasses(&is, m)
+	if !m.IsMLX() {
+		checkPasses(&is, m)
+	}
 	checkPresets(&is, m, ids)
 	return is
 }
@@ -76,10 +81,11 @@ func checkDistilled(is *Issues, m *Manifest, cap engine.Capability) {
 
 func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
 	c := m.Components
-	if c.Model != nil && !cap.SingleFile {
+	mlx := m.IsMLX() // a model folder holds everything; checkMLX checks it
+	if c.Model != nil && !cap.SingleFile && !mlx {
 		is.add(Error, "/components/model", "%s has no single-file checkpoints; use diffusion_model", cap.Label)
 	}
-	if c.Model == nil && c.DiffusionModel == nil {
+	if c.Model == nil && c.DiffusionModel == nil && !mlx {
 		is.add(Error, "/components", "needs model or diffusion_model")
 	}
 	if len(c.VAE.Items) > max(cap.VAECount, 1) {
@@ -96,7 +102,7 @@ func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
 		}
 		seen[te.Role] = true
 	}
-	if c.Model == nil {
+	if c.Model == nil && !mlx {
 		for _, r := range cap.RequiredRoles {
 			if !seen[r] {
 				is.add(Error, "/components/text_encoders", "missing the %s text encoder %s needs", r, cap.Label)
@@ -327,8 +333,14 @@ func CheckFiles(m *Manifest, base string) Issues {
 					Message: fmt.Sprintf("not downloaded yet: %s%s", filepath.Base(f), sizeNote(slot.Download.Size))})
 			case err != nil:
 				is.add(sev, slot.Pointer+"/path", "missing file: %s", f)
+			case st.IsDir() && m.IsMLX() && (slot.Role == "model" || slot.Role == "diffusion_model"):
+				// mflux loads a model folder.
 			case st.IsDir():
 				is.add(Error, slot.Pointer+"/path", "%s is a folder", f)
+			case m.IsMLX():
+				if slot.Role == "model" || slot.Role == "diffusion_model" {
+					is.add(Error, slot.Pointer+"/path", "the MLX backend loads a model folder (as mflux saves it or Hugging Face has it), not the single file %s", filepath.Base(f))
+				}
 			case st.Size() < 1024:
 				is.add(Error, slot.Pointer+"/path", "%s is only %d bytes", f, st.Size())
 			default:
@@ -337,7 +349,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 				if msg := CheckHeader(f, slot.Role, cap); msg != "" {
 					is.add(Warning, slot.Pointer+"/path", "%s", msg)
 				}
-				if names := comfyOnly(f); len(names) > 0 && m.Backend != "torch" {
+				if names := comfyOnly(f); len(names) > 0 && m.UsesSDCpp() {
 					is = append(is, Issue{Path: slot.Pointer + "/path", Severity: Error, Fix: FixComfyGGUF,
 						Message: fmt.Sprintf("stable-diffusion.cpp can't load %s as it is: its %s is stored in the ComfyUI-GGUF layout. Convert makes a copy it can load; the original stays as it is",
 							filepath.Base(f), strings.Join(names, ", "))})
@@ -422,7 +434,7 @@ func checkModelArgs(is *Issues, m *Manifest) {
 // stable-diffusion.cpp can't do on the GPU (the app applies them at
 // runtime instead).
 func checkLoRAMode(is *Issues, m *Manifest) {
-	if m.Backend == "torch" || m.EngineOptions == nil || m.EngineOptions.LoRAApplyMode != "immediately" {
+	if !m.UsesSDCpp() || m.EngineOptions == nil || m.EngineOptions.LoRAApplyMode != "immediately" {
 		return
 	}
 	for _, c := range []*Component{m.Components.DiffusionModel, m.Components.Model} {
@@ -438,7 +450,7 @@ func checkLoRAMode(is *Issues, m *Manifest) {
 // one and no separate tower (llama.cpp's mmproj file).
 func checkVisionTower(is *Issues, m *Manifest, base string) {
 	cap, _ := engine.Lookup(m.Architecture)
-	if !cap.HasRole("llm_vision") || m.Backend == "torch" {
+	if !cap.HasRole("llm_vision") || !m.UsesSDCpp() {
 		return
 	}
 	llmAt := -1

@@ -42,6 +42,16 @@ func (e *engineRow) cachedStatus() (desc, action string) {
 
 // status describes what is installed and whether it is current.
 func (e *engineRow) status() (desc, action string) {
+	if e.engine == store.EngineMLX {
+		v := install.MLXInstalled()
+		switch {
+		case v == "":
+			return "Not installed. Needed by manifests with \"backend\": \"mlx\" (Apple Silicon); installed when one runs.", "Install"
+		case v != install.MLXVersion:
+			return v + " · an update to " + install.MLXVersion + " is available", "Update"
+		}
+		return v, "Reinstall"
+	}
 	if e.engine == store.EngineTorch {
 		v := install.TorchInstalled()
 		switch {

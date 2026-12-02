@@ -93,14 +93,15 @@ func (s *Store) LoadHFToken() {
 		if err != nil {
 			return
 		}
-		s.App.Post(func() { s.hfToken = strings.TrimSpace(string(b)) })
+		s.hfToken.Store(strings.TrimSpace(string(b)))
+		s.App.Post(func() {}) // redraw: Settings shows whether a token is set
 	}()
 }
 
 // SetHFToken saves the Hugging Face token ("" removes it).
 func (s *Store) SetHFToken(tok string) {
 	tok = strings.TrimSpace(tok)
-	s.hfToken = tok
+	s.hfToken.Store(tok)
 	go func() {
 		var err error
 		if tok == "" {
@@ -115,13 +116,20 @@ func (s *Store) SetHFToken(tok string) {
 }
 
 // HasHFToken reports whether a token is set.
-func (s *Store) HasHFToken() bool { return s.hfToken != "" }
+func (s *Store) HasHFToken() bool { return s.HFToken() != "" }
+
+// HFToken is the Hugging Face token, "" when none is set. Safe from any
+// goroutine.
+func (s *Store) HFToken() string {
+	tok, _ := s.hfToken.Load().(string)
+	return tok
+}
 
 // tokenFor gives the bearer token for a host: the Hugging Face token for
 // huggingface.co only.
 func (s *Store) tokenFor(host string) string {
 	if host == "huggingface.co" || strings.HasSuffix(host, ".huggingface.co") {
-		return s.hfToken
+		return s.HFToken()
 	}
 	return ""
 }

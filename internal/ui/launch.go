@@ -14,6 +14,7 @@ import (
 
 	"crucible/internal/appinfo"
 	"crucible/internal/comfy"
+	"crucible/internal/engine/mlxenv"
 	"crucible/internal/engine/sdcpp"
 	"crucible/internal/engine/torchenv"
 	"crucible/internal/jobs"
@@ -95,10 +96,17 @@ func Launch() error {
 				return "", nil, nil, err
 			}
 		}
-		return command(backend)
+		exe, args, env, err := command(backend)
+		if backend == store.EngineMLX && err == nil {
+			// mflux downloads models from Hugging Face; FLUX.1 dev is gated.
+			if tok := s.HFToken(); tok != "" {
+				env = append(env, "HF_TOKEN="+tok)
+			}
+		}
+		return exe, args, env, err
 	}
 	runner.Install = func(backend string, err error) bool {
-		if !errors.Is(err, sdcpp.ErrNotInstalled) && !errors.Is(err, torchenv.ErrNotInstalled) {
+		if !errors.Is(err, sdcpp.ErrNotInstalled) && !errors.Is(err, torchenv.ErrNotInstalled) && !errors.Is(err, mlxenv.ErrNotInstalled) {
 			return false
 		}
 		return s.InstallFor(backend)

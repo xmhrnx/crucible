@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 	"time"
 
 	"github.com/xmhrnx/giode"
@@ -55,7 +56,7 @@ type Store struct {
 
 	forms    map[string]*Form
 	scanning bool
-	hfToken  string
+	hfToken  atomic.Value // string; read by download and worker goroutines
 	missing  map[*library.Entry]missingCache
 	fits     map[string]fitCache
 }

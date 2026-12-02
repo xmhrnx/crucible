@@ -5,6 +5,7 @@ import (
 
 	"github.com/xmhrnx/giode"
 
+	"crucible/internal/engine/mlxenv"
 	"crucible/internal/enginedir"
 	"crucible/internal/jobs"
 	"crucible/internal/ui/components"
@@ -68,6 +69,9 @@ func New(s *store.Store) *Screen {
 	sc.restart = components.NewButton(components.ButtonOutline, "Restart worker", "refresh", s.Runner.RestartWorker)
 	sc.downloads = newDownloadsSection(s)
 	sc.engines = []*engineRow{newEngineRow(s, store.EngineSDCpp), newEngineRow(s, store.EngineTorch)}
+	if mlxenv.Supported() {
+		sc.engines = append(sc.engines, newEngineRow(s, store.EngineMLX))
+	}
 	sc.enginesAt = components.NewButton(components.ButtonGhost, "Open folder", "folder-open", func() {
 		if err := os.MkdirAll(enginedir.Root(), 0o755); err != nil {
 			s.Error(err)
@@ -99,7 +103,7 @@ func (sc *Screen) content() giode.Element {
 		),
 		sc.downloads.View(),
 		components.Section("Appearance", nil, settingRow("Theme", "Dark suits judging images; light is easier in bright rooms.", sc.themeSeg)),
-		components.Section("Engines", sc.enginesAt, sc.engines[0].View(), sc.engines[1].View()),
+		components.Section("Engines", sc.enginesAt, sc.engineViews()...),
 		components.Section("Worker", sc.restart,
 			settingRow("CPU threads", threads, sc.threads),
 			settingRow("Keep the worker running", "Start the engine with the app and keep it between runs, so the first job starts sooner.", sc.keepAlive),
@@ -118,4 +122,12 @@ func (sc *Screen) View() giode.Element {
 	return giode.Stack(giode.Styles{Width: -1, Height: -1},
 		components.ScreenHeader("Settings", "Saved automatically"),
 		giode.Box(giode.Styles{FlexGrow: 1, Width: -1}, sc.scroll))
+}
+
+func (sc *Screen) engineViews() []giode.Element {
+	out := make([]giode.Element, len(sc.engines))
+	for i, e := range sc.engines {
+		out[i] = e.View()
+	}
+	return out
 }

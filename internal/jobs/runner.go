@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"crucible/internal/engine"
+	"crucible/internal/engine/mlxenv"
 	"crucible/internal/engine/torchenv"
 	"crucible/internal/manifest"
 	"crucible/internal/settings"
@@ -92,6 +93,14 @@ func NewRunner(c *worker.Client, s *settings.Settings, h *History, tempDir strin
 	r := &Runner{Client: c, Settings: s, History: h, TempDir: tempDir, workerBackend: "sdcpp"}
 	self, selfArgs := c.Exe, c.Args
 	r.Command = func(backend string) (string, []string, []string, error) {
+		if backend == "mlx" {
+			env, err := mlxenv.Find()
+			if err != nil {
+				return "", nil, nil, err
+			}
+			exe, args, vars := env.Command()
+			return exe, args, vars, nil
+		}
 		if !isTorch(backend) {
 			return self, selfArgs, nil, nil
 		}
@@ -378,6 +387,9 @@ func (r *Runner) peek() *Job {
 // DynamicVRAM's patcher, and DynamicVRAM can't be turned off in a process
 // once it is on.
 func BackendOf(j *Job) string {
+	if j.Manifest != nil && j.Manifest.Backend == "mlx" {
+		return "mlx"
+	}
 	if j.Manifest == nil || j.Manifest.Backend != "torch" {
 		return "sdcpp"
 	}
@@ -393,13 +405,22 @@ func BackendOf(j *Job) string {
 
 func isTorch(backend string) bool { return strings.HasPrefix(backend, "torch") }
 
+// family is the engine a worker backend belongs to: torch and torch-gguf
+// are one.
+func family(backend string) string {
+	if isTorch(backend) {
+		return "torch"
+	}
+	return backend
+}
+
 // failQueuedFor fails the queued jobs that need a backend that can't start,
 // so they don't wait for it forever.
 func (r *Runner) failQueuedFor(backend string, err error) {
 	kept := r.Queue[:0]
 	var failed []*Job
 	for _, j := range r.Queue {
-		if isTorch(BackendOf(j)) == isTorch(backend) {
+		if family(BackendOf(j)) == family(backend) {
 			failed = append(failed, j)
 			continue
 		}
@@ -432,8 +453,13 @@ func (r *Runner) switchBackend(backend string) {
 
 // StopTorch moves an idle worker off the PyTorch backend, so its
 // environment can be replaced. It reports false while a PyTorch job runs.
-func (r *Runner) StopTorch() bool {
-	if !isTorch(r.workerBackend) {
+func (r *Runner) StopTorch() bool { return r.StopEngine("torch") }
+
+// StopEngine frees an engine's environment for reinstalling: it switches
+// the worker back to stable-diffusion.cpp unless a job of that engine is
+// running (false).
+func (r *Runner) StopEngine(engine string) bool {
+	if family(r.workerBackend) != engine {
 		return true
 	}
 	if r.Current != nil {
@@ -446,6 +472,9 @@ func (r *Runner) StopTorch() bool {
 func backendLabel(b string) string {
 	if isTorch(b) {
 		return "PyTorch"
+	}
+	if b == "mlx" {
+		return "MLX"
 	}
 	return "stable-diffusion.cpp"
 }

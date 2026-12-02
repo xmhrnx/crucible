@@ -68,6 +68,9 @@ func SDCpp() string {
 // Torch is the PyTorch environment's folder.
 func Torch() string { return filepath.Join(Root(), "torch") }
 
+// MLX is the MLX backend's environment (Apple Silicon only).
+func MLX() string { return filepath.Join(Root(), "mlx") }
+
 // Tools holds uv, the Python builds it installs and its cache.
 func Tools() string { return filepath.Join(Root(), "tools") }
 

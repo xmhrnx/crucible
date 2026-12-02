@@ -16,6 +16,7 @@ import (
 const (
 	EngineSDCpp = "sdcpp"
 	EngineTorch = "torch"
+	EngineMLX   = "mlx"
 )
 
 // InstallTask is an engine install, shown in Settings → Engines.
@@ -32,16 +33,19 @@ type InstallTask struct {
 
 // EngineName is an engine's display name.
 func EngineName(engine string) string {
-	if engine == EngineTorch {
+	switch engine {
+	case EngineTorch:
 		return "PyTorch"
+	case EngineMLX:
+		return "MLX"
 	}
 	return "stable-diffusion.cpp"
 }
 
 // EngineOf maps a worker backend (sdcpp, torch, torch-gguf) to its engine.
 func EngineOf(backend string) string {
-	if backend == EngineSDCpp {
-		return EngineSDCpp
+	if backend == EngineSDCpp || backend == EngineMLX {
+		return backend
 	}
 	return EngineTorch
 }
@@ -59,8 +63,8 @@ func (s *Store) Install(engine string) {
 	if s.Installing(engine) {
 		return
 	}
-	if engine == EngineTorch && !s.Runner.StopTorch() {
-		s.Toast(giode.ToastWarning, "Wait for the running PyTorch job to finish, then install again.")
+	if engine != EngineSDCpp && !s.Runner.StopEngine(engine) {
+		s.Toast(giode.ToastWarning, "Wait for the running %s job to finish, then install again.", EngineName(engine))
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -86,9 +90,12 @@ func (s *Store) Install(engine string) {
 	}
 	go func() {
 		var err error
-		if engine == EngineTorch {
+		switch engine {
+		case EngineTorch:
 			err = install.InstallTorch(ctx, p)
-		} else {
+		case EngineMLX:
+			err = install.InstallMLX(ctx, p)
+		default:
 			err = install.InstallSDCpp(ctx, "", p)
 		}
 		post(func() { s.installDone(t, err) })

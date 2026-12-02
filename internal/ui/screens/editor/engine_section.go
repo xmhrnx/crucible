@@ -13,6 +13,9 @@ var weightTypes = []string{"auto", "f32", "f16", "bf16", "q8_0", "q5_0", "q5_1",
 
 // engineSection edits load-time options. Changing them reloads the model.
 func engineSection(d *Draft) giode.Element {
+	if d.M.Backend == "mlx" {
+		return mlxEngineSection(d)
+	}
 	o := d.M.EngineOptions
 	flag := func(ptr, label string, v *bool) giode.Element {
 		return props.Bool(d.Key("/engine_options/"+ptr), label, func() bool { return *v }, func(b bool) { *v = b; d.Changed() })

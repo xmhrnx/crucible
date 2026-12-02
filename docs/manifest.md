@@ -52,7 +52,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `name` | string | yes | | Display name in the sidebar, the run view header and the status bar. |
 | `description` | string | no | `""` | One line under the name in the library. |
 | `architecture` | string | yes | | Which model family this is; one of the keys in [Architectures](#architectures). It decides which component roles exist, which `bind` targets are valid, which image modes are offered, and which header checks run on the files. |
-| `backend` | string | no | `"sdcpp"` | Inference backend. `sdcpp` runs the model with stable-diffusion.cpp. `torch` runs it with ComfyUI's engine through PyTorch (CUDA on NVIDIA, MPS on Apple Silicon), headless, with the same files ComfyUI loads, GGUF included (set it up with `scripts/get-torch.sh` or `scripts\get-torch.ps1`). With `torch`, `engine_options` other than `model_args` don't apply: ComfyUI manages memory, attention and offloading itself. `mlx` is reserved. |
+| `backend` | string | no | `"sdcpp"` | Inference backend. `sdcpp` runs the model with stable-diffusion.cpp. `torch` runs it with ComfyUI's engine through PyTorch (CUDA on NVIDIA, MPS on Apple Silicon), headless, with the same files ComfyUI loads, GGUF included (set it up with `scripts/get-torch.sh` or `scripts\get-torch.ps1`). With `torch`, `engine_options` other than `model_args` don't apply: ComfyUI manages memory, attention and offloading itself. `mlx` runs it with [mflux](https://github.com/filipstrand/mflux) on Apple Silicon: see [The MLX backend](#the-mlx-backend). |
 | `tasks` | array of string | yes | | What the model is for: any of `generate` (text to image), `edit` (instruction or reference-image editing), `inpaint` (masked regeneration). At least one. The library shows them as tags; the run view uses them to pick its layout (an `edit` manifest shows the before/after compare). |
 | `components` | object | yes | | The model files. See [components](#components). |
 | `engine_options` | object | no | all defaults | Options applied when the model is loaded. See [engine_options](#engine_options). |
@@ -233,7 +233,35 @@ the model, and the run view says why.
 | `disable_segmented_compute` | boolean | `false` | When a model looks too big for the budget, stable-diffusion.cpp runs it in segments and streams weights every step, which is much slower. This runs it in one piece instead; it can fail if memory really runs out. Only used on Apple GPUs and the CPU: on NVIDIA and AMD cards (CUDA, Vulkan) segments are used only for models larger than VRAM, so the option is ignored there. |
 | `lora_apply_mode` | string | `"auto"` | `immediately` merges LoRAs into the weights at load (fast steps, slower load), `at_runtime` adds work every step. `auto` picks `at_runtime` for quantized weights. `immediately` doesn't work with quantized (GGUF) weights on the GPU (stable-diffusion.cpp aborts), so the app applies LoRAs at runtime for those. |
 | `reference_size` | integer | model default | Reference images whose short side is longer are scaled down to it (keeping their aspect) before they reach the engine. `minimax-h3-image` defaults to 1024: its encoder runs each reference through the Qwen3-VL vision tower and 32B LLM at up to ~12.8 MP, so a full-size photo can take minutes to encode. Other architectures pass references as they are. |
+| `mlx_model` | string | the architecture's | MLX backend only. The mflux model: an alias (`dev`, `schnell`, `krea-dev`, `dev-kontext`, `qwen-image`, `qwen-image-2.1`, `qwen-image-edit`, `qwen-image-edit-2.1`, …) or a Hugging Face repo id, which mflux downloads into the Hugging Face cache. With a model folder in `components.model` it names the folder's family. |
+| `mlx_base_model` | string | unset | MLX backend only. The family of a third-party repo or folder mflux doesn't know by name (`dev`, `schnell`, `qwen-image`, …). |
+| `quantize` | integer | `0` | MLX backend only. Quantize the weights to 3, 4, 5, 6 or 8 bits as they load; `0` keeps them as stored. 4 or 8 bits fits FLUX.1 into 16–32 GB Macs. |
 | `rng` | string | `"cuda"` | Random number generator for the initial noise: `cuda` (matches other tools' seeds), `cpu`, or `std_default`. Keep it fixed to reproduce images. |
+
+### The MLX backend
+
+`"backend": "mlx"` runs the model with mflux on Apple's MLX: Macs with Apple Silicon only. It runs
+`flux-dev` (FLUX.1 dev, schnell and Krea), `flux-kontext`, `qwen-image` (Qwen Image and 2.1) and
+`qwen-image-edit` (Qwen Image Edit and 2.1). It loads models in MLX's own layout, which neither
+stable-diffusion.cpp nor the PyTorch backend reads:
+
+- `components.model` is a model folder: one saved by `mflux-save` (quantized or not), or a Hugging
+  Face snapshot of the model (`transformer/`, `text_encoder/`, `vae/`, …). The text encoders and VAE
+  come from the folder, so `text_encoders` and `vae` are left out.
+- With no model component, `engine_options.mlx_model` names it and mflux downloads it into the
+  Hugging Face cache on the first run. FLUX.1 dev is gated: set the Hugging Face token in Settings.
+
+LoRAs are safetensors files as for the other backends; mflux merges them when it builds the model,
+so a job with a different LoRA set rebuilds it. `quantize` cuts memory use at some quality cost.
+The engine (a private Python with mflux 0.24.0) is installed the first time an `mlx` manifest runs,
+or from Settings → Engines.
+
+mflux samples with its own flow-matching Euler sampler and the model's own schedule:
+`sample_method`, `scheduler`, `sigmas`, `flow_shift`, `stages`, `detailers`, the highres pass and
+inpainting masks don't apply (stages and detailers are errors; the rest is logged and ignored).
+FLUX.1 takes `guidance` and has no negative prompt; Qwen models take `cfg_scale` and
+`negative_prompt`. There's no step preview. `examples/flux-schnell-mlx.json` is FLUX.1 schnell at
+4 bits.
 
 ---
 
