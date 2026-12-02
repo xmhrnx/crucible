@@ -27,7 +27,9 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 	cap, _ := engine.Lookup(m.Architecture)
 	c := &m.Components
 	rows := []giode.Element{}
-	if cap.SingleFile {
+	// A model path on an architecture without single-file checkpoints
+	// (left by the MLX folder, an import) still shows, so it can be cleared.
+	if cap.SingleFile || c.Model != nil {
 		rows = append(rows, componentSlot(s, d, "/components/model", "Checkpoint (all-in-one)", "A single file with UNet, VAE and text encoders. Leave empty to use separate files.",
 			func() manifest.PathSpec { return pathOf(c.Model) },
 			func(p manifest.PathSpec) { c.Model = setPath(c.Model, p) }))
@@ -54,7 +56,7 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 			}
 			c.VAE.Items[0].Path = p
 		}))
-	if c.Model == nil {
+	if c.Model == nil || !cap.SingleFile {
 		for _, role := range cap.TextEncoders {
 			idx := encoderIndex(m, role)
 			// A role not in the manifest yet gets a pointer no issue uses,
