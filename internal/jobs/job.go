@@ -165,29 +165,47 @@ func newID() string {
 
 // Plan turns the form into jobs: one per image in batch mode, one
 // otherwise. Seeds follow each seed input's mode.
-func Plan(doc *manifest.Doc, v Values) ([]*Job, error) {
+//
+// When batch images have their own prompts and the form's prompt is
+// empty, an image without one has nothing to run with: it is skipped and
+// its path returned in skipped. With none left that's an error.
+func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error) {
 	m := manifest.Clone(doc.Manifest)
 	groups, err := imageGroups(m, v)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	imgID, per := perImage(m, v)
+	if iv, _ := v[imgID].(ImageValue); per != nil && UsesOwnPrompts(iv) && FormPrompt(m, v) == "" {
+		kept := groups[:0:0]
+		for _, imgs := range groups {
+			if len(imgs) == 1 && strings.TrimSpace(per[imgs[0]].Prompt) == "" {
+				skipped = append(skipped, imgs[0])
+				continue
+			}
+			kept = append(kept, imgs)
+		}
+		if len(kept) == 0 {
+			return nil, skipped, fmt.Errorf("no image has a prompt: write one in the form or give the images their own")
+		}
+		groups = kept
 	}
 	seed := seedOf(m, v)
 	group := newID()
-	jobs := make([]*Job, 0, len(groups))
-	imgID, per := perImage(m, v)
+	jobs = make([]*Job, 0, len(groups))
 	for i, imgs := range groups {
 		s := seed.next(i, v.batch(m))
 		jv, prompt, negative := v, "", ""
 		if len(imgs) == 1 && per != nil {
 			if o, ok := per[imgs[0]]; ok && !o.IsZero() {
 				if jv, prompt, negative, err = applyOverride(m, v, o); err != nil {
-					return nil, fmt.Errorf("%s: %w", filepath.Base(imgs[0]), err)
+					return nil, nil, fmt.Errorf("%s: %w", filepath.Base(imgs[0]), err)
 				}
 			}
 		}
 		p, err := Resolve(m, doc.Dir(), jv, imgs, s)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if prompt != "" {
 			p.Prompt = prompt
@@ -215,7 +233,7 @@ func Plan(doc *manifest.Doc, v Values) ([]*Job, error) {
 			InputName: name, InputImages: imgs,
 		})
 	}
-	return jobs, nil
+	return jobs, skipped, nil
 }
 
 // perImage is the batch image input's id and its per-image overrides.

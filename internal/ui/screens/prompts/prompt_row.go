@@ -89,6 +89,9 @@ func (r *promptRow) View(index int, formPrompt, formNegative string) giode.Eleme
 func placeholder(what, form string) string {
 	form = strings.Join(strings.Fields(form), " ")
 	if form == "" {
+		if what == "Prompt" {
+			return "No prompt: this image is skipped unless you write one here or in the form"
+		}
 		return what + " for this image (the form's is empty)"
 	}
 	if r := []rune(form); len(r) > 90 {

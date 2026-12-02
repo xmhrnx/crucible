@@ -51,7 +51,7 @@ func TestPerImagePrompts(t *testing.T) {
 			imgs[0]: {Prompt: "make it night", NegativePrompt: "blur"},
 			imgs[2]: {Values: map[string]json.RawMessage{"steps": json.RawMessage("8")}},
 		}}
-		js, err := Plan(&manifest.Doc{Path: "/x/t.json", Manifest: m}, v)
+		js, _, err := Plan(&manifest.Doc{Path: "/x/t.json", Manifest: m}, v)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -85,7 +85,7 @@ func TestPerImagePrompts(t *testing.T) {
 	v := Defaults(m)
 	v["image"] = ImageValue{Mode: engine.ModeBatch, Paths: imgs[:1], PerImage: map[string]ImageOverride{
 		imgs[0]: {Values: map[string]json.RawMessage{"nope": json.RawMessage("1")}}}}
-	if _, err := Plan(&manifest.Doc{Path: "/x/t.json", Manifest: m}, v); err == nil || !strings.Contains(err.Error(), "nope") {
+	if _, _, err := Plan(&manifest.Doc{Path: "/x/t.json", Manifest: m}, v); err == nil || !strings.Contains(err.Error(), "nope") {
 		t.Errorf("an unknown input id should fail, got %v", err)
 	}
 }
@@ -117,5 +117,49 @@ func TestPromptSheetRoundTrip(t *testing.T) {
 	os.WriteFile(sheet, []byte(`[{"image": "a.png", "prompt": "x"}]`), 0o644)
 	if paths, back, err := ReadPromptSheet(sheet); err != nil || len(paths) != 1 || back[paths[0]].Prompt != "x" {
 		t.Errorf("bare array: %v %v %v", paths, back, err)
+	}
+}
+
+// With images that have their own prompts and an empty form prompt, the
+// images without one are skipped; the form's prompt, when written, runs
+// them.
+func TestPerImagePromptsSkipEmpty(t *testing.T) {
+	_, imgs := images(t, "a.png", "b.png", "c.png")
+	m := batchManifest(true)
+	for i := range m.Inputs {
+		if m.Inputs[i].ID == "prompt" {
+			m.Inputs[i].Required = true
+		}
+	}
+	doc := &manifest.Doc{Path: "/x/t.json", Manifest: m}
+	v := Defaults(m)
+	v["image"] = ImageValue{Mode: engine.ModeBatch, Paths: imgs, PerImage: map[string]ImageOverride{
+		imgs[0]: {Prompt: "night"},
+		imgs[2]: {Prompt: "snow"},
+		imgs[1]: {Values: map[string]json.RawMessage{"steps": json.RawMessage("8")}}, // no prompt
+	}}
+	js, skipped, err := Plan(doc, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(js) != 2 || len(skipped) != 1 || skipped[0] != imgs[1] || js[0].Params.Prompt != "night" || js[1].Params.Prompt != "snow" {
+		t.Fatalf("jobs %d, skipped %v", len(js), skipped)
+	}
+	if js[0].GroupSize != 2 || js[1].GroupIndex != 1 {
+		t.Errorf("group %d/%d", js[1].GroupIndex, js[1].GroupSize)
+	}
+
+	v["prompt"] = "form prompt"
+	js, skipped, err = Plan(doc, v)
+	if err != nil || len(js) != 3 || len(skipped) != 0 || js[1].Params.Prompt != "form prompt" {
+		t.Fatalf("with the form's prompt: %d jobs, skipped %v, %v", len(js), skipped, err)
+	}
+
+	v["prompt"] = ""
+	iv := v["image"].(ImageValue)
+	iv.Paths = imgs[1:2]
+	v["image"] = iv
+	if _, _, err := Plan(doc, v); err == nil {
+		t.Error("an empty form prompt and no prompt anywhere should still be an error")
 	}
 }

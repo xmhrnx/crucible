@@ -1,7 +1,11 @@
 package fields
 
 import (
+	"strings"
+
 	"github.com/xmhrnx/giode"
+
+	"crucible/internal/jobs"
 
 	"crucible/internal/ui/theme"
 )
@@ -32,8 +36,26 @@ func newTextField(c Ctx) Field {
 
 func (f *textField) View() giode.Element {
 	var extra []giode.Element
-	if s, _ := f.c.F.Values[f.c.In.ID].(string); len(s) > 0 && f.c.In.Multiline {
+	s, _ := f.c.F.Values[f.c.In.ID].(string)
+	if len(s) > 0 && f.c.In.Multiline {
 		extra = append(extra, giode.Text(itoa(len([]rune(s)))+" chars", giode.Styles{FontSize: theme.SizeXS, Color: theme.Subtle}))
 	}
-	return frame(f.c, f.input, extra...)
+	control := giode.Element(f.input)
+	if note := f.ownPromptsNote(s); note != nil {
+		control = giode.Stack(giode.Styles{Width: -1, Gap: 6}, f.input, note)
+	}
+	return frame(f.c, control, extra...)
+}
+
+// ownPromptsNote explains the prompt box when batch images have their own
+// prompts: it's optional then, and images without one are skipped.
+func (f *textField) ownPromptsNote(value string) giode.Element {
+	if f.c.In.Bind.First() != "prompt" || !jobs.UsesOwnPrompts(f.c.F.Images()) {
+		return nil
+	}
+	if strings.TrimSpace(value) != "" {
+		return giode.Text("Used for the batch images that have no prompt of their own.", theme.Caption())
+	}
+	return giode.Text("Optional: the batch images have their own prompts. Images without one are skipped; write a prompt here to run them with it.",
+		giode.Styles{FontSize: theme.SizeSM, Color: theme.Warning})
 }

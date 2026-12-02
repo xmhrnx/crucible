@@ -86,11 +86,14 @@ func (sc *Screen) View() giode.Element {
 		sc.refresh(iv)
 		own := 0
 		for _, p := range sc.images {
-			if o, ok := iv.PerImage[p]; ok && !o.IsZero() {
+			if strings.TrimSpace(iv.PerImage[p].Prompt) != "" {
 				own++
 			}
 		}
 		sub = fmt.Sprintf("%s · %d images · %d with their own prompt", t.Form.Manifest.Name, len(sc.images), own)
+		if own > 0 && own < len(sc.images) && jobs.FormPrompt(t.Form.Manifest, t.Form.Values) == "" {
+			sub += fmt.Sprintf(" · %d without one will be skipped (the form's prompt is empty)", len(sc.images)-own)
+		}
 		sc.clear.Disabled(own == 0)
 		sc.exports.Disabled(len(sc.images) == 0)
 	}

@@ -6,7 +6,10 @@ package run
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/xmhrnx/giode"
 
 	"crucible/internal/jobs"
 	"crucible/internal/manifest"
@@ -27,9 +30,12 @@ func submit(s *store.Store, f *store.Form, now bool) error {
 	if err := writeMasks(s, f, vals); err != nil {
 		return err
 	}
-	planned, err := jobs.Plan(e.Doc, vals)
+	planned, skipped, err := jobs.Plan(e.Doc, vals)
 	if err != nil {
 		return err
+	}
+	if len(skipped) > 0 {
+		s.Toast(giode.ToastWarning, "Skipped %d image%s without a prompt: %s", len(skipped), plural(len(skipped)), fileList(skipped, 3))
 	}
 	if now && len(s.Runner.Queue) > 0 {
 		s.Runner.Queue = append(planned, s.Runner.Queue...)
@@ -40,6 +46,19 @@ func submit(s *store.Store, f *store.Form, now bool) error {
 	s.Viewing = ""
 	s.Painting = false
 	return nil
+}
+
+// fileList names up to n files, and how many more there are.
+func fileList(paths []string, n int) string {
+	names := make([]string, 0, n)
+	for _, p := range paths[:min(n, len(paths))] {
+		names = append(names, filepath.Base(p))
+	}
+	out := strings.Join(names, ", ")
+	if len(paths) > n {
+		out += fmt.Sprintf(" and %d more", len(paths)-n)
+	}
+	return out
 }
 
 // writeMasks rasterizes painted masks at the first input image's size
@@ -89,6 +108,11 @@ func missing(s *store.Store, f *store.Form) string {
 			}
 		case manifest.TypeText:
 			if s, _ := f.Values[in.ID].(string); in.Required && s == "" {
+				// Batch images with their own prompts run without the
+				// form's; the ones without are skipped.
+				if in.Bind.First() == "prompt" && jobs.UsesOwnPrompts(f.Images()) {
+					continue
+				}
 				return "Fill in " + in.DisplayLabel()
 			}
 		}

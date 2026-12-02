@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"path/filepath"
+	"strings"
 
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/system/files"
@@ -77,9 +78,14 @@ func (s *Store) ImportPromptsFile(f *Form, inputID, path string) {
 	}
 	set := 0
 	for _, o := range per {
-		if !o.IsZero() {
+		if strings.TrimSpace(o.Prompt) != "" {
 			set++
 		}
+	}
+	if set > 0 && set < len(images) && jobs.FormPrompt(f.Manifest, f.Values) == "" {
+		s.Toast(giode.ToastWarning, "%d images from %s; %d have no prompt and will be skipped unless you write one in the form",
+			len(images), filepath.Base(path), len(images)-set)
+		return
 	}
 	s.Toast(giode.ToastSuccess, "%d images from %s, %d with their own prompt", len(images), filepath.Base(path), set)
 }

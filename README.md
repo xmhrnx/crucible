@@ -116,7 +116,8 @@ go run ./cmd/app bench --manifest examples/sdxl.json --job job.json --runs 3
 
 In batch mode an image input runs one job per image. **Prompts per image** (under the image input)
 opens a page with every image of the batch and a prompt box for each; an empty box uses the form's
-prompt. The same list imports from and exports to a JSON file (**Import JSON** / **Export JSON**, or
+prompt. Once images have their own prompts the form's prompt is optional: with it empty, images
+without a prompt of their own are skipped (the app says which). The same list imports from and exports to a JSON file (**Import JSON** / **Export JSON**, or
 drop the file on the image input), so it can be written in another tool:
 
 ```json

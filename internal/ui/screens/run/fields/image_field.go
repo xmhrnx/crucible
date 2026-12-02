@@ -280,13 +280,27 @@ func (f *imageField) View() giode.Element {
 
 // promptsRow opens the per-image prompts and says how many images have one.
 func (f *imageField) promptsRow(v jobs.ImageValue) giode.Element {
-	note := "Same prompt for every image"
+	note := giode.Text("Same prompt for every image", theme.Caption())
 	if own := ownPrompts(v); own > 0 {
-		note = fmt.Sprintf("%d with their own prompt", own)
+		note = giode.Text(fmt.Sprintf("%d with their own prompt", own), theme.Caption())
+		if jobs.FormPrompt(f.c.F.Manifest, f.c.F.Values) == "" {
+			// Without the form's prompt, the rest have nothing to run with.
+			msg := "the rest are skipped (no prompt)"
+			if v.Folder == "" {
+				if n := len(v.Paths) - own; n > 0 {
+					msg = fmt.Sprintf("%d without one will be skipped", n)
+				} else {
+					msg = ""
+				}
+			}
+			if msg != "" {
+				note = giode.Text(fmt.Sprintf("%d with their own prompt · %s", own, msg), giode.Styles{FontSize: theme.SizeSM, Color: theme.Warning})
+			}
+		}
 	}
 	return giode.Row(giode.Styles{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1},
 		f.prompts,
-		giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(note, theme.Caption())),
+		giode.Box(giode.Styles{FlexGrow: 1}, note),
 		f.importJSON.View(false))
 }
 
@@ -304,7 +318,7 @@ func ownPrompts(v jobs.ImageValue) int {
 	}
 	n := 0
 	for p, o := range v.PerImage {
-		if !o.IsZero() && (listed[p] || (dir != "" && strings.HasPrefix(p, dir))) {
+		if strings.TrimSpace(o.Prompt) != "" && (listed[p] || (dir != "" && strings.HasPrefix(p, dir))) {
 			n++
 		}
 	}

@@ -85,7 +85,11 @@ func plan(f runFlags) ([]*jobs.Job, error) {
 			}
 		}
 	}
-	return jobs.Plan(doc, vals)
+	planned, skipped, err := jobs.Plan(doc, vals)
+	for _, p := range skipped {
+		fmt.Fprintf(os.Stderr, "skipped %s: no prompt for it and none in the form\n", p)
+	}
+	return planned, err
 }
 
 func runJob(args []string) int {

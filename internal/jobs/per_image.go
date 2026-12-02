@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"crucible/internal/engine"
 	"crucible/internal/manifest"
 )
 
@@ -144,6 +145,33 @@ func applyOverride(m *manifest.Manifest, v Values, o ImageOverride) (Values, str
 	}
 	return out, prompt, negative, nil
 }
+
+// UsesOwnPrompts reports whether any image of a batch has its own prompt.
+// The form's prompt is optional then: images without one are skipped.
+func UsesOwnPrompts(iv ImageValue) bool {
+	if iv.Mode != engine.ModeBatch {
+		return false
+	}
+	for _, o := range iv.PerImage {
+		if strings.TrimSpace(o.Prompt) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// FormPrompt is the form's prompt (or the manifest's fixed one), trimmed.
+func FormPrompt(m *manifest.Manifest, v Values) string {
+	if id := inputBoundTo(m, "prompt"); id != "" {
+		s, _ := v[id].(string)
+		return strings.TrimSpace(s)
+	}
+	s, _ := m.Fixed["prompt"].(string)
+	return strings.TrimSpace(s)
+}
+
+// PromptInput is the id of the form's prompt input, or "".
+func PromptInput(m *manifest.Manifest) string { return inputBoundTo(m, "prompt") }
 
 // inputBoundTo is the id of the text input bound to a parameter, or "".
 func inputBoundTo(m *manifest.Manifest, bind string) string {
