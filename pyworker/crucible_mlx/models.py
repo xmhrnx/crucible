@@ -12,6 +12,46 @@ DEFAULT_ALIAS = {
 
 ARCHITECTURES = sorted(DEFAULT_ALIAS)
 
+# Pipelines a Hugging Face model folder names in model_index.json.
+PIPELINES = {
+    "FluxPipeline": "dev",
+    "FluxKontextPipeline": "dev-kontext",
+    "QwenImagePipeline": "qwen-image",
+    "QwenImageEditPipeline": "qwen-image-edit",
+    "QwenImageEditPlusPipeline": "qwen-image-edit",
+    "QwenImage21Pipeline": "qwen-image-2.1",
+}
+
+
+def folder_alias(folder):
+    """The mflux model a folder holds, from what it records about itself:
+    mflux_model.json (written by mflux-save) or model_index.json (Hugging
+    Face). None when it doesn't say."""
+    import json
+    import os
+
+    def read(name):
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    saved = read("mflux_model.json") or {}
+    for key in ("base_model", "model_name"):
+        if "/" not in str(saved.get(key) or "/"):
+            return saved[key]
+    index = read("model_index.json") or {}
+    return PIPELINES.get(index.get("_class_name"))
+
+
+def qwen_version(name):
+    """"2.1" or "1" for a Qwen Image model name or repo, None otherwise."""
+    name = (name or "").lower()
+    if "qwen" not in name:
+        return None
+    return "2.1" if "2.1" in name or "-21" in name else "1"
+
 
 def model_class(arch, model_name):
     """The mflux class for an architecture; model_name (the resolved

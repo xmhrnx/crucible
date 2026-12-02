@@ -191,3 +191,37 @@ func TestMLXWorkerKontextAndCancel(t *testing.T) {
 	w.send(worker.Request{ID: "g2", Type: worker.ReqGenerate, Params: &params, OutDir: t.TempDir()})
 	w.until("g2", worker.EvResult)
 }
+
+// A Qwen Image 2.1 folder loads with the 2.1 classes even when the
+// manifest names the first Qwen Image Edit (whose VAE layout differs).
+func TestMLXWorkerDetectsQwen21Folder(t *testing.T) {
+	w := startMLXWorker(t, "0")
+	w.send(worker.Request{ID: "h", Type: worker.ReqHello, Protocol: worker.ProtocolVersion})
+	w.until("h", worker.EvReady)
+	folder := t.TempDir()
+	for _, sub := range []string{"transformer", "vae", "text_encoder"} {
+		if err := os.Mkdir(filepath.Join(folder, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(folder, sub, "0.safetensors"), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(folder, "model_index.json"), []byte(`{"_class_name": "QwenImage21Pipeline"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w.send(worker.Request{ID: "l", Type: worker.ReqLoad, Load: &engine.LoadSpec{Architecture: "qwen-image-edit",
+		Files: map[string][]string{"diffusion_model": {folder}}, Options: engine.Options{MLXModel: "qwen-image-edit"}}})
+	evs := w.until("l", worker.EvLoaded)
+	calls := w.calls()
+	if calls[0]["built"] != "QwenImage21Edit" || calls[0]["model_name"] != "Qwen/Qwen-Image-2.1" {
+		t.Errorf("built %+v", calls[0])
+	}
+	warned := false
+	for _, ev := range evs {
+		warned = warned || (ev.Type == worker.EvLog && strings.Contains(ev.Msg, "holds qwen-image-2.1"))
+	}
+	if !warned {
+		t.Error("no note that the folder's model overrides mlx_model")
+	}
+}

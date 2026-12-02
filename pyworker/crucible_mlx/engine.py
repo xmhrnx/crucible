@@ -123,6 +123,15 @@ class Engine:
         base = options.get("mlx_base_model") or None
         if folder:
             check_folder(folder)
+            # The folder says which model it is; for Qwen Image that decides
+            # between the 2.1 classes and the first ones, which can't load
+            # each other's weights.
+            found = models.folder_alias(folder)
+            if found and (not options.get("mlx_model") or
+                          models.qwen_version(found) != models.qwen_version(alias)):
+                if options.get("mlx_model") and found != alias:
+                    self.emitter.log(req_id, "warn", "the model folder holds %s, not %s; loading it as %s" % (found, alias, found))
+                alias = found
         elif "/" in alias:
             folder = alias  # a Hugging Face repo id: mflux downloads it
         config = ModelConfig.from_name(model_name=alias, base_model=base)
