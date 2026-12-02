@@ -19,7 +19,7 @@ type jobFile struct {
 
 type runFlags struct {
 	manifest, job, input, prompts, out string
-	runs                      int
+	runs                               int
 }
 
 func parseRunFlags(name string, args []string) (runFlags, error) {
