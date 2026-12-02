@@ -71,9 +71,6 @@ func checkMLX(is *Issues, m *Manifest) {
 	if strings.HasPrefix(m.Architecture, "qwen-image") && name == "" && (c.Model != nil || c.DiffusionModel != nil) {
 		is.add(Warning, "/engine_options/mlx_model", "a Qwen Image folder loads as Qwen Image 2512 unless mlx_model names its version; set it to qwen-image-2.1 for a 2.1 folder (or qwen-image-edit-2511 for Edit 2511)")
 	}
-	if len(c.VAE.Items) > 0 || len(c.TextEncoders) > 0 {
-		is.add(Warning, "/components", "the MLX backend loads the text encoders and VAE from the model folder; the separate files are ignored")
-	}
 	if len(m.Stages) > 0 {
 		is.add(Error, "/stages", "the MLX backend doesn't run stages")
 	}

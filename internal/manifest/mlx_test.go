@@ -74,3 +74,32 @@ func TestMLXModelFolder(t *testing.T) {
 		t.Errorf("a single file should be an error, got:\n%v", is)
 	}
 }
+
+// Files only the other backends use stay in the manifest but aren't
+// checked on MLX.
+func TestMLXIgnoresOtherComponents(t *testing.T) {
+	dir := t.TempDir()
+	folder := filepath.Join(dir, "qwen")
+	for _, sub := range []string{"transformer", "text_encoder", "vae"} {
+		if err := os.MkdirAll(filepath.Join(folder, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(folder, sub, "0.safetensors"), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := Template("qwen-image")
+	m.ID, m.Backend = "t", "mlx"
+	m.EngineOptions.MLXModel = "qwen-image-2.1"
+	m.Components.Model = &Component{Path: File("./qwen")}
+	m.Components.DiffusionModel = nil
+	m.Components.VAE = One(Component{Path: File("./missing-vae.safetensors")})
+	m.Components.TextEncoders = []TextEncoder{{Role: "llm", Path: File("./missing-te.gguf")}}
+	if is := append(Semantic(m), CheckFiles(m, dir)...); len(is) > 0 {
+		t.Errorf("an MLX manifest shouldn't report the other backends' files:\n%v", is)
+	}
+	m.Backend = "sdcpp"
+	if is := CheckFiles(m, dir); !strings.Contains(fmt.Sprint(is), "missing-vae") {
+		t.Errorf("on stable-diffusion.cpp the VAE is checked again, got:\n%v", is)
+	}
+}

@@ -1,6 +1,9 @@
 package manifest
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Slot is one component file reference with its role and JSON pointer.
 type Slot struct {
@@ -21,8 +24,25 @@ func slot(role, ptr string, p PathSpec, d *Download, v map[string]*Variant, opti
 
 // Slots lists every file reference in the manifest, resolved for the
 // current machine (see SetEnv): the accelerator's variant applies, and a
-// download without a path goes to the models folder.
+// download without a path goes to the models folder. On the MLX backend
+// only the model folder and LoRAs count: mflux takes the text encoders
+// and VAE from the folder, so other components are left out (and aren't
+// checked, downloaded or loaded) though the manifest keeps them.
 func Slots(m *Manifest) []Slot {
+	all := allSlots(m)
+	if !m.IsMLX() {
+		return all
+	}
+	out := all[:0]
+	for _, s := range all {
+		if s.Role == "model" || s.Role == "diffusion_model" || strings.HasPrefix(s.Role, "lora:") {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func allSlots(m *Manifest) []Slot {
 	c := m.Components
 	var out []Slot
 	if c.Model != nil {
