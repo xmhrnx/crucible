@@ -2,10 +2,13 @@ package pyworker
 
 import (
 	"bufio"
+	"encoding/binary"
 	"encoding/json"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -75,7 +78,7 @@ func (w *mlxWorker) until(id, typ string) []worker.Event {
 				w.t.Fatalf("worker exited waiting for %s; saw %+v", typ, seen)
 			}
 			seen = append(seen, ev)
-			if ev.Type == worker.EvError {
+			if ev.Type == worker.EvError && typ != worker.EvError {
 				w.t.Fatalf("worker error: %s", ev.Msg)
 			}
 			if ev.ID == id && ev.Type == typ {
@@ -223,5 +226,139 @@ func TestMLXWorkerDetectsQwen21Folder(t *testing.T) {
 	}
 	if !warned {
 		t.Error("no note that the folder's model overrides mlx_model")
+	}
+}
+
+// writeSafetensors writes F32 tensors (name → shape, values).
+func writeSafetensors(t *testing.T, path string, tensors map[string][]float32, shapes map[string][]int) {
+	t.Helper()
+	header := map[string]any{}
+	var data []byte
+	names := make([]string, 0, len(tensors))
+	for k := range tensors {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	for _, k := range names {
+		start := len(data)
+		for _, v := range tensors[k] {
+			data = binary.LittleEndian.AppendUint32(data, math.Float32bits(v))
+		}
+		header[k] = map[string]any{"dtype": "F32", "shape": shapes[k], "data_offsets": []int{start, len(data)}}
+	}
+	h, _ := json.Marshal(header)
+	for len(h)%8 != 0 {
+		h = append(h, ' ')
+	}
+	out := binary.LittleEndian.AppendUint64(nil, uint64(len(h)))
+	if err := os.WriteFile(path, append(append(out, h...), data...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// readSafetensors returns a file's tensors as F32 values by name.
+func readSafetensors(t *testing.T, path string) map[string][]float32 {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := binary.LittleEndian.Uint64(b)
+	var header map[string]json.RawMessage
+	if err := json.Unmarshal(b[8:8+n], &header); err != nil {
+		t.Fatal(err)
+	}
+	out := map[string][]float32{}
+	for k, raw := range header {
+		if k == "__metadata__" {
+			continue
+		}
+		var v struct {
+			Dtype   string `json:"dtype"`
+			Offsets []int  `json:"data_offsets"`
+		}
+		json.Unmarshal(raw, &v)
+		if v.Dtype != "F32" {
+			t.Fatalf("%s is %s", k, v.Dtype)
+		}
+		data := b[8+n+uint64(v.Offsets[0]) : 8+n+uint64(v.Offsets[1])]
+		for i := 0; i+4 <= len(data); i += 4 {
+			out[k] = append(out[k], math.Float32frombits(binary.LittleEndian.Uint32(data[i:])))
+		}
+	}
+	return out
+}
+
+// LoRAs in kohya/ComfyUI names reach mflux's Qwen Image 2.1 loader in
+// PEFT names with alpha folded in; a LoRA that fails to build doesn't
+// leave the engine without a model; sizes round to multiples of 32.
+func TestMLXWorkerQwen21LoRAs(t *testing.T) {
+	t.Setenv("CRUCIBLE_LORA_CACHE", t.TempDir())
+	w := startMLXWorker(t, "0")
+	w.send(worker.Request{ID: "h", Type: worker.ReqHello, Protocol: worker.ProtocolVersion})
+	w.until("h", worker.EvReady)
+	folder := t.TempDir()
+	for _, sub := range []string{"transformer", "vae", "text_encoder"} {
+		os.Mkdir(filepath.Join(folder, sub), 0o755)
+		os.WriteFile(filepath.Join(folder, sub, "0.safetensors"), []byte("x"), 0o644)
+	}
+	os.WriteFile(filepath.Join(folder, "model_index.json"), []byte(`{"_class_name": "QwenImage21Pipeline"}`), 0o644)
+	w.send(worker.Request{ID: "l", Type: worker.ReqLoad, Load: &engine.LoadSpec{Architecture: "qwen-image-edit",
+		Files: map[string][]string{"diffusion_model": {folder}}}})
+	w.until("l", worker.EvLoaded)
+
+	dir := t.TempDir()
+	comfy := filepath.Join(dir, "comfy.safetensors")
+	writeSafetensors(t, comfy, map[string][]float32{
+		"diffusion_model.transformer_blocks.0.attn.to_q.lora_down.weight": {1, 2, 3, 4, 5, 6, 7, 8},
+		"diffusion_model.transformer_blocks.0.attn.to_q.lora_up.weight":   {1, 1, 1, 1, 1, 1, 1, 1},
+	}, map[string][]int{
+		"diffusion_model.transformer_blocks.0.attn.to_q.lora_down.weight": {2, 4},
+		"diffusion_model.transformer_blocks.0.attn.to_q.lora_up.weight":   {4, 2},
+	})
+	kohya := filepath.Join(dir, "kohya.safetensors")
+	writeSafetensors(t, kohya, map[string][]float32{
+		"lora_unet_transformer_blocks_1_img_mlp_gate_layer.lora_down.weight": {1, 1, 1, 1, 1, 1, 1, 1},
+		"lora_unet_transformer_blocks_1_img_mlp_gate_layer.lora_up.weight":   {2, 2, 2, 2, 2, 2, 2, 2},
+		"lora_unet_transformer_blocks_1_img_mlp_gate_layer.alpha":            {1},
+		"lora_te_text_model_encoder_layers_0_mlp_fc1.lora_down.weight":       {1},
+	}, map[string][]int{
+		"lora_unet_transformer_blocks_1_img_mlp_gate_layer.lora_down.weight": {2, 4},
+		"lora_unet_transformer_blocks_1_img_mlp_gate_layer.lora_up.weight":   {4, 2},
+		"lora_unet_transformer_blocks_1_img_mlp_gate_layer.alpha":            {},
+		"lora_te_text_model_encoder_layers_0_mlp_fc1.lora_down.weight":       {1, 1},
+	})
+	params := engine.Params{Prompt: "x", RefImages: []string{"/in/a.png"}, Width: 1000, Height: 776, Seed: 1,
+		LoRAs: []engine.LoRA{{Path: comfy, Strength: 1}, {Path: kohya, Strength: 0.5}}}
+	w.send(worker.Request{ID: "g", Type: worker.ReqGenerate, Params: &params, OutDir: t.TempDir()})
+	w.until("g", worker.EvResult)
+	calls := w.calls()
+	built := calls[len(calls)-2]["kwargs"].(map[string]any)
+	paths := built["lora_paths"].([]any)
+	got := map[string][]float32{}
+	for _, p := range paths {
+		for k, v := range readSafetensors(t, p.(string)) {
+			got[k] = v
+		}
+	}
+	if len(got) != 4 || got["transformer.transformer_blocks.0.attn.to_q.lora_A.weight"][1] != 2 ||
+		got["transformer.transformer_blocks.1.img_mlp.gate_layer.lora_B.weight"][0] != 1 { // 2 * alpha 1 / rank 2
+		t.Errorf("rewritten LoRAs %v", got)
+	}
+	gen := calls[len(calls)-1]["kwargs"].(map[string]any)
+	if gen["width"] != 992.0 || gen["height"] != 768.0 {
+		t.Errorf("size %v×%v, want 992×768", gen["width"], gen["height"])
+	}
+
+	bad := filepath.Join(dir, "bad.safetensors")
+	writeSafetensors(t, bad, map[string][]float32{"transformer.transformer_blocks.0.attn.to_q.lora_A.weight": {1}},
+		map[string][]int{"transformer.transformer_blocks.0.attn.to_q.lora_A.weight": {1, 1}})
+	params.LoRAs = []engine.LoRA{{Path: bad, Strength: 1}}
+	w.send(worker.Request{ID: "g2", Type: worker.ReqGenerate, Params: &params, OutDir: t.TempDir()})
+	w.until("g2", worker.EvError)
+	params.LoRAs = nil
+	w.send(worker.Request{ID: "g3", Type: worker.ReqGenerate, Params: &params, OutDir: t.TempDir()})
+	if evs := w.until("g3", worker.EvResult); len(evs[len(evs)-1].Paths) != 1 {
+		t.Errorf("after a failed LoRA the next job should run, got %+v", evs[len(evs)-1])
 	}
 }

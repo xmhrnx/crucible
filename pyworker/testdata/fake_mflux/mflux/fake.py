@@ -58,6 +58,8 @@ class Result:
 class FakeModel:
     def __init__(self, **kwargs):
         self.callbacks = Registry()
+        if any("bad" in os.path.basename(p) for p in kwargs.get("lora_paths") or []):
+            raise ValueError("No LoRA layers were applied from " + kwargs["lora_paths"][0])
         record({"built": type(self).__name__, "kwargs": {k: v for k, v in kwargs.items() if k != "model_config"},
                 "model_name": kwargs["model_config"].model_name})
 

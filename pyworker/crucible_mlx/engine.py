@@ -7,12 +7,22 @@ import os
 import platform
 import time
 
+from . import loras as lora_files
 from . import models
 from .protocol import ns
 
 
 class Canceled(Exception):
     pass
+
+
+def lora_cache_dir():
+    """Where rewritten LoRA files go (see loras.py)."""
+    if os.environ.get("CRUCIBLE_LORA_CACHE"):
+        return os.environ["CRUCIBLE_LORA_CACHE"]
+    if platform.system() == "Darwin":
+        return os.path.expanduser("~/Library/Caches/Crucible/mlx-loras")
+    return os.path.join(os.path.expanduser("~"), ".cache", "crucible", "mlx-loras")
 
 
 def check_folder(folder):
@@ -145,11 +155,18 @@ class Engine:
         t = time.monotonic()
         kwargs = {"quantize": quantize, "model_path": folder, "model_config": config}
         if loras:
-            kwargs["lora_paths"] = [l["path"] for l in loras]
+            paths = [l["path"] for l in loras]
+            if cls.__name__.startswith("QwenImage21"):
+                paths = [lora_files.for_qwen21(path, lora_cache_dir(), lambda m: self.emitter.log(req_id, "info", m))
+                         for path in paths]
+            kwargs["lora_paths"] = paths
             kwargs["lora_scales"] = [float(l.get("strength", 1.0)) for l in loras]
-        self.model = cls(**kwargs)
-        self.model.callbacks.register(StepReporter(self))
-        self.loras = loras
+        # Set only once built: a failed build leaves no model, and the next
+        # job builds again instead of finding None.
+        self.model, self.loras = None, None
+        model = cls(**kwargs)
+        model.callbacks.register(StepReporter(self))
+        self.model, self.loras = model, loras
         self.emitter.log(req_id, "info", "loaded in %.1fs" % (time.monotonic() - t))
 
     def unload(self):
@@ -172,7 +189,7 @@ class Engine:
         start = time.monotonic()
         self.timings = {"load": 0, "text_encode": 0, "steps": [], "vae_decode": 0, "total": 0, "peak_memory": 0}
         loras = [{"path": l["path"], "strength": l.get("strength", 1.0)} for l in (p.get("loras") or [])]
-        if loras != (self.loras or []):
+        if self.model is None or loras != (self.loras or []):
             t = time.monotonic()
             self.model = None
             self.unload_cache()

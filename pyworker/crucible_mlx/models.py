@@ -77,7 +77,12 @@ def generate_kwargs(cls_name, p, seed, notes):
         kw["num_inference_steps"] = steps
     width, height = int(p.get("width") or 0), int(p.get("height") or 0)
     if width > 0 and height > 0:
-        kw["width"], kw["height"] = width, height
+        # Qwen Image 2.1 takes sizes in multiples of 32, the others of 16.
+        step = 32 if cls_name.startswith("QwenImage21") else 16
+        w, h = (max(step, round(v / step) * step) for v in (width, height))
+        if (w, h) != (width, height):
+            notes.add("%dx%d isn't a multiple of %d for this model; generating %dx%d" % (width, height, step, w, h))
+        kw["width"], kw["height"] = w, h
     refs = p.get("ref_images") or []
     init = p.get("init_image") or ""
     negative = p.get("negative_prompt") or ""
