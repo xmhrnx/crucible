@@ -80,7 +80,7 @@ func (r *promptRow) View(index int, formPrompt, formNegative string) giode.Eleme
 		sort.Strings(ids)
 		fields = append(fields, giode.Text("Also sets "+strings.Join(ids, ", ")+" (from the imported file)", theme.Caption()))
 	}
-	return giode.Row(giode.Styles{Width: -1, Gap: theme.Gap4, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 10)},
+	return giode.Row(giode.Styles{Width: -1, Gap: theme.Gap4, Wrap: giode.WrapNoWrap},
 		thumb,
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: theme.Gap2}, fields...))
 }

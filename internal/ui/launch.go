@@ -140,9 +140,16 @@ func Launch() error {
 	return app.Run(root.View)
 }
 
+// pollMemory asks the worker for its memory use every second while it
+// works, and every 10 seconds otherwise: each ask, and each answer,
+// redraws the window.
 func pollMemory(app *giode.App, r *jobs.Runner) {
+	n := 0
 	for range time.Tick(time.Second) {
-		app.Post(r.PollMemory)
+		n++
+		if r.Working() || n%10 == 0 {
+			app.Post(r.PollMemory)
+		}
 	}
 }
 

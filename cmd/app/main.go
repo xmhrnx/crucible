@@ -17,6 +17,7 @@ func main() {
 			os.Exit(code)
 		}
 	}
+	servePprof()
 	if err := ui.Launch(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

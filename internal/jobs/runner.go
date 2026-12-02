@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"crucible/internal/engine"
@@ -45,6 +46,9 @@ type Runner struct {
 	Settings *settings.Settings
 	History  *History
 	TempDir  string
+
+	// working mirrors Working for other goroutines (the memory poll).
+	working atomic.Bool
 
 	Queue   []*Job // pending, in order
 	Current *Job
@@ -120,6 +124,7 @@ func NewRunner(c *worker.Client, s *settings.Settings, h *History, tempDir strin
 }
 
 func (r *Runner) changed() {
+	r.working.Store(r.Current != nil || r.Loading || len(r.Queue) > 0)
 	if r.OnChange != nil {
 		r.OnChange()
 	}
@@ -752,6 +757,10 @@ func (r *Runner) onExit(err error) {
 func (r *Runner) requestMemory() {
 	_, _ = r.Client.Send(worker.Request{Type: worker.ReqMemory})
 }
+
+// Working reports, from any goroutine, whether a job runs, a model loads
+// or jobs wait (as of the last change).
+func (r *Runner) Working() bool { return r.working.Load() }
 
 // PollMemory asks the worker for its memory use; the UI calls it on a
 // timer.

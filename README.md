@@ -139,6 +139,7 @@ The app runs a Model Context Protocol server on `http://127.0.0.1:7600/mcp` (thi
 so AI agents such as Claude Code can see and drive it: read the UI, click, type, drop files, take
 screenshots. Add it to Claude Code with `claude mcp add --transport http crucible
 http://127.0.0.1:7600/mcp`. Settings → Automation turns it off (applies on restart).
+`CRUCIBLE_PPROF=127.0.0.1:6060` serves Go's profiler, for finding what makes the UI slow.
 
 A ComfyUI workflow (JSON or a PNG ComfyUI saved) becomes a manifest with **Import**, by dropping it
 on the window, or with `go run ./cmd/app import-comfy workflow.json`: models, LoRAs, prompts,

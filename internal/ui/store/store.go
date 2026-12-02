@@ -12,6 +12,7 @@ import (
 
 	"github.com/xmhrnx/giode"
 
+	"crucible/internal/appinfo"
 	"crucible/internal/download"
 	"crucible/internal/hwinfo"
 	"crucible/internal/jobs"
@@ -59,8 +60,11 @@ type Store struct {
 	forms    map[string]*Form
 	scanning bool
 	hfToken  atomic.Value // string; read by download and worker goroutines
-	missing  map[*library.Entry]missingCache
-	fits     map[string]fitCache
+	// watchList is the library as the file watcher sees it (nil while
+	// a scan runs).
+	watchList atomic.Pointer[[]*library.Entry]
+	missing   map[*library.Entry]missingCache
+	fits      map[string]fitCache
 }
 
 // CompareMode is how the stage shows an edit result.
@@ -81,6 +85,9 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings) *Store {
 		Toasts: giode.Toaster().Placement(giode.ToastBottomEnd).Duration(4 * time.Second).Max(3),
 		Active: s.LastManifest,
 		forms:  map[string]*Form{},
+	}
+	if dir, err := os.UserCacheDir(); err == nil {
+		st.Images.SetDiskCache(filepath.Join(dir, appinfo.Name, "thumbnails"))
 	}
 	st.Downloads = download.NewManager(app.Post)
 	st.Downloads.Token = st.tokenFor
@@ -227,6 +234,7 @@ func (s *Store) ReloadLibrary() {
 		return
 	}
 	s.scanning = true
+	s.watchList.Store(nil)
 	folders := append([]string{}, s.Settings.ManifestFolders...)
 	go func() {
 		entries := library.Scan(folders)
@@ -243,7 +251,10 @@ func (s *Store) ReloadLibrary() {
 			}
 			s.App.Post(func() { s.replaceEntry(checked) })
 		}
-		s.App.Post(func() { s.scanning = false })
+		s.App.Post(func() {
+			s.scanning = false
+			s.publishEntries()
+		})
 	}()
 }
 
@@ -265,6 +276,7 @@ func (s *Store) RefreshEntry(path string) {
 }
 
 func (s *Store) replaceEntry(e *library.Entry) {
+	defer s.publishEntries()
 	for i, old := range s.Entries {
 		if old.Doc.Path == e.Doc.Path {
 			s.Entries[i] = e
@@ -274,7 +286,18 @@ func (s *Store) replaceEntry(e *library.Entry) {
 	s.Entries = append(s.Entries, e)
 }
 
+// publishEntries gives the file watcher a copy of the library, so it
+// needn't wake the UI to read it. Nothing is published while a scan runs.
+func (s *Store) publishEntries() {
+	if s.scanning {
+		return
+	}
+	list := append([]*library.Entry(nil), s.Entries...)
+	s.watchList.Store(&list)
+}
+
 func (s *Store) removeEntry(path string) {
+	defer s.publishEntries()
 	for i, e := range s.Entries {
 		if e.Doc.Path == path {
 			s.Entries = append(s.Entries[:i], s.Entries[i+1:]...)

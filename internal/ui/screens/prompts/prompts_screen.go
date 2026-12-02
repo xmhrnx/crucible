@@ -18,7 +18,7 @@ import (
 // Screen is the Prompts screen.
 type Screen struct {
 	s       *store.Store
-	scroll  *giode.ScrollElement
+	list    *giode.LazyListElement
 	back    *giode.ButtonElement
 	imports *giode.ButtonElement
 	exports *giode.ButtonElement
@@ -50,7 +50,9 @@ func New(s *store.Store) *Screen {
 		t.Form.Set(t.InputID, iv)
 		s.Prompts.Rev++
 	})
-	sc.scroll = giode.Scroll(sc.content, giode.Styles{ScrollBar: theme.ScrollBar()})
+	// Only the rows on screen are built, so only their thumbnails load.
+	sc.list = giode.LazyList(func() int { return len(sc.images) }, func(i int) any { return sc.images[i] }, sc.row,
+		giode.Styles{Gap: theme.Gap2, ScrollBar: theme.ScrollBar()})
 	return sc
 }
 
@@ -64,31 +66,15 @@ func (sc *Screen) refresh(iv jobs.ImageValue) {
 	sc.images, sc.err = jobs.BatchImages(iv)
 }
 
-func (sc *Screen) content() giode.Element {
+// row is one image's row; its text boxes are kept by the image's path.
+func (sc *Screen) row(i int) giode.Element {
 	t := sc.s.Prompts
-	if t.Form == nil {
-		return empty("Open this from a batch image input on the Create screen.")
-	}
-	if sc.err != nil || len(sc.images) == 0 {
-		return empty("Add images to the batch first: pick files or a folder in the image input, or import a prompts JSON.")
-	}
-	formPrompt := formText(t.Form, "prompt")
-	formNegative := formText(t.Form, "negative_prompt")
-	withNegative := hasInput(t.Form, "negative_prompt")
-	rows := make([]giode.Element, 0, len(sc.images)*2)
-	for i, p := range sc.images {
-		row := giode.Keyed("promptrow", fmt.Sprintf("%s|%s|%d|%s", t.Form.Path, t.InputID, t.Rev, p), func() *promptRow {
-			return newPromptRow(sc.s, p, withNegative)
-		})
-		if i > 0 {
-			rows = append(rows, giode.Box(giode.Styles{Width: -1, Height: 1, Background: theme.Border}))
-		}
-		rows = append(rows, row.View(i, formPrompt, formNegative))
-	}
-	help := giode.Text("Each image runs as its own job with the prompt written here; an empty box uses the form's. "+
-		"Export saves this list as JSON (paths relative to the file) to edit elsewhere; Import reads one back.", theme.Caption())
-	return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap4, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}, MaxWidth: 980},
-		help, giode.Box(theme.Card().With(giode.Styles{Width: -1}), rows...))
+	p := sc.images[i]
+	r := giode.Keyed("promptrow", fmt.Sprintf("%s|%s|%d|%s", t.Form.Path, t.InputID, t.Rev, p), func() *promptRow {
+		return newPromptRow(sc.s, p, hasInput(t.Form, "negative_prompt"))
+	})
+	return giode.Box(theme.Card().With(giode.Styles{Width: -1, MaxWidth: 980, Padding: giode.UniformInset(12)}),
+		r.View(i, formText(t.Form, "prompt"), formText(t.Form, "negative_prompt")))
 }
 
 // View lays the screen out.
@@ -108,9 +94,22 @@ func (sc *Screen) View() giode.Element {
 		sc.clear.Disabled(own == 0)
 		sc.exports.Disabled(len(sc.images) == 0)
 	}
+	var body giode.Element
+	switch {
+	case t.Form == nil:
+		body = empty("Open this from a batch image input on the Create screen.")
+	case sc.err != nil || len(sc.images) == 0:
+		body = empty("Add images to the batch first: pick files or a folder in the image input, or import a prompts JSON.")
+	default:
+		body = giode.Stack(giode.Styles{Width: -1, Height: -1, Gap: theme.Gap3},
+			giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Right: 24, Left: 24}},
+				giode.Text("Each image runs as its own job with the prompt written here; an empty box uses the form's. "+
+					"Export saves this list as JSON (paths relative to the file) to edit elsewhere; Import reads one back.", theme.Caption())),
+			giode.Box(giode.Styles{FlexGrow: 1, Width: -1, Padding: giode.Inset{Left: 24, Right: 12}}, sc.list))
+	}
 	return giode.Stack(giode.Styles{Width: -1, Height: -1},
 		components.ScreenHeader("Prompts per image", sub, sc.back, sc.clear, sc.imports, sc.exports),
-		giode.Box(giode.Styles{FlexGrow: 1, Width: -1}, sc.scroll))
+		giode.Box(giode.Styles{FlexGrow: 1, Width: -1}, body))
 }
 
 func empty(msg string) giode.Element {

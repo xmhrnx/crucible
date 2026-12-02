@@ -19,16 +19,12 @@ func (s *Store) WatchFiles() {
 	go func() {
 		prints := map[string]string{}
 		for range time.Tick(watchInterval) {
-			entries := make(chan []*library.Entry, 1)
-			s.App.Post(func() {
-				if s.scanning {
-					entries <- nil
-					return
-				}
-				entries <- append([]*library.Entry(nil), s.Entries...)
-			})
+			list := s.watchList.Load()
+			if list == nil {
+				continue
+			}
 			seen := map[string]bool{}
-			for _, e := range <-entries {
+			for _, e := range *list {
 				path := e.Doc.Path
 				seen[path] = true
 				fp := library.Fingerprint(e)
