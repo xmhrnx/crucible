@@ -18,22 +18,37 @@ func (m *Manifest) UsesSDCpp() bool { return m.Backend == "" || m.Backend == "sd
 func (m *Manifest) IsMLX() bool { return m.Backend == "mlx" }
 
 // mlxSubfolders are the parts every mflux model folder has, in the
-// diffusers layout mflux-save also writes.
-var mlxSubfolders = []string{"transformer", "vae"}
+// diffusers layout mflux-save also writes; each holds safetensors files.
+var mlxSubfolders = []string{"transformer", "text_encoder", "vae"}
 
 // checkMLXFolder reports what keeps mflux from loading a model folder.
 func checkMLXFolder(dir string) string {
 	var missing []string
 	for _, sub := range mlxSubfolders {
-		if st, err := os.Stat(filepath.Join(dir, sub)); err != nil || !st.IsDir() {
+		if !hasSafetensors(filepath.Join(dir, sub)) {
 			missing = append(missing, sub+"/")
 		}
 	}
 	if len(missing) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%s isn't an mflux model folder: it has no %s. mflux loads the diffusers layout (transformer/, text_encoder/, vae/, …) that mflux-save writes and Hugging Face repos have; single files and mlx-lm conversions don't load",
-		filepath.Base(dir), strings.Join(missing, " or "))
+	return fmt.Sprintf("%s isn't a complete mflux model folder: no .safetensors files in %s. mflux loads the diffusers layout (transformer/, text_encoder/, vae/, each with its safetensors) that mflux-save writes and Hugging Face repos have",
+		filepath.Base(dir), strings.Join(missing, ", "))
+}
+
+// hasSafetensors reports whether dir holds a .safetensors file (not a
+// macOS "._" metadata file, which mflux skips too).
+func hasSafetensors(dir string) bool {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".safetensors") && !strings.HasPrefix(e.Name(), "._") {
+			return true
+		}
+	}
+	return false
 }
 
 // checkMLX checks what the MLX backend needs: one of its architectures,
@@ -52,6 +67,9 @@ func checkMLX(is *Issues, m *Manifest) {
 	}
 	if c.Model == nil && c.DiffusionModel == nil && name == "" {
 		is.add(Error, "/components", "needs a model folder in components.model, or engine_options.mlx_model naming the model")
+	}
+	if strings.HasPrefix(m.Architecture, "qwen-image") && name == "" && (c.Model != nil || c.DiffusionModel != nil) {
+		is.add(Warning, "/engine_options/mlx_model", "a Qwen Image folder loads as Qwen Image 2512 unless mlx_model names its version; set it to qwen-image-2.1 for a 2.1 folder (or qwen-image-edit-2511 for Edit 2511)")
 	}
 	if len(c.VAE.Items) > 0 || len(c.TextEncoders) > 0 {
 		is.add(Warning, "/components", "the MLX backend loads the text encoders and VAE from the model folder; the separate files are ignored")

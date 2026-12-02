@@ -111,6 +111,9 @@ func TestMLXWorker(t *testing.T) {
 		if err := os.Mkdir(filepath.Join(folder, sub), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		if err := os.WriteFile(filepath.Join(folder, sub, "0.safetensors"), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	w.send(worker.Request{ID: "l", Type: worker.ReqLoad, Load: &engine.LoadSpec{Architecture: "flux-dev",
 		Files: map[string][]string{"model": {folder}}, Options: engine.Options{Quantize: 4}}})

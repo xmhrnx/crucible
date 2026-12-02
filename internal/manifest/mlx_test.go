@@ -43,24 +43,27 @@ func TestMLXChecks(t *testing.T) {
 func TestMLXModelFolder(t *testing.T) {
 	dir := t.TempDir()
 	folder := filepath.Join(dir, "flux-dev-4bit")
-	if err := os.MkdirAll(filepath.Join(folder, "transformer"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	m0 := Template("flux-dev")
-	m0.ID, m0.Backend = "t", "mlx"
-	m0.Components = Components{Model: &Component{Path: File("./flux-dev-4bit")}}
-	if is := CheckFiles(m0, dir); !strings.Contains(fmt.Sprint(is), "no vae/") {
-		t.Errorf("a folder without vae/ should be an error, got:\n%v", is)
-	}
-	if err := os.MkdirAll(filepath.Join(folder, "vae"), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	m := Template("flux-dev")
-	m.ID = "t"
-	m.Backend = "mlx"
+	m.ID, m.Backend = "t", "mlx"
 	m.Components = Components{Model: &Component{Path: File("./flux-dev-4bit")}}
+	for _, sub := range []string{"transformer", "text_encoder", "vae"} {
+		if err := os.MkdirAll(filepath.Join(folder, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if sub != "vae" {
+			if err := os.WriteFile(filepath.Join(folder, sub, "0.safetensors"), []byte("x"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if is := CheckFiles(m, dir); !strings.Contains(fmt.Sprint(is), "files in vae/") {
+		t.Errorf("an empty vae/ should be an error, got:\n%v", is)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "vae", "0.safetensors"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if is := CheckFiles(m, dir); is.HasErrors() {
-		t.Errorf("a model folder should pass:\n%v", is)
+		t.Errorf("a complete model folder should pass:\n%v", is)
 	}
 	file := filepath.Join(dir, "model.safetensors")
 	if err := os.WriteFile(file, make([]byte, 4096), 0o644); err != nil {

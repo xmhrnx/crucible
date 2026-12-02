@@ -20,10 +20,15 @@ def check_folder(folder):
     mflux fails somewhere inside its loader."""
     if not os.path.isdir(folder):
         raise ValueError("model folder %s doesn't exist" % folder)
-    missing = [d + "/" for d in ("transformer", "vae") if not os.path.isdir(os.path.join(folder, d))]
+    def has_weights(sub):
+        path = os.path.join(folder, sub)
+        return os.path.isdir(path) and any(
+            n.endswith(".safetensors") and not n.startswith("._") for n in os.listdir(path))
+
+    missing = [d + "/" for d in ("transformer", "text_encoder", "vae") if not has_weights(d)]
     if missing:
-        raise ValueError("%s isn't an mflux model folder: it has no %s (mflux loads the diffusers layout "
-                         "that mflux-save writes and Hugging Face repos have)" % (folder, " or ".join(missing)))
+        raise ValueError("%s isn't a complete mflux model folder: no .safetensors files in %s (mflux loads the "
+                         "diffusers layout that mflux-save writes and Hugging Face repos have)" % (folder, ", ".join(missing)))
 
 
 class StepReporter:

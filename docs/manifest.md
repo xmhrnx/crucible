@@ -247,9 +247,13 @@ stable-diffusion.cpp nor the PyTorch backend reads:
 
 - `components.model` is a model folder: one saved by `mflux-save` (quantized or not), or a Hugging
   Face snapshot of the model (`transformer/`, `text_encoder/`, `vae/`, …). The text encoders and VAE
-  come from the folder, so `text_encoders` and `vae` are left out. A folder without `transformer/`
-  and `vae/` (a single file, or an LLM converted with mlx-lm) is reported as an error, since mflux
-  can't load it. In the editor, the Browse button next to "Model folder" picks the folder.
+  come from the folder, so `text_encoders` and `vae` are left out. A folder whose `transformer/`,
+  `text_encoder/` or `vae/` holds no `.safetensors` (a single file, a partial conversion, an LLM
+  converted with mlx-lm) is reported as an error, since mflux can't load it. For a Qwen Image 2.1
+  folder set `mlx_model` to `qwen-image-2.1`; without it the folder loads as Qwen Image 2512. To
+  make a quantized folder that loads quickly, run mflux's own saver from the engine:
+  `mflux-save --model qwen-image-2.1 --quantize 8 --path <folder>` (it's in the engine's
+  `venv/bin`). In the editor, the Browse button next to "Model folder" picks the folder.
 - With no model component, `engine_options.mlx_model` names it and mflux downloads it into the
   Hugging Face cache on the first run. FLUX.1 dev is gated: set the Hugging Face token in Settings.
 
