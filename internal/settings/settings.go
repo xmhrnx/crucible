@@ -106,11 +106,11 @@ func Defaults() *Settings {
 		}
 	}
 	return &Settings{
-		OutputFolder:    filepath.Join(pics, appinfo.Name),
-		ManifestFolders: []string{DefaultManifestDir()},
-		ModelsFolder:    DefaultModelsDir(),
-		Theme:           "dark",
-		Backend:         "sdcpp",
+		OutputFolder:      filepath.Join(pics, appinfo.Name),
+		ManifestFolders:   []string{DefaultManifestDir()},
+		ModelsFolder:      DefaultModelsDir(),
+		Theme:             "dark",
+		Backend:           "sdcpp",
 		KeepWorkerAlive:   true,
 		IdleUnloadMinutes: 15,
 		MCP:               true,
