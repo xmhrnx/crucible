@@ -13,6 +13,15 @@ import (
 // or how long it took; a batch is reported once, when its last job ends.
 func (s *Store) JobFinished(j *jobs.Job) {
 	name := j.Manifest.Name
+	if j.Warmup {
+		switch j.Status {
+		case jobs.Failed:
+			s.Toast(giode.ToastError, "Loading %s failed: %s", name, j.Err)
+		case jobs.Done:
+			s.Toast(giode.ToastSuccess, "%s is loaded and ready · %s", name, FormatDuration(j.Finished.Sub(j.Started)))
+		}
+		return
+	}
 	switch j.Status {
 	case jobs.Failed:
 		s.Toast(giode.ToastError, "%s failed: %s", name, j.Err)

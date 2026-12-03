@@ -15,10 +15,11 @@ type runBar struct {
 	run    *giode.ButtonElement
 	queue  *giode.ButtonElement
 	cancel *giode.ButtonElement
+	engine *engineControls
 }
 
 func newRunBar(s *store.Store) *runBar {
-	b := &runBar{s: s}
+	b := &runBar{s: s, engine: newEngineControls(s)}
 	go1 := func(now bool) func() {
 		return func() {
 			f := s.ActiveForm()
@@ -67,7 +68,7 @@ func (b *runBar) View(f *store.Form) giode.Element {
 	case !r.Busy():
 		status = failureNote(r, f.Path)
 	}
-	kids := []giode.Element{status,
+	kids := []giode.Element{status, b.engine.View(f),
 		giode.Row(giode.Styles{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, buttons...)}
 	switch {
 	case hint != "":

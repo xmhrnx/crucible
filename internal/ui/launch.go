@@ -139,6 +139,8 @@ func Launch() error {
 	s.ReloadLibrary()
 	s.WatchFiles()
 	go pollMemory(app, runner)
+	runner.SetIdleUnload(time.Duration(cfg.IdleUnloadMinutes) * time.Minute)
+	go unloadWhenIdle(app, runner)
 	app.Post(func() {
 		// The engine every manifest can use is installed on first launch.
 		if _, err := sdcpp.LibraryDir(); err != nil {
@@ -150,6 +152,26 @@ func Launch() error {
 	})
 	defer client.Kill()
 	return app.Run(root.View)
+}
+
+// unloadWhenIdle frees the model after Settings' idle time without a job.
+// It reads the runner's idle clock off the UI goroutine and posts only
+// when it's time, so an idle app isn't woken up to check.
+func unloadWhenIdle(app *giode.App, r *jobs.Runner) {
+	for range time.Tick(20 * time.Second) {
+		after := r.IdleUnloadAfter()
+		if after > 0 && r.IdleFor() >= after {
+			app.Post(func() {
+				name := ""
+				if r.Loaded != nil {
+					name = r.Loaded.Name
+				}
+				if r.UnloadIdle(after) && name != "" {
+					r.Client.Logs.Add(worker.LogLine{Level: "info", Msg: fmt.Sprintf("freed %s after %s idle", name, after)})
+				}
+			})
+		}
+	}
 }
 
 // pollMemory asks the worker for its memory use every second while it

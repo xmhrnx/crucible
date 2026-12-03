@@ -123,6 +123,15 @@ go run ./cmd/app bench --manifest examples/sdxl.json --job job.json --runs 3
 
 `job.json` holds input values by input id, e.g. `{"values": {"prompt": "a red fox"}}`.
 
+### Loading and freeing the engine
+
+**Load** (above Generate) gets a model ready before the first job: it runs a one-step warm-up
+at a small size with the form's model, LoRAs and first input image and throws the result
+away, because stable-diffusion.cpp reads each part's weights on first use and keeps them in
+memory. **Shut down** frees the model and stops the engine process, GPU memory included; the
+next job starts it again. Settings → Worker → **Unload when idle** (15 minutes by default) does
+the same after that long without a job (the process stays when "Keep the worker running" is on).
+
 ### Prompts per image
 
 In batch mode an image input runs one job per image. **Prompts per image** (under the image input)

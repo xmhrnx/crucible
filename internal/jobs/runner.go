@@ -36,6 +36,9 @@ type Loaded struct {
 	Key          string
 	Spec         engine.LoadSpec
 	LoadTime     time.Duration
+	// Warm is set once a job ran on the model: its weights have been read
+	// and the next job starts without reading the files.
+	Warm bool
 }
 
 // Runner owns the queue and drives the worker. Every method and field is
@@ -49,6 +52,15 @@ type Runner struct {
 
 	// working mirrors Working for other goroutines (the memory poll).
 	working atomic.Bool
+	// idleSince is when the engine last went idle while holding something
+	// (unix nanoseconds, 0 while busy or holding nothing), for the idle
+	// unload's goroutine.
+	idleSince atomic.Int64
+	// idleAfter mirrors Settings.IdleUnloadMinutes for that goroutine.
+	idleAfter atomic.Int64
+	// stopping keeps the worker down after ShutDown instead of restarting
+	// it when it exits.
+	stopping bool
 
 	Queue   []*Job // pending, in order
 	Current *Job
@@ -124,7 +136,14 @@ func NewRunner(c *worker.Client, s *settings.Settings, h *History, tempDir strin
 }
 
 func (r *Runner) changed() {
-	r.working.Store(r.Current != nil || r.Loading || len(r.Queue) > 0)
+	busy := r.Current != nil || r.Loading || len(r.Queue) > 0
+	r.working.Store(busy)
+	switch {
+	case busy || !r.holding():
+		r.idleSince.Store(0)
+	case r.idleSince.Load() == 0:
+		r.idleSince.Store(time.Now().UnixNano())
+	}
 	if r.OnChange != nil {
 		r.OnChange()
 	}
@@ -368,6 +387,89 @@ func (r *Runner) Unload() {
 	r.changed()
 }
 
+// Preload loads a manifest's model ahead of the first job by running j, a
+// WarmupJob, before anything queued. It reports false, doing nothing, when
+// that model is already loaded and warm or a warm-up for it is waiting.
+func (r *Runner) Preload(j *Job) bool {
+	if r.IsWarm(j) {
+		return false
+	}
+	for _, q := range append([]*Job{r.Current}, r.Queue...) {
+		if q != nil && q.Warmup && q.ManifestPath == j.ManifestPath {
+			return false
+		}
+	}
+	r.stopping = false
+	r.Queue = append([]*Job{j}, r.Queue...)
+	r.pump()
+	r.changed()
+	return true
+}
+
+// IsWarm reports whether the model a job needs is loaded and has run.
+func (r *Runner) IsWarm(j *Job) bool {
+	if r.Loaded == nil || !r.Loaded.Warm || BackendOf(j) != r.workerBackend {
+		return false
+	}
+	spec, err := LoadSpec(j.Manifest, j.Base(), r.Settings.Threads)
+	return err == nil && SpecKey(spec) == r.Loaded.Key
+}
+
+// ShutDown frees everything the engine holds, the model and the engine
+// process with its GPU memory, until the next job starts it again. It
+// reports false while a job runs.
+func (r *Runner) ShutDown() bool {
+	if r.Current != nil {
+		return false
+	}
+	r.Loaded, r.pending, r.Loading = nil, nil, false
+	r.Notice = ""
+	if r.Client.Alive() {
+		r.stopping = true
+		r.Client.Kill()
+	}
+	r.changed()
+	return true
+}
+
+// holding reports whether the engine holds memory worth freeing: a model,
+// or a worker process the settings don't ask to keep.
+func (r *Runner) holding() bool {
+	return r.Loaded != nil || (r.Client.Alive() && !r.Settings.KeepWorkerAlive)
+}
+
+// SetIdleUnload sets how long the engine may idle before UnloadIdle
+// frees it (0: never); IdleUnloadAfter reads it from any goroutine.
+func (r *Runner) SetIdleUnload(d time.Duration) { r.idleAfter.Store(int64(d)) }
+
+// IdleUnloadAfter is the idle time SetIdleUnload set.
+func (r *Runner) IdleUnloadAfter() time.Duration { return time.Duration(r.idleAfter.Load()) }
+
+// IdleFor is how long the engine has held a model (or a process) without
+// work; 0 when it's busy or holds nothing. Safe from any goroutine.
+func (r *Runner) IdleFor() time.Duration {
+	since := r.idleSince.Load()
+	if since == 0 {
+		return 0
+	}
+	return time.Since(time.Unix(0, since))
+}
+
+// UnloadIdle frees what an idle engine holds once it has been idle for
+// after: the model, and the worker too unless the settings keep it
+// running. It reports whether it freed anything.
+func (r *Runner) UnloadIdle(after time.Duration) bool {
+	if after <= 0 || r.Current != nil || r.Loading || len(r.Queue) > 0 || !r.holding() || r.IdleFor() < after {
+		return false
+	}
+	if r.Settings.KeepWorkerAlive {
+		r.Unload()
+		r.idleSince.Store(0)
+		return true
+	}
+	return r.ShutDown()
+}
+
 // Busy reports whether a job is running.
 func (r *Runner) Busy() bool { return r.Current != nil }
 
@@ -600,7 +702,12 @@ func (r *Runner) finish(j *Job, s Status, msg string) {
 	if r.Current == j {
 		r.Current = nil
 	}
-	r.addRecent(j)
+	if s == Done && r.Loaded != nil {
+		r.Loaded.Warm = true
+	}
+	if !j.Warmup {
+		r.addRecent(j)
+	}
 	if r.OnFinish != nil {
 		r.OnFinish(j)
 	}
@@ -665,7 +772,16 @@ func (r *Runner) onEvent(ev worker.Event) {
 			j.Preview = ev.Path
 		}
 	case worker.EvResult:
-		if mine {
+		if mine && j.Warmup {
+			for _, p := range ev.Paths {
+				_ = os.Remove(p) // a warm-up's image isn't kept
+			}
+			if j.Preview != "" {
+				_ = os.Remove(j.Preview)
+				j.Preview = ""
+			}
+			r.finish(j, Done, "")
+		} else if mine {
 			r.saveOutputs(j, ev)
 			j.Timings = ev.Timings
 			r.finish(j, Done, "")
@@ -728,6 +844,16 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 func (r *Runner) onExit(err error) {
 	r.Loaded, r.pending, r.Loading = nil, nil, false
 	r.Memory = engine.Memory{}
+	if r.stopping {
+		// Shut down on purpose: stay down until a job needs the engine.
+		r.stopping = false
+		r.State, r.Notice = WorkerStopped, ""
+		r.changed()
+		if r.peek() != nil {
+			r.StartWorker()
+		}
+		return
+	}
 	if j := r.Current; j != nil && j.Status == Running {
 		msg := "the worker stopped"
 		if err != nil {

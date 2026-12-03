@@ -23,6 +23,7 @@ type Screen struct {
 	themeSeg  *giode.SegmentedElement
 	threads   *giode.NumberInputElement
 	keepAlive *giode.SwitchElement
+	idle      *giode.SelectElement
 	mcp       *giode.SwitchElement
 	restart   *giode.ButtonElement
 	engines   []*engineRow
@@ -67,6 +68,7 @@ func New(s *store.Store) *Screen {
 		s.SaveSettings()
 	})
 	sc.keepAlive.SetChecked(cfg.KeepWorkerAlive)
+	sc.idle = newIdleSelect(s)
 	sc.mcp = giode.Input.Switch("").OnChange(func(on bool) {
 		cfg.MCP = on
 		s.SaveSettings()
@@ -114,6 +116,7 @@ func (sc *Screen) content() giode.Element {
 		components.Section("Worker", sc.restart,
 			settingRow("CPU threads", threads, sc.threads),
 			settingRow("Keep the worker running", "Start the engine with the app and keep it between runs, so the first job starts sooner.", sc.keepAlive),
+			settingRow("Unload when idle", "Free the model's memory after this long without a job; the engine process stops too unless it's kept running above. The next job loads it again.", sc.idle),
 		),
 		components.Section("Automation", nil,
 			settingRow("MCP server", sc.mcpStatus(), sc.mcp),

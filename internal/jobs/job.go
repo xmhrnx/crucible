@@ -47,6 +47,9 @@ type Job struct {
 	Params       engine.Params
 	InputName    string
 	InputImages  []string
+	// Warmup marks a job that only loads the model (WarmupJob): its output
+	// is discarded and it isn't listed among finished jobs.
+	Warmup bool
 
 	Status Status
 	Paused bool

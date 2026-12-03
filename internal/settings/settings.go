@@ -22,6 +22,9 @@ type Settings struct {
 	Backend         string   `json:"backend"` // "sdcpp"
 	Device          string   `json:"device"`
 	KeepWorkerAlive bool     `json:"keep_worker_alive"`
+	// IdleUnloadMinutes frees the loaded model (and the worker, unless
+	// KeepWorkerAlive) after this many minutes without a job; 0 never.
+	IdleUnloadMinutes int `json:"idle_unload_minutes"`
 	// MCP serves the app to AI agents over the Model Context Protocol on
 	// this machine (127.0.0.1:7600), read at launch.
 	MCP          bool   `json:"mcp"`
@@ -108,8 +111,9 @@ func Defaults() *Settings {
 		ModelsFolder:    DefaultModelsDir(),
 		Theme:           "dark",
 		Backend:         "sdcpp",
-		KeepWorkerAlive: true,
-		MCP:             true,
+		KeepWorkerAlive:   true,
+		IdleUnloadMinutes: 15,
+		MCP:               true,
 	}
 }
 
