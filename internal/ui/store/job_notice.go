@@ -53,21 +53,8 @@ func (s *Store) batchQueued(group string) bool {
 
 // batchStats sums up the finished jobs of a batch.
 func (s *Store) batchStats(group string) (start time.Time, done, failed int) {
-	for _, r := range s.Runner.Recent {
-		if r.Group != group {
-			continue
-		}
-		if !r.Started.IsZero() && (start.IsZero() || r.Started.Before(start)) {
-			start = r.Started
-		}
-		switch r.Status {
-		case jobs.Done:
-			done++
-		case jobs.Failed:
-			failed++
-		}
-	}
-	return start, done, failed
+	b := s.Runner.Batch(group)
+	return b.Start, b.Done, b.Failed
 }
 
 // FormatDuration is a short duration: 4.2s, 3m 07s.

@@ -78,10 +78,5 @@ func groupProgress(r *jobs.Runner, j *jobs.Job) (done, total int) {
 	if j.GroupSize <= 1 {
 		return 0, 1
 	}
-	for _, x := range r.Recent {
-		if x.Group == j.Group {
-			done++
-		}
-	}
-	return done, j.GroupSize
+	return r.Batch(j.Group).Finished(), j.GroupSize
 }

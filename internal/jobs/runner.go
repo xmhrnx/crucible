@@ -58,6 +58,8 @@ type Runner struct {
 	idleSince atomic.Int64
 	// idleAfter mirrors Settings.IdleUnloadMinutes for that goroutine.
 	idleAfter atomic.Int64
+	// batches counts each batch's finished jobs (Batch).
+	batches map[string]*BatchStats
 	// stopping keeps the worker down after ShutDown instead of restarting
 	// it when it exits.
 	stopping bool
@@ -354,11 +356,81 @@ func (r *Runner) Starting() bool {
 	return r.Current == nil && r.State == WorkerStarting && len(r.Queue) > 0
 }
 
+// maxRecent is how many finished jobs Recent keeps for the Queue screen.
+// Batch counts don't depend on it (see Batch).
+const maxRecent = 50
+
 func (r *Runner) addRecent(j *Job) {
+	r.countBatch(j)
 	r.Recent = append([]*Job{j}, r.Recent...)
-	if len(r.Recent) > 50 {
-		r.Recent = r.Recent[:50]
+	if len(r.Recent) > maxRecent {
+		r.Recent = r.Recent[:maxRecent]
 	}
+}
+
+// BatchStats counts a batch's finished jobs, however many there are.
+type BatchStats struct {
+	Start                  time.Time // when its first job started
+	Done, Failed, Canceled int
+	updated                time.Time
+}
+
+// Finished is how many of the batch's jobs have ended, any way.
+func (b BatchStats) Finished() int { return b.Done + b.Failed + b.Canceled }
+
+// Batch returns the counts for a group of jobs enqueued together.
+func (r *Runner) Batch(group string) BatchStats {
+	if b := r.batches[group]; b != nil {
+		return *b
+	}
+	return BatchStats{}
+}
+
+// countBatch adds a finished job to its batch's counts, and forgets
+// batches that ended over an hour ago.
+func (r *Runner) countBatch(j *Job) {
+	if j.Group == "" || j.GroupSize <= 1 {
+		return
+	}
+	if r.batches == nil {
+		r.batches = map[string]*BatchStats{}
+	}
+	now := time.Now()
+	b := r.batches[j.Group]
+	if b == nil {
+		b = &BatchStats{}
+		r.batches[j.Group] = b
+	}
+	if !j.Started.IsZero() && (b.Start.IsZero() || j.Started.Before(b.Start)) {
+		b.Start = j.Started
+	}
+	switch j.Status {
+	case Done:
+		b.Done++
+	case Failed:
+		b.Failed++
+	case Canceled:
+		b.Canceled++
+	}
+	b.updated = now
+	for g, old := range r.batches {
+		if now.Sub(old.updated) > time.Hour && !r.groupPending(g) {
+			delete(r.batches, g)
+		}
+	}
+}
+
+// groupPending reports a job of the group running or queued.
+func (r *Runner) groupPending(group string) bool {
+	if r.Current != nil && r.Current.Group == group {
+		return true
+	}
+	for _, q := range r.Queue {
+		if q.Group == group {
+			return true
+		}
+	}
+	return false
 }
 
 // forceCancel ends a job by killing the worker; it restarts on its own.

@@ -1,6 +1,9 @@
 package jobs
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // Cancelling while the worker starts drops the first queued job and the
 // rest of its batch, and leaves other work queued.
@@ -27,5 +30,26 @@ func TestDropQueuedRunningBatch(t *testing.T) {
 	r.dropQueued(cur)
 	if len(r.Queue) != 1 || r.Queue[0] != other || next.Status != Canceled {
 		t.Fatalf("queue %v next %v", r.Queue, next.Status)
+	}
+}
+
+// A batch's counts go past the 50 finished jobs Recent keeps.
+func TestBatchCountsPastRecent(t *testing.T) {
+	r := &Runner{}
+	start := time.Now().Add(-time.Hour)
+	for i := 0; i < 120; i++ {
+		st := Done
+		if i%10 == 0 {
+			st = Failed
+		}
+		r.addRecent(&Job{Group: "g", GroupIndex: i, GroupSize: 130, Status: st, Started: start.Add(time.Duration(i) * time.Second)})
+	}
+	b := r.Batch("g")
+	if len(r.Recent) != maxRecent || b.Finished() != 120 || b.Done != 108 || b.Failed != 12 || !b.Start.Equal(start) {
+		t.Fatalf("recent %d, batch %+v", len(r.Recent), b)
+	}
+	r.addRecent(&Job{ID: "single", GroupSize: 1, Status: Done})
+	if len(r.batches) != 1 {
+		t.Errorf("single jobs shouldn't be counted as batches: %v", r.batches)
 	}
 }
