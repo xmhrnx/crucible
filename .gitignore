@@ -7,3 +7,6 @@ internal/engine/torchenv/zz_torch_gen.go
 third_party/torch/
 __pycache__/
 *.whl
+codesign.pfx
+cert.p12
+release.keystore
