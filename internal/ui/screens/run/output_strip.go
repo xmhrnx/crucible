@@ -2,6 +2,7 @@ package run
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/xmhrnx/giode"
 
@@ -54,6 +55,19 @@ func (o *outputStrip) content() giode.Element {
 	return giode.Row(giode.Styles{Gap: 8, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 4)}, thumbs...)
 }
 
+// clear empties the strip for a manifest: its outputs so far stay in
+// History and on disk, only the strip forgets them.
+func (o *outputStrip) clear(path string) {
+	cfg := o.s.Settings
+	if cfg.RecentCleared == nil {
+		cfg.RecentCleared = map[string]time.Time{}
+	}
+	cfg.RecentCleared[path] = time.Now()
+	o.s.SaveSettings()
+	o.s.Viewing = ""
+	o.s.Toast(giode.ToastInfo, "Cleared the recent outputs here; they're still in History")
+}
+
 // View lays the strip out for a manifest; shown is the output on stage.
 func (o *outputStrip) View(path, shown string) giode.Element {
 	o.path, o.shown = path, shown
@@ -68,6 +82,8 @@ func (o *outputStrip) View(path, shown string) giode.Element {
 	return giode.Stack(giode.Styles{Width: -1, Gap: 6},
 		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 			giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(fmt.Sprintf("Recent · %d", n), theme.Overline())),
-			components.TextLink("strip", "openfolder", "Open folder", func() { o.s.OpenOutputFolder(m) })),
+			giode.Row(giode.Styles{Gap: theme.Gap3, Align: giode.AlignCenter},
+				components.TextLink("strip", "clear", "Clear", func() { o.clear(path) }),
+				components.TextLink("strip", "openfolder", "Open folder", func() { o.s.OpenOutputFolder(m) }))),
 		giode.Box(giode.Styles{Width: -1, Height: 84}, o.scroll))
 }

@@ -38,6 +38,9 @@ type imageField struct {
 	// Per-image prompts for batch mode: the Prompts screen and a JSON file.
 	prompts    *giode.ButtonElement
 	importJSON *components.IconAction
+	// thumbs shows every image of a long list, scrolling, building only
+	// the rows in view.
+	thumbs *components.LazyGrid
 }
 
 func newImageField(c Ctx) Field {
@@ -103,6 +106,10 @@ func newImageField(c Ctx) Field {
 		f.set(v)
 	})
 	f.batch = newBatchFolder(f)
+	f.thumbs = components.NewLazyGrid(func() int { return len(f.value().Paths) },
+		func(i int) any { return f.value().Paths[i] },
+		func(i int) giode.Element { return imageThumb(c.S, f.value().Paths[i], i, func() { f.remove(i) }) },
+		84, thumbRowHeight, theme.Gap2)
 	f.prompts = components.NewButton(components.ButtonSecondary, "Prompts per image", "pencil", func() {
 		c.S.OpenPrompts(c.F, c.In.ID)
 	})
@@ -111,6 +118,9 @@ func newImageField(c Ctx) Field {
 	})
 	return f
 }
+
+// thumbRowHeight is a row of imageThumb: the square and its file name.
+const thumbRowHeight = 84 + 4 + 16
 
 func jobsImageTypes() []string { return []string{"png", "jpg", "jpeg", "webp"} }
 
@@ -243,13 +253,11 @@ func (f *imageField) View() giode.Element {
 		if len(v.Paths) == 0 && v.Folder == "" {
 			return dropSurface(over, "Drop images here", hint)
 		}
-		thumbs := make([]giode.Element, 0, min(len(v.Paths), components.MaxVisibleImages)+1)
-		for i, p := range v.Paths {
-			if i == components.MaxVisibleImages {
-				thumbs = append(thumbs, components.MoreTile(len(v.Paths)-i, 84))
-				break
+		var thumbs []giode.Element
+		if len(v.Paths) <= components.MaxVisibleImages {
+			for i, p := range v.Paths {
+				thumbs = append(thumbs, imageThumb(f.c.S, p, i, func() { f.remove(i) }))
 			}
-			thumbs = append(thumbs, imageThumb(f.c.S, p, i, func() { f.remove(i) }))
 		}
 		border := giode.Color("transparent")
 		if over {
@@ -258,6 +266,12 @@ func (f *imageField) View() giode.Element {
 		return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap2, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusLG},
 			components.If(len(thumbs) > 0, func() giode.Element {
 				return giode.Row(giode.Styles{Gap: theme.Gap2, Width: -1, Wrap: giode.WrapWrap}, thumbs...)
+			}),
+			components.If(len(v.Paths) > components.MaxVisibleImages, func() giode.Element {
+				// Every image, scrolling: about three rows show at a time.
+				return giode.Stack(giode.Styles{Width: -1, Gap: 4},
+					giode.Box(giode.Styles{Width: -1, Height: 3*thumbRowHeight + 2*theme.Gap2 + 30}, f.thumbs.View()),
+					giode.Text(fmt.Sprintf("%d images · scroll for the rest", len(v.Paths)), giode.Styles{FontSize: theme.SizeXS, Color: theme.Subtle}))
 			}),
 			components.If(v.Folder != "", func() giode.Element { return f.batch.View() }),
 		)

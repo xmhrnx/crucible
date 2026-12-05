@@ -8,11 +8,16 @@ import (
 // outputsFor returns a manifest's outputs from history, newest first.
 func outputsFor(s *store.Store, path string, limit int) []jobs.HistoryEntry {
 	var out []jobs.HistoryEntry
+	cleared := s.Settings.RecentCleared[path]
 	h := s.Runner.History.Entries
 	for i := len(h) - 1; i >= 0 && len(out) < limit; i-- {
-		if h[i].Record.ManifestPath == path {
-			out = append(out, h[i])
+		if h[i].Record.ManifestPath != path {
+			continue
 		}
+		if !cleared.IsZero() && !h[i].Record.Created.After(cleared) {
+			break // History is in time order: the rest are older
+		}
+		out = append(out, h[i])
 	}
 	return out
 }

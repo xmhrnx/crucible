@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"crucible/internal/appinfo"
 )
@@ -25,6 +26,10 @@ type Settings struct {
 	// IdleUnloadMinutes frees the loaded model (and the worker, unless
 	// KeepWorkerAlive) after this many minutes without a job; 0 never.
 	IdleUnloadMinutes int `json:"idle_unload_minutes"`
+	// RecentCleared hides a manifest's outputs made before this time from
+	// the Recent strip under the stage (by manifest path); they stay in
+	// History and on disk.
+	RecentCleared map[string]time.Time `json:"recent_cleared,omitempty"`
 	// MCP serves the app to AI agents over the Model Context Protocol on
 	// this machine (127.0.0.1:7600), read at launch.
 	MCP          bool   `json:"mcp"`
