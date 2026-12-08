@@ -35,7 +35,8 @@ finish_text = "Open Crucible from the Start menu or the desktop.\n\nPick a model
 # Builds when a GitHub release is published and attaches the packages to it.
 # Regenerate .github/workflows/release.yml with `giode ci -f` after changing this.
 trigger = "release"
-test = "go vet ./... && go test ./..."
+# The MLX worker tests run its Python code against a fake mflux; it needs numpy.
+test = "sudo apt-get install -y python3-numpy && go vet ./... && go test ./..."
 # Crucible uses cgo: Windows builds in MSYS2's MinGW on a Windows runner.
 windows_msys2 = true
 # The workflow was edited to leave out the MSIX: add [windows.msix] publisher

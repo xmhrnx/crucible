@@ -34,6 +34,9 @@ func startMLXWorker(t *testing.T, stepDelay string) *mlxWorker {
 	if err != nil {
 		t.Skip("python3 isn't installed")
 	}
+	if err := exec.Command(py, "-c", "import numpy").Run(); err != nil {
+		t.Skip("the MLX worker needs numpy (pip install numpy)")
+	}
 	fake, _ := filepath.Abs("testdata/fake_mflux")
 	here, _ := filepath.Abs(".")
 	w := &mlxWorker{t: t, events: make(chan worker.Event, 256), log: filepath.Join(t.TempDir(), "calls.jsonl")}
