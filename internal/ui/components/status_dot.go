@@ -1,7 +1,7 @@
 package components
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // StatusDot is a small filled circle with a soft halo.

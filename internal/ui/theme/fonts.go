@@ -3,7 +3,7 @@ package theme
 import (
 	_ "embed"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 var (

@@ -3,7 +3,7 @@ package settings
 import (
 	"os"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"

@@ -3,7 +3,7 @@ package run
 import (
 	"fmt"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/download"
 	"crucible/internal/library"

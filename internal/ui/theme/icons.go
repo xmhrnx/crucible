@@ -3,8 +3,8 @@ package theme
 import (
 	"embed"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 //go:embed icons

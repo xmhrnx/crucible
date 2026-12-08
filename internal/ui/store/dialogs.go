@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/v2/system/files"
 )
 
 // PickFiles shows the file picker and calls done on the UI goroutine

@@ -1,8 +1,8 @@
 package components
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // ProgressBar is a rounded bar filled with the accent gradient. fraction

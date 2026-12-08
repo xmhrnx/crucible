@@ -2,10 +2,10 @@ package editor
 
 import (
 	"fmt"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/engine"
 	"crucible/internal/manifest"

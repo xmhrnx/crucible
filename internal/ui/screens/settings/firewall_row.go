@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/firewall"
 	"crucible/internal/ui/components"

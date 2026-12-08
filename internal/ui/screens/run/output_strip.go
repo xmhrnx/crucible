@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/manifest"
 	"crucible/internal/ui/components"

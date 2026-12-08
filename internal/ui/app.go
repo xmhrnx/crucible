@@ -3,7 +3,7 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/ui/screens/run"
 	"crucible/internal/ui/screens/wizard"

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/download"
 	"crucible/internal/ui/components"

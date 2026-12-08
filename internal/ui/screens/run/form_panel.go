@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/jobs"
 	"crucible/internal/manifest"

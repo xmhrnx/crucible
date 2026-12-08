@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/install"
 	"crucible/internal/worker"

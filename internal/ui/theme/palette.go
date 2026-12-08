@@ -2,7 +2,7 @@
 // and icons.
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // Apply installs the light and dark palettes and switches to mode. The
 // look is molten metal: ember orange and gold on warm graphite, warm paper

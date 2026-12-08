@@ -1,7 +1,7 @@
 package run
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/jobs"
 	"crucible/internal/ui/theme"

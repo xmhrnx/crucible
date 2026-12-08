@@ -1,6 +1,6 @@
 package components
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 type clickable struct {
 	render  func(giode.PressState) giode.Element

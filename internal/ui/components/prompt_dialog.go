@@ -3,7 +3,7 @@ package components
 import (
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/ui/theme"
 )

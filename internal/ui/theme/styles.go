@@ -2,7 +2,7 @@ package theme
 
 import (
 	"gioui.org/unit"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // Card is a raised panel with a hairline border.

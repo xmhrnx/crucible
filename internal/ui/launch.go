@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/securestore"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/securestore"
 
 	"crucible/internal/appinfo"
 	"crucible/internal/comfy"

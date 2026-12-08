@@ -3,8 +3,8 @@
 package shell
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/titlebar"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/titlebar"
 
 	"crucible/internal/appinfo"
 	"crucible/internal/ui/store"

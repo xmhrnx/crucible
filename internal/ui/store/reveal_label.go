@@ -1,6 +1,6 @@
 package store
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // RevealLabel is "Reveal in Finder" or "Show in Explorer" and so on.
 func RevealLabel() string {
