@@ -124,8 +124,18 @@ jobs:
           GIODE_NOTARY_TEAM_ID: ${{ secrets.GIODE_NOTARY_TEAM_ID }}
           GIODE_NOTARY_PASS: ${{ secrets.GIODE_NOTARY_PASS }}
         run: |
+          # Sign and notarize only with a Developer ID Application identity:
+          # the kind a downloaded .dmg needs. Another kind (Apple
+          # Distribution is for the App Store) builds unsigned, with a
+          # warning, rather than failing the release.
           release=""
-          if [ -n "$MACOS_CERT_BASE64" ]; then release="-release"; fi
+          if [ -n "$MACOS_CERT_BASE64" ]; then
+            if security find-identity -v -p codesigning build.keychain | grep -q '"Developer ID Application: '; then
+              release="-release"
+            else
+              echo "::warning title=macOS build unsigned::MACOS_CERT_BASE64 holds no Developer ID Application certificate (found: $(security find-identity -v -p codesigning build.keychain | grep -o '"[^":]*' | head -1 | tr -d '"')). Export a Developer ID Application certificate as .p12 into MACOS_CERT_BASE64 to sign and notarize the .dmg."
+            fi
+          fi
           giode build $release dmg
       - uses: actions/upload-artifact@v4
         with:
