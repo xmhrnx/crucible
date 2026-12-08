@@ -7,6 +7,8 @@
 # branch without a release (publish only runs for tags), and the macOS
 # keychain is added to the search list so the Developer ID is found, and
 # NSIS is installed into setup-msys2's MSYS2 rather than C:\msys64.
+# The giode CLI is pinned (v0.1.44: the Gio patch that lets Windows 11
+# draw its window buttons over the view); raise it with Giode updates.
 # Builds when a GitHub release is published and adds the files to it.
 name: release
 
@@ -59,7 +61,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev nsis osslsigncode
-          go install github.com/xmhrnx/giode-cli/cmd/giode@latest
+          go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.44-alpha.1
       - name: Signing keys
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -94,7 +96,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-      - run: go install github.com/xmhrnx/giode-cli/cmd/giode@latest
+      - run: go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.44-alpha.1
       - name: Signing certificate
         if: env.MACOS_CERT_BASE64 != ''
         env:
@@ -182,7 +184,7 @@ jobs:
         shell: pwsh
         run: |
           choco install nsis -y; "C:\Program Files (x86)\NSIS" | Out-File -Append $env:GITHUB_PATH
-      - run: go install github.com/xmhrnx/giode-cli/cmd/giode@latest
+      - run: go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.44-alpha.1
       - name: Signing certificate
         env:
           WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
