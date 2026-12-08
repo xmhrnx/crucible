@@ -6,7 +6,7 @@ require (
 	gioui.org v0.10.2
 	github.com/nlpodyssey/gopickle v0.3.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
-	github.com/xmhrnx/giode/v2 v2.0.7-alpha.1
+	github.com/xmhrnx/giode/v2 v2.0.8-alpha.1
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
