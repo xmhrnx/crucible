@@ -1,21 +1,15 @@
 package shell
 
-import (
-	"github.com/xmhrnx/giode/v2"
-	"golang.org/x/sys/windows"
-)
+import "github.com/xmhrnx/giode/v2"
 
-// Windows draws minimize, maximize and close at the bar's end; the title
-// starts at the left, as in Windows 11's own apps.
+// CustomFrame: on Windows the app draws its whole frame (Config.Frameless):
+// the title bar with its own minimize, maximize and close buttons.
+const CustomFrame = true
+
+// The title starts at the left and the bar's buttons sit at its end, as
+// in Windows 11's own apps.
 const (
 	titleBarVariant   = giode.TitleBarWindows
 	titleBarPlacement = giode.TitleBarTitleStart
+	nativeButtons     = false
 )
-
-// contentUnderTitleBar reports whether Giode runs the view under the
-// title bar: Windows 11 22H2 (build 22621) and later, the same check
-// Giode makes. Older versions keep the system's title bar.
-func contentUnderTitleBar() bool {
-	_, _, build := windows.RtlGetNtVersionNumbers()
-	return build&0xFFFF >= 22621
-}

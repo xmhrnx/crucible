@@ -8,6 +8,9 @@ import (
 	"crucible/internal/ui/store"
 )
 
+// CustomFrame: Linux keeps the system's frame.
+const CustomFrame = false
+
 // platformBar keeps the native title bar's text current; the frame itself
 // takes the app's colors from Config.NativeFrame.
 type platformBar struct {

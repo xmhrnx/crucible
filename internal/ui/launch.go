@@ -56,11 +56,13 @@ func Launch() error {
 		Size:      image.Pt(1440, 900),
 		MinSize:   image.Pt(1040, 640),
 		Resizable: true,
-		// The system's own frame, in the app's colors: light or dark with
-		// the theme; on Windows 11 the title bar, its text and the border
-		// in the app's surface colors; on macOS the view runs under a
-		// transparent title bar that keeps the traffic lights (the
-		// TitleBar draws the title row there).
+		// On Windows the app draws its whole frame: the TitleBar with its
+		// own window buttons.
+		Frameless: shell.CustomFrame,
+		// Elsewhere the system's own frame, in the app's colors: light or
+		// dark with the theme; on macOS the view runs under a transparent
+		// title bar that keeps the traffic lights (the TitleBar draws the
+		// title row there).
 		NativeFrame: giode.NativeFrame{
 			Appearance:           giode.FrameAppearanceTheme,
 			TitleBar:             theme.Surface,

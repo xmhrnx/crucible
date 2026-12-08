@@ -64,8 +64,6 @@ func (r *Root) View() giode.Element {
 	kids = append(kids, r.dialogs...)
 	kids = append(kids, r.report.View())
 	// No background of its own: the window's (Config.Background) is the
-	// same color and leaves the system's window buttons a clear place on
-	// Windows 11, where they're drawn over the view; painting here would
-	// hide them.
+	// same color and already fills it.
 	return giode.Stack(giode.Styles{Width: -1, Height: -1, Color: theme.Text}, kids...)
 }

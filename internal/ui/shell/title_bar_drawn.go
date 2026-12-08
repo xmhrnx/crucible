@@ -11,38 +11,32 @@ import (
 	"crucible/internal/ui/theme"
 )
 
-// platformBar is the title row where the view runs under the title bar
-// (NativeFrame.ContentUnderTitleBar): the system's window buttons stay,
-// the row holds the title and the drag area. Where the system keeps its
-// own title bar (Windows before 11 22H2), it only keeps that bar's text
-// current.
+// platformBar is the title row the app draws: on Windows the whole frame's
+// title bar, buttons included; on macOS the row under the transparent
+// title bar, beside the traffic lights. It holds the title and the drag
+// area.
 type platformBar struct {
 	bar  *titlebar.TitleBar
 	last string
 }
 
 func newPlatformBar(s *store.Store) platformBar {
-	if !contentUnderTitleBar() {
-		return platformBar{}
-	}
 	bar := giode.TitleBar(s.App, appinfo.Name, giode.Styles{Background: theme.Surface, Color: theme.Muted,
 		FontSize: theme.SizeSM, BorderWidth: 1, BorderColor: theme.Border}).
 		Variant(titleBarVariant).
-		NativeButtons().
 		TitlePlacement(titleBarPlacement).
 		TitleMaxWidth(560)
+	if nativeButtons {
+		bar.NativeButtons()
+	}
 	return platformBar{bar: bar}
 }
 
-// View lays the row out with the current screen and model, or sets the
-// native title where the system draws the title bar.
+// View lays the row out with the current screen and model.
 func (t *TitleBar) View() giode.Element {
 	if w := t.windowTitle(); w != t.last {
 		t.last = w
 		t.s.App.SetTitle(w) // the taskbar's, Dock's and window switcher's name for the window
-	}
-	if t.bar == nil {
-		return giode.Box(giode.Styles{})
 	}
 	t.bar.Title(t.title())
 	return t.bar
