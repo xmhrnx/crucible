@@ -249,3 +249,15 @@ func TestApplyStartsAndStops(t *testing.T) {
 		t.Fatal("still running after Stop")
 	}
 }
+
+func TestVirtualAdapters(t *testing.T) {
+	for name, want := range map[string]bool{
+		"vEthernet (WSL)": true, "vEthernet (Default Switch)": true, "docker0": true, "br-1a2b": true,
+		"VirtualBox Host-Only Network": true, "VMware Network Adapter VMnet8": true, "tailscale0": true,
+		"Wi-Fi": false, "Ethernet": false, "eth0": false, "wlan0": false, "en0": false, "Ethernet 2": false,
+	} {
+		if got := isVirtual(name); got != want {
+			t.Errorf("isVirtual(%q) = %v, want %v", name, got, want)
+		}
+	}
+}

@@ -172,6 +172,12 @@ devices** on, phones and other computers on the same network open the address Se
 each browser signs in once. The server speaks plain HTTP, so use it on networks you trust.
 Browsers only get files the app handed them (outputs and their own uploads), never paths.
 
+On Windows, Windows Firewall blocks other devices until Crucible is allowed. Settings → Web access
+shows whether it is and has an **Allow** button: Windows asks for permission, then Crucible
+removes the rules that block it (made when the "Allow access" prompt was answered with Cancel) and
+adds one, "Crucible web access", that lets in TCP connections from the local subnet on any network
+type, Public included. Another security program with its own firewall needs the same.
+
 ### MCP
 
 The app runs a Model Context Protocol server on `http://127.0.0.1:7600/mcp` (this computer only),

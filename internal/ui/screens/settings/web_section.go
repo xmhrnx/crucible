@@ -22,25 +22,29 @@ type webSection struct {
 	port     *giode.NumberInputElement
 	password *giode.InputElement
 	save     *giode.ButtonElement
+	firewall *firewallRow
 	// portRev ignores port changes superseded within the debounce.
 	portRev int
 }
 
 func newWebSection(s *store.Store) *webSection {
-	w := &webSection{s: s}
+	w := &webSection{s: s, firewall: newFirewallRow(s)}
 	cfg := &s.Settings.Web
 	w.enabled = giode.Input.Switch("").OnChange(func(on bool) {
 		cfg.Enabled = on
 		s.SaveSettings()
 		s.ApplyWeb()
+		w.checkFirewall()
 	})
 	w.enabled.SetChecked(cfg.Enabled)
 	w.lan = giode.Input.Switch("").OnChange(func(on bool) {
 		cfg.LAN = on
 		s.SaveSettings()
 		s.ApplyWeb()
+		w.checkFirewall()
 	})
 	w.lan.SetChecked(cfg.LAN)
+	w.checkFirewall()
 	w.port = giode.Input.Number(float64(cfg.Port), theme.Field().With(giode.Styles{Width: 160})).
 		Decimals(0).Range(1024, 65535).Step(1).OnChange(func(v float64) {
 		// Typing a port changes it digit by digit; restart once typing stops.
@@ -80,12 +84,18 @@ func (w *webSection) View() giode.Element {
 	if s.HasWebPassword() {
 		pwDesc = "A password is set. Enter a new one to replace it, or save an empty field to remove it."
 	}
-	return components.Section("Web access", w.links(),
+	rows := []giode.Element{
 		settingRow("Web server", w.status(), w.enabled),
 		settingRow("Allow other devices", "Phones, tablets and computers on this network can connect. Off: only browsers on this computer.", w.lan),
+	}
+	if fw := w.firewallView(); fw != nil {
+		rows = append(rows, fw)
+	}
+	rows = append(rows,
 		settingRow("Port", fmt.Sprintf("The address ends in :%d. Change it if another program uses that port.", cfg.Port), w.port),
 		settingRow("Password", pwDesc, giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, w.password, w.save)),
 	)
+	return components.Section("Web access", w.links(), rows...)
 }
 
 // links are Copy buttons for the addresses browsers open.
@@ -98,6 +108,23 @@ func (w *webSection) links() giode.Element {
 		w.s.App.SetClipboard(urls[0])
 		w.s.Toast(giode.ToastSuccess, "Copied %s", urls[0])
 	})
+}
+
+// checkFirewall looks at the firewall when other devices are meant to
+// connect.
+func (w *webSection) checkFirewall() {
+	if cfg := w.s.Settings.Web; cfg.Enabled && cfg.LAN {
+		w.firewall.refresh()
+	}
+}
+
+// firewallView is the firewall row while other devices may connect, or
+// nil.
+func (w *webSection) firewallView() giode.Element {
+	if cfg := w.s.Settings.Web; !cfg.Enabled || !cfg.LAN {
+		return nil
+	}
+	return w.firewall.View()
 }
 
 func (w *webSection) urls() []string {
