@@ -5,7 +5,8 @@
 # subject). giode ci -f puts the MSIX back.
 # Also by hand: workflow_dispatch, so the builds can be checked from a
 # branch without a release (publish only runs for tags), and the macOS
-# keychain is added to the search list so the Developer ID is found.
+# keychain is added to the search list so the Developer ID is found, and
+# NSIS is installed into setup-msys2's MSYS2 rather than C:\msys64.
 # Builds when a GitHub release is published and adds the files to it.
 name: release
 
@@ -159,14 +160,18 @@ jobs:
         with:
           msystem: ${{ matrix.msystem }}
           path-type: inherit
+          # NSIS goes into this MSYS2 (setup-msys2's own, on D:), where the
+          # build runs; pacman.exe from the runner's C:\msys64 installs it
+          # where the build can't find it.
           pacboy: >-
             toolchain:p
             pkgconf:p
+            ${{ matrix.choco_nsis == false && 'nsis:p' || '' }}
       - name: NSIS
+        if: matrix.choco_nsis
         shell: pwsh
         run: |
-          if ("${{ matrix.choco_nsis }}" -eq "true") { choco install nsis -y; "C:\Program Files (x86)\NSIS" | Out-File -Append $env:GITHUB_PATH }
-          else { C:\msys64\usr\bin\pacman.exe -S --noconfirm mingw-w64-x86_64-nsis }
+          choco install nsis -y; "C:\Program Files (x86)\NSIS" | Out-File -Append $env:GITHUB_PATH
       - run: go install github.com/xmhrnx/giode-cli/cmd/giode@latest
       - name: Signing certificate
         env:
