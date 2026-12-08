@@ -94,7 +94,7 @@ func itxt(body []byte) (string, bool) {
 	}
 	compressed := rest[0] == 1
 	rest = rest[2:]
-	for i := 0; i < 2; i++ { // language tag, translated keyword
+	for range 2 { // language tag, translated keyword
 		if _, rest, ok = bytes.Cut(rest, []byte{0}); !ok {
 			return "", false
 		}

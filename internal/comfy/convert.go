@@ -5,6 +5,7 @@ import (
 	"math"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"crucible/internal/engine"
@@ -338,7 +339,6 @@ type modelInfo struct {
 	name                  string // the model's ComfyUI name, with its subfolders
 	flowShift             float64
 	loras                 []loraInfo
-	ggufTE                bool
 }
 
 type loraInfo struct {
@@ -395,7 +395,7 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 	if m == nil {
 		return nil, fmt.Errorf("no template for %s", arch)
 	}
-	cap, _ := engine.Lookup(arch)
+	caps, _ := engine.Lookup(arch)
 	m.Backend = c.opt.Backend
 	if m.Backend == "sdcpp" {
 		m.Backend = ""
@@ -414,7 +414,7 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 		m.Components.Model = &manifest.Component{Path: manifest.File(mi.checkpoint)}
 	case mi.diffusion != "":
 		m.Components.DiffusionModel = &manifest.Component{Path: manifest.File(mi.diffusion)}
-	case cap.SingleFile:
+	case caps.SingleFile:
 		m.Components.Model = &manifest.Component{Path: manifest.File("")}
 	default:
 		m.Components.DiffusionModel = &manifest.Component{Path: manifest.File("")}
@@ -427,10 +427,10 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 		m.Components.VAE = manifest.One(manifest.Component{Path: manifest.File(vae)})
 	}
 	for role, path := range textEncoders {
-		if cap.HasRole(role) {
+		if caps.HasRole(role) {
 			m.Components.TextEncoders = append(m.Components.TextEncoders, manifest.TextEncoder{Role: role, Path: manifest.File(path)})
 		} else {
-			c.note("text encoder %s isn't used by %s", filepath.Base(path), cap.Label)
+			c.note("text encoder %s isn't used by %s", filepath.Base(path), caps.Label)
 		}
 	}
 	sort.Slice(m.Components.TextEncoders, func(i, j int) bool { return m.Components.TextEncoders[i].Role < m.Components.TextEncoders[j].Role })
@@ -473,7 +473,7 @@ func (c *converter) build(passes []pass, detailers []*Node, decode *Node, keepAl
 	if mi.flowShift > 0 {
 		fixed["flow_shift"] = mi.flowShift
 	}
-	if clipSkip != 0 && cap.HasBind("clip_skip") {
+	if clipSkip != 0 && caps.HasBind("clip_skip") {
 		fixed["clip_skip"] = float64(clipSkip)
 	}
 	if pos.minimax {
@@ -800,8 +800,8 @@ func (c *converter) headerArch(path string) string {
 		return ""
 	}
 	for _, arch := range []string{"sdxl", "sd1", "sd3"} {
-		cap, _ := engine.Lookup(arch)
-		if msg := manifest.CheckHeader(path, "model", cap); msg == "" && len(cap.HeaderSignature) > 0 {
+		caps, _ := engine.Lookup(arch)
+		if msg := manifest.CheckHeader(path, "model", caps); msg == "" && len(caps.HeaderSignature) > 0 {
 			return arch
 		}
 	}
@@ -1007,7 +1007,7 @@ func (c *converter) detailer(m *manifest.Manifest, i int, n *Node, mainPrompt, m
 		c.note("%s", nn)
 	}
 	d := manifest.Detailer{
-		Detector: id, Label: "Detailer " + fmt.Sprint(i+1),
+		Detector: id, Label: "Detailer " + strconv.Itoa(i+1),
 		Strength: g.Float(n, "denoise", 0.5), Steps: g.Int(n, "steps", 20), CFGScale: g.Float(n, "cfg", 8),
 		SampleMethod: smp, Scheduler: sch,
 		Confidence: g.Float(n, "bbox_threshold", 0.5), Dilate: g.Int(n, "bbox_dilation", 10),
@@ -1034,9 +1034,9 @@ func (c *converter) detailer(m *manifest.Manifest, i int, n *Node, mainPrompt, m
 	k := len(m.Detailers) - 1
 	m.Inputs = append(m.Inputs,
 		manifest.Input{ID: fmt.Sprintf("detail_%d", k+1), Type: manifest.TypeBool, Bind: manifest.Bind{fmt.Sprintf("detailers.%d.enabled", k)},
-			Label: "Detailer " + fmt.Sprint(k+1) + " (" + id + ")", Default: true},
+			Label: "Detailer " + strconv.Itoa(k+1) + " (" + id + ")", Default: true},
 		manifest.Input{ID: fmt.Sprintf("detail_%d_strength", k+1), Type: manifest.TypeFloat, Bind: manifest.Bind{fmt.Sprintf("detailers.%d.strength", k)},
-			Label: "Detail strength", Advanced: true, Min: ptr(0.05), Max: ptr(1.0), Step: 0.01, Default: d.Strength,
+			Label: "Detail strength", Advanced: true, Min: new(0.05), Max: new(1.0), Step: 0.01, Default: d.Strength,
 			VisibleIf: map[string]any{fmt.Sprintf("detail_%d", k+1): true}},
 	)
 }
@@ -1048,8 +1048,6 @@ func snap(v float64) int {
 	}
 	return n
 }
-
-func ptr(v float64) *float64 { return &v }
 
 // applyDefaults sets the template inputs' defaults from the workflow,
 // adding enum options the template lacks.
@@ -1077,10 +1075,10 @@ func (c *converter) applyDefaults(m *manifest.Manifest, defaults map[string]any)
 		case manifest.TypeInt, manifest.TypeFloat:
 			f := num(v, 0)
 			if in.Max != nil && f > *in.Max {
-				in.Max = ptr(f)
+				in.Max = new(f)
 			}
 			if in.Min != nil && f < *in.Min {
-				in.Min = ptr(f)
+				in.Min = new(f)
 			}
 			in.Default = f
 		default:

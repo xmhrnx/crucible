@@ -9,6 +9,7 @@ import "C"
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"runtime"
@@ -54,7 +55,7 @@ func (b *Backend) Device() string {
 	defer C.free(unsafePointer(buf))
 	C.sd_list_devices(buf, n+1)
 	var names []string
-	for _, line := range strings.Split(C.GoString(buf), "\n") {
+	for line := range strings.SplitSeq(C.GoString(buf), "\n") {
 		if name, desc, ok := strings.Cut(line, "\t"); ok {
 			names = append(names, fmt.Sprintf("%s (%s)", name, desc))
 		}
@@ -278,7 +279,7 @@ func (b *Backend) ModelName() string {
 func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callbacks) ([]*imageRGBA, engine.Timings, error) {
 	var t engine.Timings
 	if b.ctx == nil {
-		return nil, t, fmt.Errorf("no model loaded")
+		return nil, t, errors.New("no model loaded")
 	}
 	start := time.Now()
 	o := opt{p: C.sd_img_gen_opt_create()}
@@ -340,7 +341,7 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 	var res *C.sd_result_t
 	st := C.sd_generate_image(b.ctx, o.p, &res)
 	if err := statusErr("generate", st); err != nil {
-		if err == errCancelled || ctx.Err() != nil {
+		if errors.Is(err, errCancelled) || ctx.Err() != nil {
 			return nil, t, engine.ErrCanceled
 		}
 		return nil, t, err
@@ -348,7 +349,7 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 	defer C.sd_result_free(res)
 	n := int(C.sd_result_get_image_count(res))
 	out := make([]*imageRGBA, 0, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if img := tensorToRGBA(C.sd_result_get_image(res, C.size_t(i))); img != nil {
 			out = append(out, img)
 		}

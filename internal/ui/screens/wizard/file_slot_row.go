@@ -12,12 +12,12 @@ import (
 
 // fileSlotRow is one file the model needs, with a Browse button.
 func fileSlotRow(s *store.Store, role, label string, optional bool, path string, set func(string)) giode.Element {
-	status := giode.Element(components.Badge("required", theme.Warning))
+	status := components.Badge("required", theme.Warning)
 	if optional {
 		status = components.Badge("optional", theme.Subtle)
 	}
 	name := "No file chosen"
-	nameColor := giode.Color(theme.Subtle)
+	nameColor := theme.Subtle
 	if path != "" {
 		name, nameColor = filepath.Base(path), theme.Text
 		status = theme.Icon("check", 15, theme.Success)

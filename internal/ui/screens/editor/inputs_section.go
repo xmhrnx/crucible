@@ -2,6 +2,7 @@ package editor
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/xmhrnx/giode"
 
@@ -22,9 +23,9 @@ func inputsSection(d *Draft, open map[string]bool, add giode.Element) giode.Elem
 
 // newInput makes an input of a type with a free id and a sensible bind.
 func newInput(d *Draft, typ string) manifest.Input {
-	cap, _ := engine.Lookup(d.M.Architecture)
+	caps, _ := engine.Lookup(d.M.Architecture)
 	in := manifest.Input{Type: typ}
-	for _, b := range cap.Binds {
+	for _, b := range caps.Binds {
 		info, _ := engine.LookupBind(b)
 		if containsType(info.Types, typ) && !bound(d.M, b) {
 			in.Bind = manifest.Bind{b}
@@ -58,10 +59,8 @@ func newInput(d *Draft, typ string) manifest.Input {
 
 func bound(m *manifest.Manifest, b string) bool {
 	for _, in := range m.Inputs {
-		for _, x := range in.Bind {
-			if x == b {
-				return true
-			}
+		if slices.Contains(in.Bind, b) {
+			return true
 		}
 	}
 	return false

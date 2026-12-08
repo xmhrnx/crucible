@@ -85,7 +85,9 @@ func fingerprint(path string) string {
 	}
 	key := fmt.Sprintf("%s|%d|%d", path, st.Size(), st.ModTime().UnixNano())
 	if v, ok := fpCache.Load(key); ok {
-		return v.(string)
+		if s, ok := v.(string); ok {
+			return s
+		}
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -93,7 +95,7 @@ func fingerprint(path string) string {
 	}
 	defer f.Close()
 	h := sha256.New()
-	fmt.Fprint(h, st.Size())
+	_, _ = fmt.Fprint(h, st.Size()) // hash writes never fail
 	const chunk = 1 << 20
 	_, _ = io.CopyN(h, f, chunk)
 	if st.Size() > 2*chunk {

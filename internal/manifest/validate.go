@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"crucible/internal/engine"
@@ -29,7 +30,7 @@ func Validate(doc *Doc, checkFiles bool) Issues {
 // Semantic checks the rules that depend on the capability table.
 func Semantic(m *Manifest) Issues {
 	var is Issues
-	cap, ok := engine.Lookup(m.Architecture)
+	caps, ok := engine.Lookup(m.Architecture)
 	if !ok {
 		keys := make([]string, 0, len(engine.Capabilities()))
 		for _, c := range engine.Capabilities() {
@@ -38,19 +39,19 @@ func Semantic(m *Manifest) Issues {
 		is.add(Error, "/architecture", "unknown architecture %q; valid: %s", m.Architecture, strings.Join(keys, ", "))
 		return is
 	}
-	if !cap.SDCpp && m.UsesSDCpp() {
-		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s", cap.Label)
+	if !caps.SDCpp && m.UsesSDCpp() {
+		is.add(Warning, "/backend", "stable-diffusion.cpp can't run %s", caps.Label)
 	}
 	if m.IsMLX() {
 		checkMLX(&is, m)
 	}
-	checkDistilled(&is, m, cap)
+	checkDistilled(&is, m, caps)
 	checkModelArgs(&is, m)
 	checkLoRAMode(&is, m)
 	checkVisionDup(&is, m)
-	checkComponents(&is, m, cap)
-	ids := checkInputs(&is, m, cap)
-	checkFixed(&is, m, cap)
+	checkComponents(&is, m, caps)
+	ids := checkInputs(&is, m, caps)
+	checkFixed(&is, m, caps)
 	checkHiresModel(&is, m)
 	if !m.IsMLX() {
 		checkPasses(&is, m)
@@ -61,41 +62,41 @@ func Semantic(m *Manifest) Issues {
 
 // checkDistilled warns when a distilled model's required settings are
 // changed or left editable: other values give broken images.
-func checkDistilled(is *Issues, m *Manifest, cap engine.Capability) {
-	for k, want := range cap.Fixed {
+func checkDistilled(is *Issues, m *Manifest, caps engine.Capability) {
+	for k, want := range caps.Fixed {
 		if got, ok := m.Fixed[k]; ok {
 			if fmt.Sprint(got) != fmt.Sprint(want) {
-				is.add(Warning, "/fixed/"+k, "%s is distilled for %s = %v; %v gives broken images", cap.Label, k, want, got)
+				is.add(Warning, "/fixed/"+k, "%s is distilled for %s = %v; %v gives broken images", caps.Label, k, want, got)
 			}
 			continue
 		}
 		for i, in := range m.Inputs {
 			for _, b := range in.Bind {
 				if b == k {
-					is.add(Warning, fmt.Sprintf("/inputs/%d/bind", i), "%s is distilled for %s = %v; fix it in \"fixed\" instead of exposing it", cap.Label, k, want)
+					is.add(Warning, fmt.Sprintf("/inputs/%d/bind", i), "%s is distilled for %s = %v; fix it in \"fixed\" instead of exposing it", caps.Label, k, want)
 				}
 			}
 		}
 	}
 }
 
-func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
+func checkComponents(is *Issues, m *Manifest, caps engine.Capability) {
 	c := m.Components
 	mlx := m.IsMLX() // a model folder holds everything; checkMLX checks it
-	if c.Model != nil && !cap.SingleFile && !mlx {
-		is.add(Error, "/components/model", "%s has no single-file checkpoints; use diffusion_model", cap.Label)
+	if c.Model != nil && !caps.SingleFile && !mlx {
+		is.add(Error, "/components/model", "%s has no single-file checkpoints; use diffusion_model", caps.Label)
 	}
 	if c.Model == nil && c.DiffusionModel == nil && !mlx {
 		is.add(Error, "/components", "needs model or diffusion_model")
 	}
-	if len(c.VAE.Items) > max(cap.VAECount, 1) {
-		is.add(Error, "/components/vae", "%s takes %d VAE file(s), got %d", cap.Label, cap.VAECount, len(c.VAE.Items))
+	if len(c.VAE.Items) > max(caps.VAECount, 1) {
+		is.add(Error, "/components/vae", "%s takes %d VAE file(s), got %d", caps.Label, caps.VAECount, len(c.VAE.Items))
 	}
 	seen := map[string]bool{}
 	for i, te := range c.TextEncoders {
 		p := fmt.Sprintf("/components/text_encoders/%d/role", i)
-		if !cap.HasRole(te.Role) {
-			is.add(Error, p, "role %q isn't used by %s; valid: %s", te.Role, cap.Label, strings.Join(cap.TextEncoders, ", "))
+		if !caps.HasRole(te.Role) {
+			is.add(Error, p, "role %q isn't used by %s; valid: %s", te.Role, caps.Label, strings.Join(caps.TextEncoders, ", "))
 		}
 		if seen[te.Role] {
 			is.add(Error, p, "role %q appears twice", te.Role)
@@ -103,9 +104,9 @@ func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
 		seen[te.Role] = true
 	}
 	if c.Model == nil && !mlx {
-		for _, r := range cap.RequiredRoles {
+		for _, r := range caps.RequiredRoles {
 			if !seen[r] {
-				is.add(Error, "/components/text_encoders", "missing the %s text encoder %s needs", r, cap.Label)
+				is.add(Error, "/components/text_encoders", "missing the %s text encoder %s needs", r, caps.Label)
 			}
 		}
 	}
@@ -145,7 +146,7 @@ func checkComponents(is *Issues, m *Manifest, cap engine.Capability) {
 	}
 }
 
-func checkInputs(is *Issues, m *Manifest, cap engine.Capability) map[string]Input {
+func checkInputs(is *Issues, m *Manifest, caps engine.Capability) map[string]Input {
 	ids := map[string]Input{}
 	bound := map[string]string{}
 	for i, in := range m.Inputs {
@@ -156,8 +157,8 @@ func checkInputs(is *Issues, m *Manifest, cap engine.Capability) map[string]Inpu
 		ids[in.ID] = in
 		for _, b := range in.Bind {
 			info, known := engine.LookupBind(b)
-			if !known || !cap.HasBind(b) {
-				is.add(Error, base+"/bind", "%q isn't a bind target for %s; valid: %s", b, cap.Label, strings.Join(cap.Binds, ", "))
+			if !known || !caps.HasBind(b) {
+				is.add(Error, base+"/bind", "%q isn't a bind target for %s; valid: %s", b, caps.Label, strings.Join(caps.Binds, ", "))
 				continue
 			}
 			if !containsStr(info.Types, in.Type) {
@@ -175,12 +176,12 @@ func checkInputs(is *Issues, m *Manifest, cap engine.Capability) map[string]Inpu
 			is.add(Error, base+"/max", "max is below min")
 		}
 		for j, mode := range in.Modes {
-			if !cap.HasMode(mode) {
-				is.add(Warning, fmt.Sprintf("%s/modes/%d", base, j), "%s can't do %s; the mode will be hidden", cap.Label, mode)
+			if !caps.HasMode(mode) {
+				is.add(Warning, fmt.Sprintf("%s/modes/%d", base, j), "%s can't do %s; the mode will be hidden", caps.Label, mode)
 			}
 		}
-		if in.MaxRefs > 0 && cap.MaxRefs > 0 && in.MaxRefs > cap.MaxRefs {
-			is.add(Warning, base+"/max_refs", "%s takes at most %d reference images", cap.Label, cap.MaxRefs)
+		if in.MaxRefs > 0 && caps.MaxRefs > 0 && in.MaxRefs > caps.MaxRefs {
+			is.add(Warning, base+"/max_refs", "%s takes at most %d reference images", caps.Label, caps.MaxRefs)
 		}
 		if in.Type == TypeEnum {
 			checkEnum(is, m.Backend, base, in)
@@ -262,10 +263,10 @@ func bindNoun(bind string) string {
 	return bind
 }
 
-func checkFixed(is *Issues, m *Manifest, cap engine.Capability) {
+func checkFixed(is *Issues, m *Manifest, caps engine.Capability) {
 	for k, v := range m.Fixed {
-		if !cap.HasBind(k) {
-			is.add(Error, "/fixed/"+k, "%q isn't a bind target for %s", k, cap.Label)
+		if !caps.HasBind(k) {
+			is.add(Error, "/fixed/"+k, "%q isn't a bind target for %s", k, caps.Label)
 		}
 		if list, ok := v.([]any); ok && (k == "sigmas" || k == "hires_sigmas") {
 			v = strings.Trim(fmt.Sprint(list), "[]")
@@ -306,7 +307,7 @@ func checkPresets(is *Issues, m *Manifest, ids map[string]Input) {
 // architecture says.
 func CheckFiles(m *Manifest, base string) Issues {
 	var is Issues
-	cap, _ := engine.Lookup(m.Architecture)
+	caps, _ := engine.Lookup(m.Architecture)
 	for _, slot := range Slots(m) {
 		files, err := slot.Path.Expand(base)
 		if err != nil {
@@ -321,7 +322,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 			is.add(sev, slot.Pointer+"/path", "no files match %s", slot.Path.String())
 			continue
 		}
-		if len(files) > 1 && !cap.ShardedWeights {
+		if len(files) > 1 && !caps.ShardedWeights {
 			is = append(is, Issue{Path: slot.Pointer + "/path", Severity: Error, Fix: "convert_gguf",
 				Message: fmt.Sprintf("%d shards, but sharded weights can't be loaded for %s; convert to a single GGUF", len(files), slot.Role)})
 		}
@@ -348,7 +349,7 @@ func CheckFiles(m *Manifest, base string) Issues {
 			default:
 				checkQuant(&is, m, slot, f)
 				checkLLMFamily(&is, m, slot, f)
-				if msg := CheckHeader(f, slot.Role, cap); msg != "" {
+				if msg := CheckHeader(f, slot.Role, caps); msg != "" {
 					is.add(Warning, slot.Pointer+"/path", "%s", msg)
 				}
 				if names := comfyOnly(f); len(names) > 0 && m.UsesSDCpp() {
@@ -377,12 +378,7 @@ func dedupe(in Issues) Issues {
 }
 
 func containsStr(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, s)
 }
 
 // FixComfyGGUF is the Issue.Fix for a GGUF that needs gguf.Fix.
@@ -451,8 +447,8 @@ func checkLoRAMode(is *Issues, m *Manifest) {
 // through the text encoder's vision tower gets a GGUF text encoder without
 // one and no separate tower (llama.cpp's mmproj file).
 func checkVisionTower(is *Issues, m *Manifest, base string) {
-	cap, _ := engine.Lookup(m.Architecture)
-	if !cap.HasRole("llm_vision") || !m.UsesSDCpp() {
+	caps, _ := engine.Lookup(m.Architecture)
+	if !caps.HasRole("llm_vision") || !m.UsesSDCpp() {
 		return
 	}
 	llmAt := -1

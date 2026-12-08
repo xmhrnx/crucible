@@ -86,15 +86,14 @@ func (p *Program) scheduleOptions() string {
 
 // pieces are what a detail pass reuses from the program.
 type pieces struct {
-	dec          decode
-	pos, neg     predictorCall
-	guide        guidance
-	posPrompt    string
-	negPrompt    string
-	sdxlZero     bool
-	schedule     string
-	samplerOpts  string
-	defaultSched string
+	dec         decode
+	pos, neg    predictorCall
+	guide       guidance
+	posPrompt   string
+	negPrompt   string
+	sdxlZero    bool
+	schedule    string
+	samplerOpts string
 }
 
 func (p *Program) pieces() (pieces, error) {

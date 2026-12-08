@@ -17,7 +17,7 @@ import (
 func historyTile(s *store.Store, e jobs.HistoryEntry, open func(jobs.HistoryEntry)) giode.Element {
 	img := s.Images.Thumb(e.Path, 320)
 	return components.Clickable("histtile", e.Path, func(giode.ClickEvent) { open(e) }, func(ps giode.PressState) giode.Element {
-		border := giode.Color(theme.Border)
+		border := theme.Border
 		if ps.Hovered {
 			border = theme.Primary
 		}

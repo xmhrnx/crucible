@@ -13,7 +13,6 @@ import (
 // the user drags to reveal one or the other.
 type compareView struct {
 	split float32 // 0..1 of the image width
-	width float32 // last canvas width, dp
 	rect  components.Rect
 	press *giode.PressableElement
 

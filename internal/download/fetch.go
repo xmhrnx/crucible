@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -106,7 +105,7 @@ func (f *fetcher) probe(ctx context.Context) (probe, error) {
 		return p, err
 	}
 	defer resp.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16)) // drain for connection reuse
 	for r := resp; r != nil; r = r.Request.Response {
 		if e := strings.Trim(r.Header.Get("X-Linked-Etag"), `"`); len(e) == 64 {
 			p.linkSHA = strings.ToLower(e)
@@ -195,7 +194,7 @@ func (f *fetcher) loadState(p probe) *partState {
 		n = 1
 	}
 	chunk := p.total / n
-	for i := int64(0); i < n; i++ {
+	for i := range n {
 		end := (i + 1) * chunk
 		if i == n-1 {
 			end = p.total
@@ -210,9 +209,12 @@ func (f *fetcher) checkSpace(st *partState) error {
 	for _, s := range st.Segments {
 		need -= s.Done
 	}
-	free, err := freeSpace(filepath.Dir(f.item.Dest))
-	if err != nil || need <= 0 {
+	if need <= 0 {
 		return nil
+	}
+	free, ok := f.free()
+	if !ok {
+		return nil // unknown free space shouldn't block a download
 	}
 	if free < need+256<<20 {
 		return permanentError{fmt.Errorf("%w: %s needs %.1f GB more, %s has %.1f GB free",
@@ -221,13 +223,25 @@ func (f *fetcher) checkSpace(st *partState) error {
 	return nil
 }
 
+// free reports the free space at the destination, if the OS can tell.
+func (f *fetcher) free() (int64, bool) {
+	n, err := freeSpace(filepath.Dir(f.item.Dest))
+	return n, err == nil
+}
+
 // ranged fetches the segments in parallel into a file of the full size.
-func (f *fetcher) ranged(ctx context.Context, st *partState) error {
+func (f *fetcher) ranged(ctx context.Context, st *partState) (rerr error) {
 	out, err := os.OpenFile(f.partPath(), os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return permanentError{err}
 	}
-	defer out.Close()
+	defer func() {
+		// A failed close can mean lost writes; the sha256 check would catch
+		// it later, but report it here where the cause is clear.
+		if err := out.Close(); err != nil && rerr == nil {
+			rerr = err
+		}
+	}()
 	if err := out.Truncate(st.Total); err != nil {
 		return permanentError{err}
 	}
@@ -236,7 +250,8 @@ func (f *fetcher) ranged(ctx context.Context, st *partState) error {
 		mu.Lock()
 		b, _ := json.Marshal(st)
 		mu.Unlock()
-		os.WriteFile(f.statePath(), b, 0o644)
+		// Best effort: a missing state file only costs a restart from zero.
+		_ = os.WriteFile(f.statePath(), b, 0o644)
 	}
 	save()
 	stop := make(chan struct{})
@@ -374,8 +389,7 @@ func retry[T any](ctx context.Context, fn func() (T, error)) (T, error) {
 		if err == nil {
 			return v, nil
 		}
-		var perm permanentError
-		if errors.As(err, &perm) {
+		if perm, ok := errors.AsType[permanentError](err); ok {
 			return zero, perm.error
 		}
 		if ctx.Err() != nil {
@@ -414,13 +428,4 @@ func fileSHA256(ctx context.Context, path string) (string, error) {
 			return "", err
 		}
 	}
-}
-
-// hostOf is a URL's host name.
-func hostOf(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return ""
-	}
-	return u.Hostname()
 }

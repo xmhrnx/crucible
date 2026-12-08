@@ -2,6 +2,7 @@ package run
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/xmhrnx/giode"
@@ -37,7 +38,7 @@ func (o *outputStrip) content() giode.Element {
 			o.s.Viewing = path
 			o.s.Painting = false
 		}, func(ps giode.PressState) giode.Element {
-			border := giode.Color(theme.Border)
+			border := theme.Border
 			switch {
 			case selected:
 				border = theme.Primary
@@ -49,7 +50,7 @@ func (o *outputStrip) content() giode.Element {
 				components.ImageFrame(img, img == nil),
 				giode.Box(giode.Styles{Position: giode.PositionAbsolute, Left: 3, Bottom: 3, Padding: giode.SymmetricInset(4, 1),
 					BorderRadius: 4, Background: "#000000a0"},
-					giode.Text(fmt.Sprint(e.Record.Seed), giode.Styles{FontSize: 9, Color: "#ffffff"})))
+					giode.Text(strconv.FormatInt(e.Record.Seed, 10), giode.Styles{FontSize: 9, Color: "#ffffff"})))
 		}))
 	}
 	return giode.Row(giode.Styles{Gap: 8, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 4)}, thumbs...)

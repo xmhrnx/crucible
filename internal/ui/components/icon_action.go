@@ -12,7 +12,6 @@ type IconAction struct {
 	icon    string
 	btn     *giode.IconButtonElement
 	tip     *giode.TooltipElement
-	active  bool
 	danger  bool
 	onClick func()
 }

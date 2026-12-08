@@ -4,6 +4,7 @@
 package library
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -93,7 +94,7 @@ func NewPath(dir, id string) string {
 // Duplicate copies a manifest next to itself with a new id and name.
 func Duplicate(doc *manifest.Doc) (string, error) {
 	if doc.Manifest == nil {
-		return "", fmt.Errorf("can't duplicate a manifest that doesn't parse")
+		return "", errors.New("can't duplicate a manifest that doesn't parse")
 	}
 	m := manifest.Clone(doc.Manifest)
 	m.ID += "-copy"
@@ -106,7 +107,7 @@ func Duplicate(doc *manifest.Doc) (string, error) {
 // Rename changes a manifest's display name and its file name.
 func Rename(doc *manifest.Doc, name string) (string, error) {
 	if doc.Manifest == nil {
-		return "", fmt.Errorf("can't rename a manifest that doesn't parse")
+		return "", errors.New("can't rename a manifest that doesn't parse")
 	}
 	m := manifest.Clone(doc.Manifest)
 	m.Name = name
@@ -138,7 +139,7 @@ func Trash(path string) error {
 // Export writes a copy whose component paths are relative to root.
 func Export(doc *manifest.Doc, root, dest string) error {
 	if doc.Manifest == nil {
-		return fmt.Errorf("can't export a manifest that doesn't parse")
+		return errors.New("can't export a manifest that doesn't parse")
 	}
 	m := manifest.Clone(doc.Manifest)
 	rel := func(p manifest.PathSpec) manifest.PathSpec {

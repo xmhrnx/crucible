@@ -127,7 +127,7 @@ func (g *Graph) Value(n *Node, name string) any {
 	if !ok {
 		return nil
 	}
-	for hops := 0; hops < maxHops; hops++ {
+	for range maxHops {
 		l, isLink := v.(Link)
 		if !isLink {
 			return v

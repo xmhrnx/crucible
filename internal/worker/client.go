@@ -52,7 +52,8 @@ func (c *Client) Start() error {
 		return nil
 	}
 	c.causes, c.last = nil, nil
-	cmd := exec.Command(c.Exe, c.Args...)
+	// The worker lives until Stop, not for one request, so no context.
+	cmd := exec.Command(c.Exe, c.Args...) //nolint:noctx // lifetime managed by Stop
 	procattr.Hide(cmd)
 	if len(c.Env) > 0 {
 		cmd.Env = append(os.Environ(), c.Env...)

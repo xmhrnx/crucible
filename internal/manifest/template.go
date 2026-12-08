@@ -1,62 +1,61 @@
 package manifest
 
 import (
+	"maps"
 	"strings"
 
 	"crucible/internal/engine"
 )
 
-func f64(v float64) *float64 { return &v }
+func f64(v float64) *float64 { return new(v) }
 
 // Template returns a new manifest for an architecture with sensible
 // inputs prefilled; component paths are left empty for the wizard.
 func Template(arch string) *Manifest {
-	cap, ok := engine.Lookup(arch)
+	caps, ok := engine.Lookup(arch)
 	if !ok {
 		return nil
 	}
 	m := &Manifest{
 		SchemaVersion: SchemaVersion,
 		ID:            arch + "-new",
-		Name:          cap.Label,
+		Name:          caps.Label,
 		Architecture:  arch,
 		Backend:       "sdcpp",
-		Tasks:         append([]string{}, cap.Tasks...),
-		EngineOptions: &engine.Options{FlashAttention: true, RNG: cap.RecommendedRNG},
+		Tasks:         append([]string{}, caps.Tasks...),
+		EngineOptions: &engine.Options{FlashAttention: true, RNG: caps.RecommendedRNG},
 	}
-	if cap.SingleFile {
+	if caps.SingleFile {
 		m.Components.Model = &Component{Path: File("")}
 	} else {
 		m.Components.DiffusionModel = &Component{Path: File("")}
 		m.Components.VAE = One(Component{Path: File("")})
-		for _, r := range cap.RequiredRoles {
+		for _, r := range caps.RequiredRoles {
 			m.Components.TextEncoders = append(m.Components.TextEncoders, TextEncoder{Role: r, Path: File("")})
 		}
 	}
-	m.Inputs = TemplateInputs(cap)
-	if len(cap.Fixed) > 0 {
+	m.Inputs = TemplateInputs(caps)
+	if len(caps.Fixed) > 0 {
 		m.Fixed = map[string]any{}
-		for k, v := range cap.Fixed {
-			m.Fixed[k] = v
-		}
+		maps.Copy(m.Fixed, caps.Fixed)
 	}
 	return m
 }
 
 // TemplateInputs builds the default run form for an architecture: one
 // input per useful bind target it accepts and doesn't fix.
-func TemplateInputs(cap engine.Capability) []Input {
+func TemplateInputs(caps engine.Capability) []Input {
 	var in []Input
-	can := func(b string) bool { _, fixed := cap.Fixed[b]; return cap.HasBind(b) && !fixed }
-	generates := containsStr(cap.Tasks, "generate")
+	can := func(b string) bool { _, fixed := caps.Fixed[b]; return caps.HasBind(b) && !fixed }
+	generates := containsStr(caps.Tasks, "generate")
 	if can("ref_images") {
-		modes := append([]engine.Mode{}, cap.Modes...)
+		modes := append([]engine.Mode{}, caps.Modes...)
 		label := "Input image(s)"
 		if generates {
 			label = "Reference images (optional)"
 		}
 		in = append(in, Input{ID: "images", Type: TypeImage, Bind: Bind{"ref_images"}, Label: label,
-			Modes: modes, DefaultMode: engine.ModeSingle, MaxRefs: cap.MaxRefs, Required: !generates})
+			Modes: modes, DefaultMode: engine.ModeSingle, MaxRefs: caps.MaxRefs, Required: !generates})
 	} else if can("init_image") {
 		in = append(in, Input{ID: "init", Type: TypeImage, Bind: Bind{"init_image"}, Label: "Init image",
 			Modes: []engine.Mode{engine.ModeSingle, engine.ModeBatch}, Optional: true})
@@ -69,17 +68,17 @@ func TemplateInputs(cap engine.Capability) []Input {
 		promptLabel = "Instruction"
 	}
 	in = append(in, Input{ID: "prompt", Type: TypeText, Bind: Bind{"prompt"}, Label: promptLabel, Multiline: true,
-		Placeholder: "Describe the image…", Help: cap.PromptHelp})
+		Placeholder: "Describe the image…", Help: caps.PromptHelp})
 	if can("negative_prompt") {
 		in = append(in, Input{ID: "negative", Type: TypeText, Bind: Bind{"negative_prompt"}, Label: "Negative prompt", Multiline: true, Advanced: true})
 	}
 	if can("sample_steps") {
-		in = append(in, Input{ID: "steps", Type: TypeInt, Bind: Bind{"sample_steps"}, Label: "Steps", Min: f64(1), Max: f64(100), Default: cap.DefaultSteps})
+		in = append(in, Input{ID: "steps", Type: TypeInt, Bind: Bind{"sample_steps"}, Label: "Steps", Min: f64(1), Max: f64(100), Default: caps.DefaultSteps})
 	}
-	if cap.UsesGuidance && can("guidance") {
+	if caps.UsesGuidance && can("guidance") {
 		in = append(in, Input{ID: "guidance", Type: TypeFloat, Bind: Bind{"guidance"}, Label: "Guidance", Min: f64(0), Max: f64(10), Step: 0.1, Default: 3.5})
 	} else if can("cfg_scale") {
-		in = append(in, Input{ID: "cfg", Type: TypeFloat, Bind: Bind{"cfg_scale"}, Label: "CFG scale", Min: f64(1), Max: f64(20), Step: 0.1, Default: cap.DefaultCFG})
+		in = append(in, Input{ID: "cfg", Type: TypeFloat, Bind: Bind{"cfg_scale"}, Label: "CFG scale", Min: f64(1), Max: f64(20), Step: 0.1, Default: caps.DefaultCFG})
 	}
 	if can("init_image") && can("strength") && !can("ref_images") {
 		in = append(in, Input{ID: "strength", Type: TypeFloat, Bind: Bind{"strength"}, Label: "Denoise strength", Min: f64(0), Max: f64(1), Step: 0.01, Default: 0.75,
@@ -87,24 +86,24 @@ func TemplateInputs(cap engine.Capability) []Input {
 	}
 	if can("sample_method") {
 		in = append(in, Input{ID: "sampler", Type: TypeEnum, Bind: Bind{"sample_method"}, Label: "Sampler",
-			Options: opts("euler", "euler_a", "er_sde", "dpm++2m", "dpm++2m_sde", "res_multistep", "heun", "lcm"), Default: cap.DefaultSampler})
+			Options: opts("euler", "euler_a", "er_sde", "dpm++2m", "dpm++2m_sde", "res_multistep", "heun", "lcm"), Default: caps.DefaultSampler})
 	}
 	if can("scheduler") {
 		in = append(in, Input{ID: "scheduler", Type: TypeEnum, Bind: Bind{"scheduler"}, Label: "Scheduler", Advanced: true,
 			Options: opts("default", "karras", "exponential", "sgm_uniform", "beta", "kl_optimal", "simple"), Default: "default"})
 	}
 	sizes := []EnumOption{}
-	if cap.DefaultSize == "match_input" {
+	if caps.DefaultSize == "match_input" {
 		sizes = append(sizes, EnumOption{Value: "match_input"})
 	}
-	for _, s := range sizeOptions(cap) {
+	for _, s := range sizeOptions(caps) {
 		sizes = append(sizes, EnumOption{Value: s})
 	}
-	mult := cap.MultipleOf
+	mult := caps.MultipleOf
 	if mult == 0 {
 		mult = 16
 	}
-	in = append(in, Input{ID: "size", Type: TypeSize, Bind: Bind{"width", "height"}, Label: "Size", Options: sizes, Default: cap.DefaultSize, MultipleOf: mult})
+	in = append(in, Input{ID: "size", Type: TypeSize, Bind: Bind{"width", "height"}, Label: "Size", Options: sizes, Default: caps.DefaultSize, MultipleOf: mult})
 	in = append(in, Input{ID: "seed", Type: TypeSeed, Bind: Bind{"seed"}, Label: "Seed", Default: -1,
 		SeedModes: []string{"random", "fixed", "increment"}})
 	in = append(in, Input{ID: "batch_count", Type: TypeInt, Bind: Bind{"batch_count"}, Label: "Batch count", Min: f64(1), Max: f64(16), Default: 1, Advanced: true})
@@ -116,7 +115,7 @@ func TemplateInputs(cap engine.Capability) []Input {
 			Input{ID: "hires_scale", Type: TypeFloat, Bind: Bind{"hires_scale"}, Label: "Highres scale", Advanced: true,
 				Min: f64(1), Max: f64(4), Step: 0.05, Default: 1.5, VisibleIf: on},
 			Input{ID: "hires_strength", Type: TypeFloat, Bind: Bind{"hires_strength"}, Label: "Highres denoise", Advanced: true,
-				Min: f64(0.05), Max: f64(1), Step: 0.01, Default: 0.5, VisibleIf: on},
+				Min: new(0.05), Max: f64(1), Step: 0.01, Default: 0.5, VisibleIf: on},
 			Input{ID: "hires_upscaler", Type: TypeEnum, Bind: Bind{"hires_upscaler"}, Label: "Highres upscaler", Advanced: true,
 				Options: opts("latent", "latent_bicubic", "lanczos"), Default: "latent", VisibleIf: on,
 				Help: "Add an upscaler model under Model files and the option \"model\" to use it."})
@@ -128,14 +127,14 @@ func TemplateInputs(cap engine.Capability) []Input {
 	return in
 }
 
-func sizeOptions(cap engine.Capability) []string {
-	if len(cap.SizeOptions) > 0 {
-		return cap.SizeOptions
+func sizeOptions(caps engine.Capability) []string {
+	if len(caps.SizeOptions) > 0 {
+		return caps.SizeOptions
 	}
-	if strings.HasPrefix(cap.Key, "sd1") {
+	if strings.HasPrefix(caps.Key, "sd1") {
 		return []string{"512x512", "512x768", "768x512"}
 	}
-	if strings.HasPrefix(cap.Key, "qwen") {
+	if strings.HasPrefix(caps.Key, "qwen") {
 		return []string{"1024x1024", "1328x1328", "1664x928", "928x1664"}
 	}
 	return []string{"1024x1024", "1152x896", "896x1152", "1344x768", "768x1344"}
@@ -153,14 +152,14 @@ func opts(values ...string) []EnumOption {
 // doesn't require and whose path is empty: leftovers of an optional slot
 // nobody filled in. It reports whether it removed any.
 func PruneEmptyOptional(m *Manifest) bool {
-	cap, ok := engine.Lookup(m.Architecture)
+	caps, ok := engine.Lookup(m.Architecture)
 	if !ok {
 		return false
 	}
 	kept := m.Components.TextEncoders[:0]
 	removed := false
 	for _, te := range m.Components.TextEncoders {
-		if te.Path.IsEmpty() && !containsStr(cap.RequiredRoles, te.Role) {
+		if te.Path.IsEmpty() && !containsStr(caps.RequiredRoles, te.Role) {
 			removed = true
 			continue
 		}

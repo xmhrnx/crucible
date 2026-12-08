@@ -15,7 +15,7 @@ func MemoryMeter(m engine.Memory) giode.Element {
 		return giode.Text("memory n/a", giode.Styles{FontSize: theme.SizeXS, Color: theme.Subtle})
 	}
 	f := float32(m.Used) / float32(m.Total)
-	color := giode.Color(theme.Primary)
+	color := theme.Primary
 	if f > 0.85 {
 		color = theme.Danger
 	} else if f > 0.65 {

@@ -48,9 +48,9 @@ func inputDetails(d *Draft, i int) giode.Element {
 					func(v []string) { in.SeedModes = v; d.Changed() })),
 			defaultProp(d, i))
 	case manifest.TypeImage:
-		cap, _ := engine.Lookup(d.M.Architecture)
+		caps, _ := engine.Lookup(d.M.Architecture)
 		var modes []string
-		for _, m := range cap.Modes {
+		for _, m := range caps.Modes {
 			modes = append(modes, string(m))
 		}
 		return giode.Stack(giode.Styles{Width: -1, Gap: theme.Gap3},

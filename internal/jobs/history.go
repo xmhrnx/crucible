@@ -59,8 +59,11 @@ func (h *History) Add(e HistoryEntry) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	return json.NewEncoder(f).Encode(e)
+	if err := json.NewEncoder(f).Encode(e); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // Remove deletes an entry from the list and rewrites the file.
@@ -74,16 +77,36 @@ func (h *History) Remove(path string) error {
 		}
 	}
 	h.Entries = kept
-	f, err := os.Create(h.path)
+	return h.rewrite()
+}
+
+// rewrite replaces the file with the current entries through a temporary
+// file, so a crash mid-write can't lose the whole history.
+func (h *History) rewrite() error {
+	f, err := os.CreateTemp(filepath.Dir(h.path), ".history-*")
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	tmp := f.Name()
 	enc := json.NewEncoder(f)
 	for _, e := range h.Entries {
 		if err := enc.Encode(e); err != nil {
+			_ = f.Close()
+			_ = os.Remove(tmp)
 			return err
 		}
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	if err := os.Chmod(tmp, 0o644); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, h.path); err != nil {
+		_ = os.Remove(tmp)
+		return err
 	}
 	return nil
 }

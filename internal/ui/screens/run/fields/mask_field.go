@@ -54,7 +54,7 @@ func decodeFile(path string) (image.Image, error) {
 
 func (f *maskField) View() giode.Element {
 	m := f.c.F.Mask(f.c.In.For)
-	status, color := "No mask · the whole image is edited", giode.Color(theme.Muted)
+	status, color := "No mask · the whole image is edited", theme.Muted
 	if !m.Empty() {
 		status, color = strokes(len(m.Strokes)), theme.Success
 		if m.Imported != nil {

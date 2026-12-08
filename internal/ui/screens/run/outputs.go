@@ -3,6 +3,7 @@ package run
 import (
 	"crucible/internal/jobs"
 	"crucible/internal/ui/store"
+	"slices"
 )
 
 // outputsFor returns a manifest's outputs from history, newest first.
@@ -25,9 +26,9 @@ func outputsFor(s *store.Store, path string, limit int) []jobs.HistoryEntry {
 // entryFor finds the history entry of an output path.
 func entryFor(s *store.Store, path string) (jobs.HistoryEntry, bool) {
 	h := s.Runner.History.Entries
-	for i := len(h) - 1; i >= 0; i-- {
-		if h[i].Path == path {
-			return h[i], true
+	for _, v := range slices.Backward(h) {
+		if v.Path == path {
+			return v, true
 		}
 	}
 	return jobs.HistoryEntry{}, false

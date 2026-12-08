@@ -6,6 +6,7 @@ package jobs
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strconv"
 
 	"crucible/internal/engine"
@@ -53,9 +54,7 @@ func (v Values) Clone() Values {
 			t.Paths = append([]string{}, t.Paths...)
 			if t.PerImage != nil {
 				per := make(map[string]ImageOverride, len(t.PerImage))
-				for p, o := range t.PerImage {
-					per[p] = o
-				}
+				maps.Copy(per, t.PerImage)
 				t.PerImage = per
 			}
 			out[k] = t

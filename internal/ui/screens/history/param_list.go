@@ -3,6 +3,7 @@ package history
 import (
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/xmhrnx/giode"
@@ -22,7 +23,7 @@ func paramList(rec jobs.Record) giode.Element {
 		rows = append(rows, components.KVRow("Negative", p.NegativePrompt))
 	}
 	rows = append(rows,
-		components.KVRow("Seed", fmt.Sprint(rec.Seed)),
+		components.KVRow("Seed", strconv.FormatInt(rec.Seed, 10)),
 		components.KVRow("Size", fmt.Sprintf("%d × %d", p.Width, p.Height)),
 		components.KVRow("Sampler", fmt.Sprintf("%s · %d steps", p.SampleMethod, p.SampleSteps)),
 		components.KVRow("Guidance", fmt.Sprintf("cfg %.2g · guidance %.2g", p.CFGScale, p.Guidance)),

@@ -57,13 +57,13 @@ func (sc *Screen) refresh() {
 }
 
 // filterLevel keeps all lines (0), warnings and errors (1) or errors (2).
-func filterLevel(all []worker.LogLine, min int) []worker.LogLine {
-	if min == 0 {
+func filterLevel(all []worker.LogLine, level int) []worker.LogLine {
+	if level == 0 {
 		return all
 	}
 	out := all[:0:0]
 	for _, l := range all {
-		if l.Level == "error" || (min == 1 && (l.Level == "warn" || l.Level == "warning" || l.Level == "stderr")) {
+		if l.Level == "error" || (level == 1 && (l.Level == "warn" || l.Level == "warning" || l.Level == "stderr")) {
 			out = append(out, l)
 		}
 	}

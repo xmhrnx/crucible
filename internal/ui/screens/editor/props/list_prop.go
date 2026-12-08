@@ -12,7 +12,7 @@ import (
 func List(key, label, placeholder string, issues manifest.Issues, get func() []string, set func([]string)) giode.Element {
 	return Text(key, label, placeholder, issues, func() string { return strings.Join(get(), ", ") }, func(s string) {
 		var out []string
-		for _, part := range strings.Split(s, ",") {
+		for part := range strings.SplitSeq(s, ",") {
 			if p := strings.TrimSpace(part); p != "" {
 				out = append(out, p)
 			}

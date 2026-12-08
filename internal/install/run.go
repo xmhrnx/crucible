@@ -38,13 +38,13 @@ func run(ctx context.Context, p *Progress, env []string, exe string, args ...str
 		}
 	}()
 	err := cmd.Run()
-	pw.Close()
+	_ = pw.Close() // a pipe writer's Close never fails
 	<-done
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("%s failed (%v): %s", exe, err, strings.Join(last, " · "))
+		return fmt.Errorf("%s failed (%w): %s", exe, err, strings.Join(last, " · "))
 	}
 	return nil
 }

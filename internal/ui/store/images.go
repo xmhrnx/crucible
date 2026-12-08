@@ -384,7 +384,8 @@ func (c *ImageCache) writeDisk(path, stamp string, side int, img *image.RGBA) {
 		os.Remove(tmp.Name())
 		return
 	}
-	os.Rename(tmp.Name(), name+ext)
+	// A thumbnail that fails to land is regenerated next time.
+	_ = os.Rename(tmp.Name(), name+ext)
 }
 
 // pruneDiskCache deletes copies not written or read for maxAge.

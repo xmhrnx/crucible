@@ -42,7 +42,7 @@ func newDownloadsSection(s *store.Store) *downloadsSection {
 
 func (d *downloadsSection) View() giode.Element {
 	s := d.s
-	tokenDesc := "For gated or private models (accept the model's license on huggingface.co first). Sent to huggingface.co only."
+	tokenDesc := "For gated or private models (accept the model's license on huggingface.co first). Sent to huggingface.co only." //nolint:gosec // G101: help text, not a credential
 	if s.HasHFToken() {
 		tokenDesc = "A token is saved. Enter a new one to replace it, or save an empty field to remove it."
 	}

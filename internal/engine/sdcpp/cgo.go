@@ -91,8 +91,8 @@ func libSearchDirs() []string {
 		dirs = append(dirs, d)
 	}
 	if exe, err := os.Executable(); err == nil {
-		if real, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = real
+		if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = resolved
 		}
 		dir := filepath.Dir(exe)
 		dirs = append(dirs, filepath.Join(dir, "sdcpp"), filepath.Join(dir, "..", "Resources", "sdcpp"))

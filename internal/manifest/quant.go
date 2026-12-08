@@ -43,7 +43,9 @@ func ComfyQuantFormats(path string) ([]string, error) {
 	}
 	key := fmt.Sprintf("%s|%d|%d", path, st.Size(), st.ModTime().UnixNano())
 	if v, ok := quantCache.Load(key); ok {
-		return v.([]string), nil
+		if formats, ok := v.([]string); ok {
+			return formats, nil
+		}
 	}
 	formats, err := readComfyQuant(path)
 	if err == nil {

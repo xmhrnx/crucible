@@ -2,6 +2,7 @@ package install
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -42,7 +43,7 @@ func SDCppBackend() (string, error) {
 	switch runtime.GOOS {
 	case "darwin":
 		if runtime.GOARCH != "arm64" {
-			return "", fmt.Errorf("stable-diffusion.cpp's macOS release is for Apple Silicon; build it with scripts/build-sdcpp.sh")
+			return "", errors.New("stable-diffusion.cpp's macOS release is for Apple Silicon; build it with scripts/build-sdcpp.sh")
 		}
 		return "metal", nil
 	case "windows":

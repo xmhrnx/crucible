@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/binary"
 	"encoding/json"
+	"maps"
 	"math"
 	"os"
 	"os/exec"
@@ -93,7 +94,7 @@ func (w *mlxWorker) until(id, typ string) []worker.Event {
 func (w *mlxWorker) calls() []map[string]any {
 	data, _ := os.ReadFile(w.log)
 	var out []map[string]any
-	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(data)), "\n") {
 		var m map[string]any
 		if json.Unmarshal([]byte(line), &m) == nil {
 			out = append(out, m)
@@ -337,9 +338,7 @@ func TestMLXWorkerQwen21LoRAs(t *testing.T) {
 	paths := built["lora_paths"].([]any)
 	got := map[string][]float32{}
 	for _, p := range paths {
-		for k, v := range readSafetensors(t, p.(string)) {
-			got[k] = v
-		}
+		maps.Copy(got, readSafetensors(t, p.(string)))
 	}
 	if len(got) != 4 || got["transformer.transformer_blocks.0.attn.to_q.lora_A.weight"][1] != 2 ||
 		got["transformer.transformer_blocks.1.img_mlp.gate_layer.lora_B.weight"][0] != 1 { // 2 * alpha 1 / rank 2

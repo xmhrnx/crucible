@@ -1,6 +1,7 @@
 package run
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/xmhrnx/giode"
@@ -120,10 +121,5 @@ func torchIssue(is manifest.Issues) string {
 
 // hasTask reports whether the manifest lists a task.
 func hasTask(m *manifest.Manifest, t string) bool {
-	for _, x := range m.Tasks {
-		if x == t {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(m.Tasks, t)
 }

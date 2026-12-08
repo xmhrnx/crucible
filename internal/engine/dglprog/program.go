@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -65,7 +66,7 @@ func (p *Program) String() string {
 // SetVar replaces a value in the var block.
 func (p *Program) SetVar(name, literal string) error {
 	prefix := "    " + name + " = "
-	for i := 0; i < p.mainStart; i++ {
+	for i := range p.mainStart {
 		if strings.HasPrefix(p.lines[i], prefix) {
 			p.lines[i] = prefix + literal
 			return nil
@@ -91,7 +92,7 @@ func (p *Program) insert(i int, lines ...string) {
 	for k, l := range lines {
 		ins[k] = "    " + l
 	}
-	p.lines = append(p.lines[:i], append(ins, p.lines[i:]...)...)
+	p.lines = slices.Insert(p.lines, i, ins...)
 	p.mainEnd += len(lines)
 }
 
@@ -227,7 +228,7 @@ func (p *Program) ApplyStages(stages []engine.Stage) error {
 // Var is a value from the var block as written, or "".
 func (p *Program) Var(name string) string {
 	prefix := "    " + name + " = "
-	for i := 0; i < p.mainStart; i++ {
+	for i := range p.mainStart {
 		if v, ok := strings.CutPrefix(p.lines[i], prefix); ok {
 			return strings.TrimSpace(v)
 		}

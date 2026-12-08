@@ -37,7 +37,7 @@ func TestDropQueuedRunningBatch(t *testing.T) {
 func TestBatchCountsPastRecent(t *testing.T) {
 	r := &Runner{}
 	start := time.Now().Add(-time.Hour)
-	for i := 0; i < 120; i++ {
+	for i := range 120 {
 		st := Done
 		if i%10 == 0 {
 			st = Failed

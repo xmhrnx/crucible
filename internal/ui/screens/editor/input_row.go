@@ -2,6 +2,7 @@ package editor
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/xmhrnx/giode"
 
@@ -66,7 +67,7 @@ func inputRow(d *Draft, i int, open map[string]bool) giode.Element {
 	} else if len(issues) > 0 {
 		kids = append(kids, components.IssueList(issues))
 	}
-	border := giode.Color(theme.Border)
+	border := theme.Border
 	if issues.HasErrors() {
 		border = theme.Danger
 	}
@@ -87,9 +88,9 @@ func inputCommon(d *Draft, i int) giode.Element {
 	ptr := fmt.Sprintf("/inputs/%d", i)
 	k := func(f string) string { return d.Key(ptr + "/" + f) }
 	is := func(f string) manifest.Issues { return d.Issues.At(ptr + "/" + f) }
-	cap, _ := engine.Lookup(d.M.Architecture)
+	caps, _ := engine.Lookup(d.M.Architecture)
 	var binds []string
-	for _, b := range cap.Binds {
+	for _, b := range caps.Binds {
 		if info, ok := engine.LookupBind(b); ok && containsType(info.Types, in.Type) {
 			binds = append(binds, b)
 		}
@@ -116,12 +117,7 @@ func inputCommon(d *Draft, i int) giode.Element {
 }
 
 func containsType(list []string, t string) bool {
-	for _, x := range list {
-		if x == t {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, t)
 }
 
 // keepUnknown keeps an invalid current bind selectable so the select shows

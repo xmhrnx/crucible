@@ -59,8 +59,8 @@ func Find() (Env, error) {
 		cands = append(cands, d)
 	}
 	if exe, err := os.Executable(); err == nil {
-		if real, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = real
+		if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = resolved
 		}
 		cands = append(cands, filepath.Join(filepath.Dir(exe), "mlx"), filepath.Join(filepath.Dir(exe), "..", "Resources", "mlx"))
 	}

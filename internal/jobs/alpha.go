@@ -69,7 +69,7 @@ func alphaOf(path string) (*image.Alpha, error) {
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			_, _, _, av := img.At(x, y).RGBA()
-			v := uint8(av >> 8)
+			v := uint8(av >> 8) //nolint:gosec // G115: 16-bit alpha >> 8 fits a byte
 			a.Pix[a.PixOffset(x, y)] = v
 			opaque = opaque && v == 255
 		}

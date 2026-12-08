@@ -46,7 +46,7 @@ func (b *batchFolder) View() giode.Element {
 		b.countKey, b.count, b.err = key, len(files), err
 	}
 	count := fmt.Sprintf("%d images → %d jobs", b.count, b.count)
-	color := giode.Color(theme.Success)
+	color := theme.Success
 	if b.err != nil {
 		count, color = b.err.Error(), theme.Danger
 	} else if b.count == 0 {

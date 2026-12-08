@@ -62,7 +62,7 @@ func glibcVersion() string {
 // versionLess compares dotted versions numerically.
 func versionLess(a, b string) bool {
 	as, bs := strings.Split(a, "."), strings.Split(b, ".")
-	for i := 0; i < max(len(as), len(bs)); i++ {
+	for i := range max(len(as), len(bs)) {
 		var x, y int
 		if i < len(as) {
 			x, _ = strconv.Atoi(as[i])

@@ -15,7 +15,7 @@ import (
 // archCard is one architecture choice.
 func archCard(c engine.Capability, selected bool, pick func()) giode.Element {
 	el := components.Clickable("archcard", c.Key, func(giode.ClickEvent) { pick() }, func(ps giode.PressState) giode.Element {
-		border, bg := giode.Color(theme.Border), giode.Color(theme.Raised)
+		border, bg := theme.Border, theme.Raised
 		switch {
 		case selected:
 			border, bg = theme.Primary, theme.PrimarySoft

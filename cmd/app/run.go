@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -35,7 +36,7 @@ func parseRunFlags(name string, args []string) (runFlags, error) {
 		return f, err
 	}
 	if f.manifest == "" {
-		return f, fmt.Errorf("--manifest is required")
+		return f, errors.New("--manifest is required")
 	}
 	return f, nil
 }
@@ -50,7 +51,7 @@ func plan(f runFlags) ([]*jobs.Job, error) {
 		for _, is := range issues.Sorted() {
 			fmt.Fprintln(os.Stderr, is)
 		}
-		return nil, fmt.Errorf("the manifest has errors")
+		return nil, errors.New("the manifest has errors")
 	}
 	var jf jobFile
 	if f.job != "" {

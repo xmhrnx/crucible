@@ -18,7 +18,7 @@ func (a *advancedSection) View(key string, title string, count int, body func() 
 		if a.open {
 			icon = "chevron-down"
 		}
-		c := giode.Color(theme.Muted)
+		c := theme.Muted
 		if ps.Hovered {
 			c = theme.Text
 		}

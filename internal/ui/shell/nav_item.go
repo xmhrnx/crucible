@@ -14,7 +14,7 @@ import (
 func NavItem(s *store.Store, screen store.Screen, icon, label string, count int) giode.Element {
 	active := s.Screen == screen
 	el := components.Clickable("nav", screen, func(giode.ClickEvent) { s.Go(screen) }, func(ps giode.PressState) giode.Element {
-		bg, fg, ic := giode.Color("transparent"), giode.Color(theme.Muted), giode.Color(theme.Subtle)
+		bg, fg, ic := giode.Color("transparent"), theme.Muted, theme.Subtle
 		switch {
 		case active:
 			bg, fg, ic = theme.Selected, theme.Text, theme.Primary

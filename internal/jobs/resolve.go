@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -52,8 +53,8 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 				p.RefImages = images
 			}
 		case manifest.TypeSize:
-			cap, _ := engine.Lookup(m.Architecture)
-			w, h, err := resolveSize(fmt.Sprint(val), in, images, cap.MatchInputPixels)
+			caps, _ := engine.Lookup(m.Architecture)
+			w, h, err := resolveSize(fmt.Sprint(val), in, images, caps.MatchInputPixels)
 			if err != nil {
 				return p, err
 			}
@@ -285,10 +286,5 @@ func ExpandImages(iv ImageValue) ([]string, error) {
 // IsImage reports whether a path has an accepted image extension.
 func IsImage(path string) bool {
 	ext := strings.ToLower(filepath.Ext(path))
-	for _, e := range ImageExts {
-		if e == ext {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ImageExts, ext)
 }

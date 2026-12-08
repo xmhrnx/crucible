@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -161,11 +162,9 @@ func (s *Settings) migrate() {
 		return
 	}
 	def := DefaultManifestDir()
-	for _, f := range kept {
-		if f == def {
-			s.ManifestFolders = kept
-			return
-		}
+	if slices.Contains(kept, def) {
+		s.ManifestFolders = kept
+		return
 	}
 	s.ManifestFolders = append([]string{def}, kept...)
 	_ = s.Save()

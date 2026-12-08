@@ -3,6 +3,7 @@ package fields
 import (
 	"fmt"
 	"math/rand"
+	"slices"
 
 	"github.com/xmhrnx/giode"
 
@@ -80,12 +81,7 @@ func newSeedField(c Ctx) Field {
 }
 
 func (f *seedField) has(mode string) bool {
-	for _, m := range f.modes {
-		if m == mode {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(f.modes, mode)
 }
 
 func (f *seedField) value() jobs.SeedValue {

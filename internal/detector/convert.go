@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -132,7 +133,10 @@ func orderedChildren(o *object) []named {
 	}
 	var out []named
 	for el := mods.List.Front(); el != nil; el = el.Next() {
-		e := el.Value.(*types.OrderedDictEntry)
+		e, ok := el.Value.(*types.OrderedDictEntry)
+		if !ok {
+			continue
+		}
 		k, _ := e.Key.(string)
 		if c, ok := e.Value.(*object); ok {
 			out = append(out, named{k, c})
@@ -157,8 +161,9 @@ func params(o *object) map[string]*pytorch.Tensor {
 			continue
 		}
 		for k, e := range d.Map {
-			if t, ok := e.Value.(*pytorch.Tensor); ok {
-				out[k.(string)] = t
+			name, isStr := k.(string)
+			if t, ok := e.Value.(*pytorch.Tensor); ok && isStr {
+				out[name] = t
 			}
 		}
 	}
@@ -238,9 +243,9 @@ func fuse(conv, bn *object, prefix string) ([2]tensor, error) {
 	per := len(w) / outC
 	fw := make([]float32, len(w))
 	fb := make([]float32, outC)
-	for c := 0; c < outC; c++ {
+	for c := range outC {
 		scale := float64(gamma[c]) / math.Sqrt(float64(variance[c])+eps)
-		for i := 0; i < per; i++ {
+		for i := range per {
 			fw[c*per+i] = float32(float64(w[c*per+i]) * scale)
 		}
 		b := 0.0
@@ -344,11 +349,11 @@ func floats(t *pytorch.Tensor) ([]float32, []int, error) {
 
 func contiguous(t *pytorch.Tensor) bool {
 	expect := 1
-	for i := len(t.Size) - 1; i >= 0; i-- {
-		if t.Size[i] != 1 && t.Stride[i] != expect {
+	for i, v := range slices.Backward(t.Size) {
+		if v != 1 && t.Stride[i] != expect {
 			return false
 		}
-		expect *= t.Size[i]
+		expect *= v
 	}
 	return true
 }

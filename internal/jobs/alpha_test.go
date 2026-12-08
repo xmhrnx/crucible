@@ -24,8 +24,8 @@ func writePNG(t *testing.T, path string, img image.Image) {
 func TestKeepAlpha(t *testing.T) {
 	dir := t.TempDir()
 	src := image.NewNRGBA(image.Rect(0, 0, 64, 32))
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 64; x++ {
+	for y := range 32 {
+		for x := range 64 {
 			a := uint8(255)
 			if x < 32 {
 				a = 0

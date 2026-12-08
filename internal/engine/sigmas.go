@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -41,7 +42,7 @@ func ParseSigmas(s string) ([]float64, error) {
 		out = append(out, v)
 	}
 	if len(out) < 2 {
-		return nil, fmt.Errorf("a schedule needs at least two noise levels")
+		return nil, errors.New("a schedule needs at least two noise levels")
 	}
 	return out, nil
 }

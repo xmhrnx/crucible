@@ -1,6 +1,7 @@
 package detector
 
 import (
+	"maps"
 	"math"
 	"testing"
 
@@ -36,9 +37,7 @@ func module(name string, params map[string]*pytorch.Tensor, attrs map[string]any
 		d.Set(k, v)
 	}
 	o.State["_parameters"] = d
-	for k, v := range attrs {
-		o.State[k] = v
-	}
+	maps.Copy(o.State, attrs)
 	return o
 }
 

@@ -13,7 +13,7 @@ func folderList(s *store.Store, onRemove func(i int)) giode.Element {
 	rows := []giode.Element{}
 	for i, f := range s.Settings.ManifestFolders {
 		exists := store.FileExists(f)
-		icon, color := "folder", giode.Color(theme.Primary)
+		icon, color := "folder", theme.Primary
 		if !exists {
 			icon, color = "alert", theme.Warning
 		}

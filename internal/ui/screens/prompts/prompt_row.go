@@ -1,9 +1,9 @@
 package prompts
 
 import (
-	"fmt"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/xmhrnx/giode"
@@ -58,7 +58,7 @@ func (r *promptRow) View(index int, formPrompt, formNegative string) giode.Eleme
 	img := r.s.Images.Thumb(r.path, 256)
 	badge := giode.Box(giode.Styles{Position: giode.PositionAbsolute, Top: 4, Left: 4, Padding: giode.SymmetricInset(6, 1),
 		BorderRadius: 4, Background: "#000000aa"},
-		giode.Text(fmt.Sprint(index+1), giode.Styles{FontSize: theme.SizeXS, Color: "#ffffff", FontWeight: giode.FontWeightSemiBold}))
+		giode.Text(strconv.Itoa(index+1), giode.Styles{FontSize: theme.SizeXS, Color: "#ffffff", FontWeight: giode.FontWeightSemiBold}))
 	thumb := giode.Stack(giode.Styles{Width: thumbSide, Gap: 4},
 		giode.Box(giode.Styles{Width: thumbSide, Height: thumbSide, BorderRadius: theme.RadiusMD, Overflow: giode.OverflowHidden,
 			Background: theme.Sunken, BorderColor: theme.Border, BorderWidth: 1},

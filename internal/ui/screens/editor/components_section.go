@@ -2,6 +2,7 @@ package editor
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/xmhrnx/giode"
 
@@ -24,17 +25,17 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 		return mlxComponentsSection(s, d)
 	}
 	m := d.M
-	cap, _ := engine.Lookup(m.Architecture)
+	caps, _ := engine.Lookup(m.Architecture)
 	c := &m.Components
 	rows := []giode.Element{}
 	// A model path on an architecture without single-file checkpoints
 	// (left by the MLX folder, an import) still shows, so it can be cleared.
-	if cap.SingleFile || c.Model != nil {
+	if caps.SingleFile || c.Model != nil {
 		rows = append(rows, componentSlot(s, d, "/components/model", "Checkpoint (all-in-one)", "A single file with UNet, VAE and text encoders. Leave empty to use separate files.",
 			func() manifest.PathSpec { return pathOf(c.Model) },
 			func(p manifest.PathSpec) { c.Model = setPath(c.Model, p) }))
 	}
-	if !cap.SingleFile || c.Model == nil {
+	if !caps.SingleFile || c.Model == nil {
 		rows = append(rows, componentSlot(s, d, "/components/diffusion_model", "Diffusion model", "The UNet or DiT weights, GGUF or safetensors.",
 			func() manifest.PathSpec { return pathOf(c.DiffusionModel) },
 			func(p manifest.PathSpec) { c.DiffusionModel = setPath(c.DiffusionModel, p) }))
@@ -56,8 +57,8 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 			}
 			c.VAE.Items[0].Path = p
 		}))
-	if c.Model == nil || !cap.SingleFile {
-		for _, role := range cap.TextEncoders {
+	if c.Model == nil || !caps.SingleFile {
+		for _, role := range caps.TextEncoders {
 			idx := encoderIndex(m, role)
 			// A role not in the manifest yet gets a pointer no issue uses,
 			// so it doesn't show the other encoders' issues.
@@ -69,7 +70,7 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 			if role == "llm_vision" {
 				label = "Vision tower (mmproj)"
 			}
-			if !required(cap, role) {
+			if !required(caps, role) {
 				label += " (optional)"
 			}
 			rows = append(rows, componentSlot(s, d, ptr, label, roleHelp[role],
@@ -82,12 +83,12 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 				func(p manifest.PathSpec) {
 					i := encoderIndex(m, role)
 					switch {
-					case i >= 0 && p.IsEmpty() && !required(cap, role):
+					case i >= 0 && p.IsEmpty() && !required(caps, role):
 						c.TextEncoders = append(c.TextEncoders[:i], c.TextEncoders[i+1:]...)
 					case i >= 0:
 						c.TextEncoders[i].Path = p
 					case !p.IsEmpty():
-						c.TextEncoders = append(c.TextEncoders, manifest.TextEncoder{Role: role, Path: p, Optional: !required(cap, role)})
+						c.TextEncoders = append(c.TextEncoders, manifest.TextEncoder{Role: role, Path: p, Optional: !required(caps, role)})
 					}
 				}))
 		}
@@ -108,7 +109,7 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 				c.Upscaler.Optional = true
 			}
 		}))
-	return components.Section("Model files", components.Badge(cap.Label, theme.ArchColor(m.Architecture)),
+	return components.Section("Model files", components.Badge(caps.Label, theme.ArchColor(m.Architecture)),
 		append(rows, components.IssueList(d.Issues.Exactly("/components")))...)
 }
 
@@ -140,11 +141,6 @@ func encoderIndex(m *manifest.Manifest, role string) int {
 	return -1
 }
 
-func required(cap engine.Capability, role string) bool {
-	for _, r := range cap.RequiredRoles {
-		if r == role {
-			return true
-		}
-	}
-	return false
+func required(caps engine.Capability, role string) bool {
+	return slices.Contains(caps.RequiredRoles, role)
 }

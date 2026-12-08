@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
-	"sort"
+	"slices"
 	"time"
 
 	"crucible/internal/jobs"
@@ -32,7 +32,7 @@ func bench(args []string) int {
 		return 1
 	}
 	var done []*jobs.Job
-	for i := 0; i < f.runs; i++ {
+	for i := range f.runs {
 		planned, err := plan(f)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "bench:", err)
@@ -103,7 +103,7 @@ func p95(d []time.Duration) time.Duration {
 		return 0
 	}
 	s := append([]time.Duration{}, d...)
-	sort.Slice(s, func(i, j int) bool { return s[i] < s[j] })
+	slices.Sort(s)
 	return s[min(len(s)-1, len(s)*95/100)]
 }
 

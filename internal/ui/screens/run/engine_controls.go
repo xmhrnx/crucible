@@ -1,7 +1,7 @@
 package run
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/xmhrnx/giode"
 
@@ -44,10 +44,10 @@ func newEngineControls(s *store.Store) *engineControls {
 func preload(s *store.Store, f *store.Form) error {
 	e := s.FreshEntry(f.Path)
 	if e == nil {
-		return fmt.Errorf("the manifest is gone")
+		return errors.New("the manifest is gone")
 	}
 	if issues := manifest.Validate(e.Doc, true); issues.HasErrors() {
-		return fmt.Errorf("the manifest has errors; fix them in the editor first")
+		return errors.New("the manifest has errors; fix them in the editor first")
 	}
 	j, err := jobs.WarmupJob(e.Doc, f.Values.Clone())
 	if err != nil {

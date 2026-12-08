@@ -40,7 +40,7 @@ func fitCard(s *store.Store, f *store.Form) giode.Element {
 		if n.Level == fit.OK {
 			continue
 		}
-		color := giode.Color(theme.Muted)
+		color := theme.Muted
 		switch n.Level {
 		case fit.Warning:
 			color = theme.Warning
@@ -52,7 +52,7 @@ func fitCard(s *store.Store, f *store.Form) giode.Element {
 			giode.Text(n.Detail, giode.Styles{FontSize: theme.SizeXS, Color: theme.Muted})))
 	}
 	title := fmt.Sprintf("On this machine (%s, %s RAM)", gpu, store.FormatBytes(hw.RAM))
-	border := giode.Color(theme.Border)
+	border := theme.Border
 	switch r.Worst {
 	case fit.Warning:
 		border = theme.Warning

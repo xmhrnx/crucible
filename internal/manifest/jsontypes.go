@@ -2,6 +2,7 @@ package manifest
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -80,7 +81,7 @@ func (p *PathSpec) UnmarshalJSON(b []byte) error {
 		Recursive bool   `json:"recursive"`
 	}
 	if err := json.Unmarshal(b, &d); err != nil {
-		return fmt.Errorf("path must be a string, an array of strings or {dir, glob}")
+		return errors.New("path must be a string, an array of strings or {dir, glob}")
 	}
 	*p = PathSpec{Dir: d.Dir, Glob: d.Glob, Recursive: d.Recursive}
 	return nil
@@ -141,7 +142,7 @@ func (b *Bind) UnmarshalJSON(data []byte) error {
 	}
 	var list []string
 	if err := json.Unmarshal(data, &list); err != nil {
-		return fmt.Errorf("bind must be a string or an array of strings")
+		return errors.New("bind must be a string or an array of strings")
 	}
 	*b = list
 	return nil

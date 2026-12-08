@@ -58,7 +58,7 @@ func (b *Backend) generateProgram(ctx context.Context, o *opt, p engine.Params, 
 	}
 	count := max(p.BatchCount, 1)
 	var out []*imageRGBA
-	for i := 0; i < count; i++ {
+	for i := range count {
 		prog, _ := dglprog.Parse(src)
 		if err := prog.SetVar("seed", strconv.FormatInt(seed+int64(i), 10)); err != nil {
 			return nil, err
@@ -119,7 +119,7 @@ func (b *Backend) captureProgram(o *opt, cb engine.Callbacks) (string, error) {
 	mu.Lock()
 	defer mu.Unlock()
 	if src == "" {
-		if err := statusErr("generate", st); err != nil && err != errCancelled {
+		if err := statusErr("generate", st); err != nil && !errors.Is(err, errCancelled) {
 			return "", err
 		}
 		return "", errors.New("stable-diffusion.cpp didn't report its generation program")
@@ -165,7 +165,7 @@ func (b *Backend) runProgram(ctx context.Context, prog *dglprog.Program, in host
 	var res *C.sd_dgl_result_t
 	st := C.sd_dgl_run(dgl, src, inputs, C.size_t(len(names)), &res)
 	if err := statusErr("run", st); err != nil {
-		if err == errCancelled || ctx.Err() != nil {
+		if errors.Is(err, errCancelled) || ctx.Err() != nil {
 			return nil, engine.ErrCanceled
 		}
 		return nil, err

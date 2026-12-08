@@ -2,6 +2,7 @@ package history
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/xmhrnx/giode"
 
@@ -70,9 +71,9 @@ func (sc *Screen) entries() []jobs.HistoryEntry {
 	}
 	h := sc.s.Runner.History.Entries
 	out := make([]jobs.HistoryEntry, 0, len(h))
-	for i := len(h) - 1; i >= 0; i-- {
-		if want == "" || h[i].Record.ManifestID == want {
-			out = append(out, h[i])
+	for _, v := range slices.Backward(h) {
+		if want == "" || v.Record.ManifestID == want {
+			out = append(out, v)
 		}
 	}
 	return out

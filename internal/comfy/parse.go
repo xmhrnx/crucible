@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"sort"
 	"strconv"
 	"strings"
@@ -350,9 +351,7 @@ func readLink(raw json.RawMessage) (uiLink, bool) {
 func setWidgets(n *Node, un uiNode) {
 	var dict map[string]any
 	if json.Unmarshal(un.WidgetsValues, &dict) == nil {
-		for k, v := range dict {
-			n.Inputs[k] = v
-		}
+		maps.Copy(n.Inputs, dict)
 		return
 	}
 	var values []any
@@ -467,7 +466,7 @@ func addGroup(g *Graph, inst *Node, un uiNode, gr uiGroup) {
 			take = len(widgetNames[gn.Type])
 		}
 		mine := make([]any, 0, take)
-		for k := 0; k < take; k++ {
+		for k := range take {
 			switch {
 			case vi < len(values):
 				mine = append(mine, values[vi])

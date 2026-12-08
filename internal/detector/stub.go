@@ -1,6 +1,7 @@
 package detector
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/nlpodyssey/gopickle/types"
@@ -76,7 +77,7 @@ type passFirst struct{}
 
 func (passFirst) Call(args ...any) (any, error) {
 	if len(args) == 0 {
-		return nil, fmt.Errorf("_rebuild_parameter without arguments")
+		return nil, errors.New("_rebuild_parameter without arguments")
 	}
 	return args[0], nil
 }

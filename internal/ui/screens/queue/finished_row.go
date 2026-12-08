@@ -11,7 +11,7 @@ import (
 
 // finishedRow is a job that ended: done, failed or canceled.
 func finishedRow(s *store.Store, j *jobs.Job) giode.Element {
-	color := giode.Color(theme.Success)
+	color := theme.Success
 	switch j.Status {
 	case jobs.Failed:
 		color = theme.Danger

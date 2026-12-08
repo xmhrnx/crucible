@@ -3,6 +3,7 @@ package install
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -119,7 +120,7 @@ func InstallTorch(ctx context.Context, p *Progress) error {
 func torchIndex(p *Progress) (string, error) {
 	if runtime.GOOS == "darwin" {
 		if runtime.GOARCH != "arm64" {
-			return "", fmt.Errorf("the PyTorch backend needs an Apple Silicon Mac")
+			return "", errors.New("the PyTorch backend needs an Apple Silicon Mac")
 		}
 		return "", nil
 	}

@@ -3,9 +3,11 @@ package gguf
 import (
 	"bufio"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -17,8 +19,8 @@ const ComfyShapePrefix = "comfy.gguf.orig_shape."
 func (g *File) NeedsFix() []string {
 	var out []string
 	for _, kv := range g.KVs {
-		if strings.HasPrefix(kv.Key, ComfyShapePrefix) {
-			out = append(out, strings.TrimPrefix(kv.Key, ComfyShapePrefix))
+		if after, ok := strings.CutPrefix(kv.Key, ComfyShapePrefix); ok {
+			out = append(out, after)
 		}
 	}
 	return out
@@ -54,7 +56,7 @@ func Fix(src, dst string, progress func(done, total int64)) error {
 	for _, kv := range g.KVs {
 		if name, ok := strings.CutPrefix(kv.Key, ComfyShapePrefix); ok {
 			dims, ok := kv.Ints()
-			if !ok {
+			if !ok || slices.ContainsFunc(dims, func(d int64) bool { return d <= 0 }) {
 				return fmt.Errorf("can't read %s", kv.Key)
 			}
 			shapes[name] = dims
@@ -63,7 +65,7 @@ func Fix(src, dst string, progress func(done, total int64)) error {
 		kvs = append(kvs, kv)
 	}
 	if len(shapes) == 0 {
-		return fmt.Errorf("nothing to fix: no ComfyUI-flattened tensors")
+		return errors.New("nothing to fix: no ComfyUI-flattened tensors")
 	}
 	sizes, err := tensorSizes(g, src)
 	if err != nil {
@@ -125,7 +127,7 @@ func splitPatchEmbed(t Tensor, shape []int64) ([]Tensor, []slicer, error) {
 	base := strings.TrimSuffix(t.Name, "proj.weight")
 	var outs []Tensor
 	var slices []slicer
-	for k := uint64(0); k < tt; k++ {
+	for k := range tt {
 		outs = append(outs, Tensor{Name: fmt.Sprintf("%sproj.%d.weight", base, k), Dims: []uint64{w, h, in, out}, Type: t.Type})
 		// Source rows are [in][t][h][w] per output channel; slice k takes
 		// h*w elements at every (out, in), stride t*h*w.
@@ -260,7 +262,7 @@ func write(srcPath, dstPath string, g *File, kvs []KV, plans []plan, progress fu
 				if uint64(cap(buf)) < s.run {
 					buf = make([]byte, s.run)
 				}
-				for k := uint64(0); k < s.count; k++ {
+				for k := range s.count {
 					if _, err := src.ReadAt(buf[:s.run], base+int64(s.start+k*s.stride)); err != nil {
 						return err
 					}

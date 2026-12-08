@@ -56,8 +56,8 @@ func formSize(f *Form) (int, int) {
 			return w, h
 		}
 	}
-	cap, _ := engine.Lookup(f.Manifest.Architecture)
-	if w, h, ok := jobs.ParseSize(cap.DefaultSize); ok {
+	caps, _ := engine.Lookup(f.Manifest.Architecture)
+	if w, h, ok := jobs.ParseSize(caps.DefaultSize); ok {
 		return w, h
 	}
 	return 1024, 1024

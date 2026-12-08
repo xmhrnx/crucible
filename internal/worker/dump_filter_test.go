@@ -38,7 +38,7 @@ goroutine 62 gp=0x1 m=11 [syscall]:
 runtime.cgocall(0x1, 0x2)`
 	var out []string
 	f := &dumpFilter{}
-	for _, l := range strings.Split(in, "\n") {
+	for l := range strings.SplitSeq(in, "\n") {
 		out = append(out, f.feed(l)...)
 	}
 	got := strings.Join(out, "\n")

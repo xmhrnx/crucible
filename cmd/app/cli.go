@@ -23,6 +23,7 @@ func cli(args []string) (code int, handled bool) {
 	case "import-comfy":
 		return importComfy(args[1:]), true
 	case "-h", "--help", "help":
+		//nolint:dupword // one command per line, so "app" repeats
 		fmt.Println(`usage:
   app                                   open the app
   app validate <manifest.json>...       validate manifests and their files

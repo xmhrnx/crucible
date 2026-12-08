@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -81,7 +82,7 @@ func readGGUF(r io.Reader) (FileInfo, error) {
 		return FileInfo{}, fmt.Errorf("unsupported GGUF version %d", hdr.Version)
 	}
 	info := FileInfo{Format: "gguf"}
-	for i := uint64(0); i < hdr.KVs; i++ {
+	for range hdr.KVs {
 		key, err := ggufString(r)
 		if err != nil {
 			return info, err
@@ -98,7 +99,7 @@ func readGGUF(r io.Reader) (FileInfo, error) {
 			info.Architecture, _ = val.(string)
 		}
 	}
-	for i := uint64(0); i < hdr.Tensors; i++ {
+	for range hdr.Tensors {
 		name, err := ggufString(r)
 		if err != nil {
 			return info, err
@@ -122,7 +123,7 @@ func ggufString(r io.Reader) (string, error) {
 		return "", err
 	}
 	if n > 1<<20 {
-		return "", fmt.Errorf("GGUF string too long")
+		return "", errors.New("GGUF string too long")
 	}
 	b := make([]byte, n)
 	_, err := io.ReadFull(r, b)
@@ -144,7 +145,7 @@ func ggufValue(r io.Reader, typ uint32) (any, error) {
 		if err := binary.Read(r, binary.LittleEndian, &n); err != nil {
 			return nil, err
 		}
-		for i := uint64(0); i < n; i++ {
+		for range n {
 			if _, err := ggufValue(r, elem); err != nil {
 				return nil, err
 			}
@@ -162,7 +163,7 @@ func ggufValue(r io.Reader, typ uint32) (any, error) {
 // CheckHeader returns a warning when a diffusion model file's tensor
 // names don't look like the architecture, or "" when it looks fine or
 // can't be told.
-func CheckHeader(path, role string, cap engine.Capability) string {
+func CheckHeader(path, role string, caps engine.Capability) string {
 	if role != "model" && role != "diffusion_model" {
 		return ""
 	}
@@ -170,15 +171,15 @@ func CheckHeader(path, role string, cap engine.Capability) string {
 	if err != nil {
 		return fmt.Sprintf("couldn't read the header of %s: %v", filepath.Base(path), err)
 	}
-	if info.Format == "" || len(cap.HeaderSignature) == 0 || len(info.Tensors) == 0 {
+	if info.Format == "" || len(caps.HeaderSignature) == 0 || len(info.Tensors) == 0 {
 		return ""
 	}
 	for _, t := range info.Tensors {
-		for _, sig := range cap.HeaderSignature {
+		for _, sig := range caps.HeaderSignature {
 			if strings.Contains(t, sig) {
 				return ""
 			}
 		}
 	}
-	return fmt.Sprintf("%s doesn't look like a %s model (no %s tensors)", filepath.Base(path), cap.Label, strings.Join(cap.HeaderSignature, " / "))
+	return fmt.Sprintf("%s doesn't look like a %s model (no %s tensors)", filepath.Base(path), caps.Label, strings.Join(caps.HeaderSignature, " / "))
 }

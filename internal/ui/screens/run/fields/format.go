@@ -7,8 +7,6 @@ import (
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-func ftoa(v float64, decimals int) string { return strconv.FormatFloat(v, 'f', decimals, 64) }
-
 // decimalsFor picks how many decimals a step needs.
 func decimalsFor(step float64) int {
 	s := strconv.FormatFloat(step, 'f', -1, 64)

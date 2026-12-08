@@ -12,7 +12,7 @@ import (
 func TestImageCacheBudget(t *testing.T) {
 	dir := t.TempDir()
 	var paths []string
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		p := filepath.Join(dir, string(rune('a'+i))+".png")
 		f, err := os.Create(p)
 		if err != nil {

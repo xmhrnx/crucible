@@ -13,7 +13,7 @@ const lineHeight = 18
 // logLine is one log line with its level in color, on one line; Copy
 // gives the full text of long ones.
 func logLine(l worker.LogLine) giode.Element {
-	color := giode.Color(theme.Muted)
+	color := theme.Muted
 	switch l.Level {
 	case "error":
 		color = theme.Danger

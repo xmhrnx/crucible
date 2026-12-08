@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -109,7 +110,7 @@ func (s *Store) SetHFToken(tok string) {
 		} else {
 			err = securestore.Set(hfTokenKey, []byte(tok))
 		}
-		if err != nil && err != securestore.ErrNotFound {
+		if err != nil && !errors.Is(err, securestore.ErrNotFound) {
 			s.App.Post(func() { s.Error(err) })
 		}
 	}()

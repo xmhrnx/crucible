@@ -29,7 +29,7 @@ func (o *maskOverlay) image(m *maskpaint.Mask, sig string, aspect float32) *imag
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
 	tint := color.NRGBA{R: 255, G: 86, B: 34}
 	for i, v := range gray.Pix {
-		tint.A = uint8(int(v) * 150 / 255)
+		tint.A = uint8(int(v) * 150 / 255) //nolint:gosec // G115: at most 150
 		out.SetNRGBA(i%w, i/w, tint)
 	}
 	o.img = out

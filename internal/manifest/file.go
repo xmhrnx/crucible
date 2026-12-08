@@ -54,7 +54,7 @@ func Parse(raw []byte) (*Manifest, error) {
 // editor's MLX folder field once moved the diffusion model there.
 func normalizeModel(m *Manifest) {
 	c := &m.Components
-	if cap, ok := engine.Lookup(m.Architecture); ok && !cap.SingleFile && c.Model != nil && c.DiffusionModel == nil {
+	if caps, ok := engine.Lookup(m.Architecture); ok && !caps.SingleFile && c.Model != nil && c.DiffusionModel == nil {
 		c.DiffusionModel, c.Model = c.Model, nil
 	}
 }

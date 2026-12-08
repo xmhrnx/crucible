@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -276,9 +277,7 @@ func combos(c map[string][]File) []map[string]File {
 		for _, p := range out {
 			for _, f := range files {
 				q := map[string]File{role: f}
-				for k, v := range p {
-					q[k] = v
-				}
+				maps.Copy(q, p)
 				next = append(next, q)
 			}
 		}
@@ -361,10 +360,11 @@ func wh(size string) (int, int) {
 
 // verdict names the fit for the website.
 func verdict(r fit.Report) string {
-	titles := ""
+	var b strings.Builder
 	for _, n := range r.Notes {
-		titles += n.Title + "|"
+		b.WriteString(n.Title + "|")
 	}
+	titles := b.String()
 	switch {
 	case r.Worst == fit.Error:
 		return "no"

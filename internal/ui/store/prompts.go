@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"maps"
 	"path/filepath"
 	"strings"
 
@@ -34,9 +35,7 @@ func (t PromptsTarget) Image() jobs.ImageValue {
 func (t PromptsTarget) SetOverride(path string, o jobs.ImageOverride) {
 	iv := t.Image()
 	per := make(map[string]jobs.ImageOverride, len(iv.PerImage)+1)
-	for k, v := range iv.PerImage {
-		per[k] = v
-	}
+	maps.Copy(per, iv.PerImage)
 	if o.IsZero() {
 		delete(per, path)
 	} else {

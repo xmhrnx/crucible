@@ -2,6 +2,7 @@ package queue
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/styles/properties"
@@ -52,7 +53,7 @@ func (r *queueRow) View(j *jobs.Job, index, total int) giode.Element {
 	}
 	return giode.Row(giode.Styles{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		Padding: giode.UniformInset(10), Background: theme.Surface, BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1},
-		giode.Box(giode.Styles{Width: 26}, giode.Text(fmt.Sprint(index+1), giode.Styles{FontSize: theme.SizeSM, Color: theme.Subtle, TextAlign: giode.TextAlignCenter})),
+		giode.Box(giode.Styles{Width: 26}, giode.Text(strconv.Itoa(index+1), giode.Styles{FontSize: theme.SizeSM, Color: theme.Subtle, TextAlign: giode.TextAlignCenter})),
 		giode.Box(giode.Styles{Opacity: opacity}, jobThumb(r.s, j, 52)),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 4, Opacity: opacity},
 			giode.Row(giode.Styles{Gap: 6, Align: giode.AlignCenter},

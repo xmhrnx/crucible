@@ -2,10 +2,12 @@ package fields
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,13 +47,13 @@ type imageField struct {
 
 func newImageField(c Ctx) Field {
 	f := &imageField{c: c}
-	cap, _ := engine.Lookup(c.F.Manifest.Architecture)
+	caps, _ := engine.Lookup(c.F.Manifest.Architecture)
 	modes := c.In.Modes
 	if len(modes) == 0 {
 		modes = []engine.Mode{engine.ModeSingle}
 	}
 	for _, m := range modes {
-		if cap.HasMode(m) {
+		if caps.HasMode(m) {
 			f.modes = append(f.modes, m)
 		}
 	}
@@ -203,7 +205,7 @@ func (f *imageField) pasteImage() {
 	go func() {
 		img, err := s.App.ReadClipboardImage(context.Background())
 		if err == nil && img == nil {
-			err = fmt.Errorf("the clipboard has no image")
+			err = errors.New("the clipboard has no image")
 		}
 		var path string
 		if err == nil {
@@ -340,10 +342,5 @@ func ownPrompts(v jobs.ImageValue) int {
 }
 
 func (f *imageField) has(m engine.Mode) bool {
-	for _, x := range f.modes {
-		if x == m {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(f.modes, m)
 }

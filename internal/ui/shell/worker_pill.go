@@ -10,7 +10,7 @@ import (
 
 // WorkerPill shows the worker's state with a colored dot.
 func WorkerPill(r *jobs.Runner) giode.Element {
-	color, label := giode.Color(theme.Subtle), "worker stopped"
+	color, label := theme.Subtle, "worker stopped"
 	switch r.State {
 	case jobs.WorkerStarting:
 		color, label = theme.Warning, "starting worker…"

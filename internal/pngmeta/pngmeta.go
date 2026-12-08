@@ -78,7 +78,7 @@ func split(png []byte) ([]chunk, error) {
 	for {
 		var n uint32
 		if err := binary.Read(r, binary.BigEndian, &n); err != nil {
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				return out, nil
 			}
 			return nil, err

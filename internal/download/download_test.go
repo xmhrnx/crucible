@@ -12,6 +12,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -41,7 +43,7 @@ func (s *fileServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Sscanf(rng, "bytes=%d-%d", &start, &end)
 		end++
 		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end-1, len(s.data)))
-		w.Header().Set("Content-Length", fmt.Sprint(end-start))
+		w.Header().Set("Content-Length", strconv.Itoa(end-start))
 		w.WriteHeader(http.StatusPartialContent)
 	}
 	body := s.data[start:end]
@@ -80,10 +82,8 @@ func waitFor(t *testing.T, p *syncPost, task *Task, states ...State) State {
 		p.mu.Lock()
 		st := task.State
 		p.mu.Unlock()
-		for _, s := range states {
-			if st == s {
-				return st
-			}
+		if slices.Contains(states, st) {
+			return st
 		}
 		time.Sleep(10 * time.Millisecond)
 	}

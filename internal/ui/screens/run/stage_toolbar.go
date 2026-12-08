@@ -3,6 +3,7 @@ package run
 import (
 	"fmt"
 	"path/filepath"
+	"strconv"
 
 	"github.com/xmhrnx/giode"
 
@@ -35,7 +36,7 @@ func newStageToolbar(s *store.Store) *stageToolbar {
 	t.params = components.NewIconAction("sliders", "Send parameters to the form", func() { s.Error(s.RestoreFromPNG(t.entry.Path)) })
 	t.reveal = components.NewIconAction("external", store.RevealLabel(), func() { s.Error(store.Reveal(t.entry.Path)) })
 	t.copy = components.NewIconAction("hash", "Copy seed", func() {
-		s.App.SetClipboard(fmt.Sprint(t.entry.Record.Seed))
+		s.App.SetClipboard(strconv.FormatInt(t.entry.Record.Seed, 10))
 		s.Toast(giode.ToastSuccess, "Seed copied")
 	})
 	return t

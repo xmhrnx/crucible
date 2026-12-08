@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"errors"
 	"fmt"
 	"math/rand"
 	"path/filepath"
@@ -189,7 +190,7 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 			kept = append(kept, imgs)
 		}
 		if len(kept) == 0 {
-			return nil, skipped, fmt.Errorf("no image has a prompt: write one in the form or give the images their own")
+			return nil, skipped, errors.New("no image has a prompt: write one in the form or give the images their own")
 		}
 		groups = kept
 	}

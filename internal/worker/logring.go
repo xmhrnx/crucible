@@ -19,8 +19,8 @@ type LogRing struct {
 	OnAdd func(LogLine)
 }
 
-// NewLogRing keeps at most max lines.
-func NewLogRing(max int) *LogRing { return &LogRing{max: max} }
+// NewLogRing keeps at most limit lines.
+func NewLogRing(limit int) *LogRing { return &LogRing{max: limit} }
 
 // Add appends a line, dropping the oldest past the limit.
 func (r *LogRing) Add(l LogLine) {

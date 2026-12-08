@@ -1,5 +1,7 @@
 package engine
 
+import "slices"
+
 // Mode is how an image input feeds jobs.
 type Mode string
 
@@ -169,19 +171,9 @@ func (c Capability) HasRole(role string) bool { return contains(c.TextEncoders, 
 
 // HasMode reports whether the architecture supports an image mode.
 func (c Capability) HasMode(m Mode) bool {
-	for _, x := range c.Modes {
-		if x == m {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(c.Modes, m)
 }
 
 func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, s)
 }

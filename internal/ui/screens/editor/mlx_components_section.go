@@ -17,9 +17,9 @@ import (
 // architecture takes single-file checkpoints), so switching back shows it.
 func mlxComponentsSection(s *store.Store, d *Draft) giode.Element {
 	m := d.M
-	cap, _ := engine.Lookup(m.Architecture)
+	caps, _ := engine.Lookup(m.Architecture)
 	c := &m.Components
-	useModel := c.Model != nil || (cap.SingleFile && c.DiffusionModel == nil)
+	useModel := c.Model != nil || (caps.SingleFile && c.DiffusionModel == nil)
 	ptr := "/components/diffusion_model"
 	if useModel {
 		ptr = "/components/model"
@@ -47,6 +47,6 @@ func mlxComponentsSection(s *store.Store, d *Draft) giode.Element {
 		"mflux takes the text encoder and VAE from this folder, so they have no fields here; to use your own, build the folder with them. "+
 		"The text encoder and VAE set for the other backends are kept. Leave the folder empty to download the model named in MLX options.",
 		giode.Styles{FontSize: theme.SizeXS, Color: theme.Muted})
-	return components.Section("Model files", components.Badge(cap.Label, theme.ArchColor(m.Architecture)),
+	return components.Section("Model files", components.Badge(caps.Label, theme.ArchColor(m.Architecture)),
 		folder, help, components.IssueList(d.Issues.Exactly("/components")))
 }

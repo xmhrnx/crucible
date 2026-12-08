@@ -39,8 +39,8 @@ func build(arch, name, dir string, files map[string]string) (string, error) {
 	for i := range c.TextEncoders {
 		c.TextEncoders[i].Path = rel(files[c.TextEncoders[i].Role])
 	}
-	if cap, ok := engine.Lookup(arch); ok {
-		for _, role := range cap.TextEncoders {
+	if caps, ok := engine.Lookup(arch); ok {
+		for _, role := range caps.TextEncoders {
 			if p := files[role]; p != "" && !hasRole(c.TextEncoders, role) {
 				c.TextEncoders = append(c.TextEncoders, manifest.TextEncoder{Role: role, Path: rel(p), Optional: true})
 			}

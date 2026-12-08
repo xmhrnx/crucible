@@ -26,7 +26,7 @@ func presetBar(s *store.Store, f *store.Form, save func()) giode.Element {
 				s.Toast(giode.ToastSuccess, "Preset “%s” applied", p.Name)
 			})
 		}, func(ps giode.PressState) giode.Element {
-			bg, border := giode.Color(theme.Raised), giode.Color(theme.Border)
+			bg, border := theme.Raised, theme.Border
 			if ps.Hovered {
 				bg, border = theme.PrimarySoft, theme.Primary
 			}

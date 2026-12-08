@@ -32,7 +32,7 @@ type dropTarget struct {
 
 // dropSurface is the dashed-looking empty drop area.
 func dropSurface(over bool, title, hint string) giode.Element {
-	border, bg := giode.Color(theme.Border), giode.Color(theme.Sunken)
+	border, bg := theme.Border, theme.Sunken
 	if over {
 		border, bg = theme.Primary, theme.PrimarySoft
 	}

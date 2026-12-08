@@ -115,10 +115,9 @@ func stamp(img *image.Gray, cx, cy, r float64, v uint8) {
 func scaled(src image.Image, w, h int) image.Image {
 	out := image.NewGray(image.Rect(0, 0, w, h))
 	sb := src.Bounds()
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			c := color.GrayModel.Convert(src.At(sb.Min.X+x*sb.Dx()/w, sb.Min.Y+y*sb.Dy()/h)).(color.Gray)
-			out.SetGray(x, y, c)
+	for y := range h {
+		for x := range w {
+			out.Set(x, y, src.At(sb.Min.X+x*sb.Dx()/w, sb.Min.Y+y*sb.Dy()/h)) // Set converts to gray
 		}
 	}
 	return out
@@ -133,25 +132,25 @@ func blur(img *image.Gray, r int) *image.Gray {
 	w, h := b.Dx(), b.Dy()
 	tmp := make([]int, w*h)
 	src := img.Pix
-	for pass := 0; pass < 3; pass++ {
-		for y := 0; y < h; y++ {
+	for range 3 {
+		for y := range h {
 			sum := 0
 			for x := -r; x <= r; x++ {
 				sum += int(src[y*w+clamp(x, w)])
 			}
-			for x := 0; x < w; x++ {
+			for x := range w {
 				tmp[y*w+x] = sum / (2*r + 1)
 				sum += int(src[y*w+clamp(x+r+1, w)]) - int(src[y*w+clamp(x-r, w)])
 			}
 		}
 		out := make([]uint8, w*h)
-		for x := 0; x < w; x++ {
+		for x := range w {
 			sum := 0
 			for y := -r; y <= r; y++ {
 				sum += tmp[clamp(y, h)*w+x]
 			}
-			for y := 0; y < h; y++ {
-				out[y*w+x] = uint8(sum / (2*r + 1))
+			for y := range h {
+				out[y*w+x] = uint8(sum / (2*r + 1)) //nolint:gosec // G115: average of bytes is a byte
 				sum += tmp[clamp(y+r+1, h)*w+x] - tmp[clamp(y-r, h)*w+x]
 			}
 		}

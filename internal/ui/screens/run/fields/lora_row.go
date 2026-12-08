@@ -69,7 +69,7 @@ func (r *loraRow) View() giode.Element {
 		return components.Hidden()
 	}
 	l := list[r.index]
-	nameColor := giode.Color(theme.Text)
+	nameColor := theme.Text
 	if !l.Enabled {
 		nameColor = theme.Subtle
 	}
@@ -95,7 +95,7 @@ func (r *loraRow) View() giode.Element {
 			chips = append(chips, components.Clickable("trigger", fmt.Sprint(r.stack.c.F.Path, r.index, w), func(giode.ClickEvent) {
 				r.stack.insertTrigger(w)
 			}, func(ps giode.PressState) giode.Element {
-				bg := giode.Color(theme.PrimarySoft)
+				bg := theme.PrimarySoft
 				if ps.Hovered {
 					bg = theme.Selected
 				}

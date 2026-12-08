@@ -3,8 +3,9 @@ package main
 import (
 	"fmt"
 	"net/http"
-	_ "net/http/pprof" // profiles on CRUCIBLE_PPROF
+	_ "net/http/pprof" //nolint:gosec // G108: opt-in via CRUCIBLE_PPROF, for development
 	"os"
+	"time"
 )
 
 // servePprof serves Go's profiler on CRUCIBLE_PPROF (e.g. 127.0.0.1:6060)
@@ -15,7 +16,8 @@ func servePprof() {
 		return
 	}
 	go func() {
-		if err := http.ListenAndServe(addr, nil); err != nil {
+		srv := &http.Server{Addr: addr, ReadHeaderTimeout: 10 * time.Second}
+		if err := srv.ListenAndServe(); err != nil {
 			fmt.Fprintln(os.Stderr, "pprof:", err)
 		}
 	}()

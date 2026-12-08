@@ -1,0 +1,119 @@
+# golangci-lint v2 configuration: correctness, error handling, security,
+# resources, concurrency and modern Go. Cosmetic linters (wsl, godot,
+# funlen, gocyclo, dupl) are left out on purpose.
+#
+#   golangci-lint run ./...
+version: "2"
+
+run:
+  timeout: 10m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # Correctness
+    - govet
+    - staticcheck
+    - unused
+    - errcheck
+    - errorlint
+    - nilerr
+    - forcetypeassert
+    - copyloopvar
+    - durationcheck
+    - reassign
+    - ineffassign
+    - unconvert
+    - makezero
+    # Security and resources
+    - gosec
+    - bidichk
+    - bodyclose
+    - noctx
+    - fatcontext
+    # Readability that catches real mistakes
+    - gocritic
+    - misspell
+    - predeclared
+    - dupword
+    - asciicheck
+    # Modern Go
+    - modernize
+    - intrange
+    - usestdlibvars
+    - perfsprint
+    - nolintlint
+  settings:
+    errcheck:
+      check-type-assertions: true
+      # Best-effort cleanup: failing to remove a temp file or to close
+      # something only read from changes nothing the caller can act on.
+      exclude-functions:
+        - os.Remove
+        - os.RemoveAll
+        # Every file written to has its Close checked on the success path;
+        # what's left is files only read from, or closes on a path that
+        # already returns an error.
+        - (*os.File).Close
+        - (io.ReadCloser).Close
+        - (*archive/zip.ReadCloser).Close
+        - golang.org/x/sys/unix.Close
+    gosec:
+      excludes:
+        - G104 # unchecked errors: errcheck covers them, with exclusions
+        - G304 # file paths from variables: a desktop app opens the user's files
+        - G204 # subprocesses from variables: the app launches its own engines
+        - G301 # directory permissions 0755: user data folders, not secrets
+        - G306 # file permissions 0644: outputs and manifests meant to be shared
+        - G302 # same, for files opened with OpenFile
+        - G404 # math/rand picks seeds, not secrets
+        - G703 # path taint: same as G304, the paths are the user's own
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # struct layout for memory, not correctness
+        - shadow # `err` shadowing is idiomatic here
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    perfsprint:
+      strconcat: false
+  exclusions:
+    generated: lax
+    paths:
+      - third_party
+      - .agents
+      - agent
+      - pyworker/testdata
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+          - forcetypeassert
+          - errcheck
+          - noctx
+      # Binary codecs convert between the widths their formats define;
+      # the readers bound every length and offset before converting.
+      - path: internal/(gguf|pngmeta|detector)/
+        text: G115
+        linters:
+          - gosec
+      # cgo expands C enum comparisons into identical-looking expressions.
+      - path: internal/engine/sdcpp/
+        text: dupSubExpr
+        linters:
+          - gocritic
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gofmt
+  exclusions:
+    paths:
+      - third_party
+      - .agents
+      - agent

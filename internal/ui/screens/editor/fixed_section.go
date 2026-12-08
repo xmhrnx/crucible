@@ -49,9 +49,9 @@ func addFixed(d *Draft) {
 	if d.M.Fixed == nil {
 		d.M.Fixed = map[string]any{}
 	}
-	cap, _ := engine.Lookup(d.M.Architecture)
-	for _, b := range append([]string{"flow_shift", "cfg_scale"}, cap.Binds...) {
-		if _, taken := d.M.Fixed[b]; !taken && cap.HasBind(b) {
+	caps, _ := engine.Lookup(d.M.Architecture)
+	for _, b := range append([]string{"flow_shift", "cfg_scale"}, caps.Binds...) {
+		if _, taken := d.M.Fixed[b]; !taken && caps.HasBind(b) {
 			d.M.Fixed[b] = 1.0
 			d.Structural()
 			return

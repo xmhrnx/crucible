@@ -2,6 +2,7 @@ package manifest
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"sync"
 
@@ -49,8 +50,8 @@ func ValidateSchema(raw []byte) Issues {
 		issues.add(Error, "", "internal: schema doesn't compile: %v", err)
 		return issues
 	}
-	verr, ok := sch.Validate(inst).(*jsonschema.ValidationError)
-	if !ok || verr == nil {
+	var verr *jsonschema.ValidationError
+	if !errors.As(sch.Validate(inst), &verr) {
 		return nil
 	}
 	seen := map[string]bool{}

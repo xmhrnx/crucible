@@ -4,6 +4,7 @@
 package run
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -21,10 +22,10 @@ import (
 func submit(s *store.Store, f *store.Form, now bool) error {
 	e := s.FreshEntry(f.Path)
 	if e == nil {
-		return fmt.Errorf("the manifest is gone")
+		return errors.New("the manifest is gone")
 	}
 	if issues := manifest.Validate(e.Doc, true); issues.HasErrors() {
-		return fmt.Errorf("the manifest has errors; fix them in the editor first")
+		return errors.New("the manifest has errors; fix them in the editor first")
 	}
 	vals := f.Values.Clone()
 	if err := writeMasks(s, f, vals); err != nil {
@@ -76,7 +77,7 @@ func writeMasks(s *store.Store, f *store.Form, vals jobs.Values) error {
 		iv, _ := vals[in.For].(jobs.ImageValue)
 		files, _ := jobs.ExpandImages(iv)
 		if len(files) == 0 {
-			return fmt.Errorf("paint the mask on an input image")
+			return errors.New("paint the mask on an input image")
 		}
 		size, err := jobs.ImageSize(files[0])
 		if err != nil {

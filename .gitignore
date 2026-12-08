@@ -10,3 +10,6 @@ __pycache__/
 codesign.pfx
 cert.p12
 release.keystore
+
+# Duplicate skill copies the skills installer writes for other agents
+agent/

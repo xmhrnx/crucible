@@ -37,8 +37,7 @@ const GB = 1 << 30
 // sysctl), so call it off the UI goroutine.
 func Detect() Info {
 	in := Info{RAM: systemRAM(), Accelerator: "cpu"}
-	switch runtime.GOOS {
-	case "darwin":
+	if runtime.GOOS == "darwin" {
 		in.Accelerator, in.Unified = "metal", true
 		in.GPU = run("sysctl", "-n", "machdep.cpu.brand_string")
 		in.VRAM = MetalBudget(in.RAM)

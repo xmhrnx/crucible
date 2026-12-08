@@ -58,8 +58,8 @@ func Find() (Env, error) {
 		cands = append(cands, Env{Dir: d, Worker: d, Version: readVersion(d)})
 	}
 	if exe, err := os.Executable(); err == nil {
-		if real, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = real
+		if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = resolved
 		}
 		for _, d := range []string{filepath.Join(filepath.Dir(exe), "torch"), filepath.Join(filepath.Dir(exe), "..", "Resources", "torch")} {
 			cands = append(cands, Env{Dir: d, Worker: d, Version: readVersion(d)})

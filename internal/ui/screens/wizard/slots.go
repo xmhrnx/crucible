@@ -1,5 +1,7 @@
 package wizard
 
+import "slices"
+
 import "crucible/internal/engine"
 
 // slot is a file the wizard asks for.
@@ -27,10 +29,5 @@ func slotsFor(c engine.Capability) []slot {
 }
 
 func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, s)
 }

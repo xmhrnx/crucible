@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 )
 
 // Value types in the GGUF key/value section.
@@ -101,7 +102,10 @@ func parse(r io.Reader) (*File, error) {
 	if g.Version < 2 || nKV > 1<<20 || nTensors > 1<<24 {
 		return nil, fmt.Errorf("unsupported GGUF header (version %d)", g.Version)
 	}
-	for i := uint64(0); i < nKV; i++ {
+	// Offsets and sizes below become int64 file positions; a corrupt
+	// header must fail here rather than turn into negative offsets.
+	const maxOffset = 1 << 50
+	for range nKV {
 		key, err := readString(r)
 		if err != nil {
 			return nil, err
@@ -117,9 +121,12 @@ func parse(r io.Reader) (*File, error) {
 		g.KVs = append(g.KVs, KV{key, typ, raw})
 		if key == "general.alignment" && typ == tUint32 {
 			g.Alignment = uint64(binary.LittleEndian.Uint32(raw))
+			if g.Alignment == 0 || g.Alignment > 1<<20 {
+				return nil, fmt.Errorf("bad alignment %d", g.Alignment)
+			}
 		}
 	}
-	for i := uint64(0); i < nTensors; i++ {
+	for range nTensors {
 		var t Tensor
 		var err error
 		if t.Name, err = readString(r); err != nil {
@@ -142,6 +149,9 @@ func parse(r io.Reader) (*File, error) {
 		if err := binary.Read(r, binary.LittleEndian, &t.Offset); err != nil {
 			return nil, err
 		}
+		if t.Offset > maxOffset || slices.ContainsFunc(t.Dims, func(d uint64) bool { return d > maxOffset }) {
+			return nil, fmt.Errorf("tensor %s has an impossible offset or shape", t.Name)
+		}
 		g.Tensors = append(g.Tensors, t)
 	}
 	return g, nil
@@ -159,6 +169,11 @@ func readString(r io.Reader) (string, error) {
 	_, err := io.ReadFull(r, b)
 	return string(b), err
 }
+
+// maxArrayBytes bounds a metadata array so a corrupt length can't
+// allocate the machine's memory away. Real arrays (tokenizer vocabularies)
+// stay far below it.
+const maxArrayBytes = 1 << 28
 
 // readValue returns a value's encoded bytes.
 func readValue(r io.Reader, typ uint32) ([]byte, error) {
@@ -181,15 +196,21 @@ func readValue(r io.Reader, typ uint32) ([]byte, error) {
 		}
 		et := binary.LittleEndian.Uint32(hdr[:4])
 		n := binary.LittleEndian.Uint64(hdr[4:])
+		if n > maxArrayBytes {
+			return nil, errors.New("array too long")
+		}
 		out := append([]byte{}, hdr[:]...)
 		if sz, ok := scalarSize[et]; ok {
+			if n*uint64(sz) > maxArrayBytes {
+				return nil, errors.New("array too long")
+			}
 			b := make([]byte, int(n)*sz)
 			if _, err := io.ReadFull(r, b); err != nil {
 				return nil, err
 			}
 			return append(out, b...), nil
 		}
-		for i := uint64(0); i < n; i++ {
+		for range n {
 			v, err := readValue(r, et)
 			if err != nil {
 				return nil, err
@@ -219,10 +240,23 @@ func (kv KV) Ints() ([]int64, bool) {
 		return nil, false
 	}
 	et := binary.LittleEndian.Uint32(kv.Raw[:4])
-	n := int(binary.LittleEndian.Uint64(kv.Raw[4:12]))
 	body := kv.Raw[12:]
+	var sz int
+	switch et {
+	case tInt32, tUint32:
+		sz = 4
+	case tInt64, tUint64:
+		sz = 8
+	default:
+		return nil, false
+	}
+	n64 := binary.LittleEndian.Uint64(kv.Raw[4:12])
+	if n64 > uint64(len(body)/sz) {
+		return nil, false
+	}
+	n := int(n64)
 	out := make([]int64, 0, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		switch et {
 		case tInt32:
 			out = append(out, int64(int32(binary.LittleEndian.Uint32(body[i*4:]))))

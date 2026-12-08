@@ -113,7 +113,7 @@ func (d *Draft) AllIssues() manifest.Issues {
 // is kept).
 func (d *Draft) Save() error {
 	if d.ParseErr != nil {
-		return fmt.Errorf("fix the JSON first: %v", d.ParseErr)
+		return fmt.Errorf("fix the JSON first: %w", d.ParseErr)
 	}
 	if err := manifest.WriteAtomic(d.Path, []byte(d.JSON)); err != nil {
 		return err

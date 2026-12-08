@@ -49,7 +49,7 @@ func imageTensor(path string, gray bool, maxShort int, fit image.Point) (*C.sd_t
 		ch = 1
 	}
 	px := make([]byte, w*h*ch)
-	for i := 0; i < w*h; i++ {
+	for i := range w * h {
 		s := rgba.Pix[i*4:]
 		if gray {
 			px[i] = byte((299*int(s[0]) + 587*int(s[1]) + 114*int(s[2])) / 1000)
@@ -79,7 +79,7 @@ func tensorToRGBA(t *C.sd_tensor_t) *image.RGBA {
 	}
 	src := unsafe.Slice((*byte)(C.sd_tensor_data(t)), n)
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
-	for i := 0; i < w*h; i++ {
+	for i := range w * h {
 		d := img.Pix[i*4 : i*4+4]
 		s := src[i*ch:]
 		switch {

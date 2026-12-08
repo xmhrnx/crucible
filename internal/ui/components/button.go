@@ -20,7 +20,7 @@ const (
 
 // NewButton creates a styled button once; lay it out every frame.
 func NewButton(kind ButtonKind, label, icon string, onClick func()) *giode.ButtonElement {
-	st, color := theme.GhostButton(), giode.Color(theme.Text)
+	st, color := theme.GhostButton(), theme.Text
 	variant := giode.VariantContained
 	switch kind {
 	case ButtonPrimary:

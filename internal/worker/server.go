@@ -143,9 +143,7 @@ func (s *server) async(req Request, fn func(ctx context.Context)) {
 	}
 	s.running[req.ID] = cancel
 	s.mu.Unlock()
-	s.busy.Add(1)
-	go func() {
-		defer s.busy.Done()
+	s.busy.Go(func() {
 		s.serial.Lock()
 		defer s.serial.Unlock()
 		defer func() {
@@ -155,7 +153,7 @@ func (s *server) async(req Request, fn func(ctx context.Context)) {
 			cancel()
 		}()
 		fn(ctx)
-	}()
+	})
 }
 
 var levels = []string{"debug", "verbose", "info", "warn", "error"}
@@ -219,7 +217,7 @@ func (s *server) generate(ctx context.Context, req Request) {
 			}
 		},
 	})
-	if err == engine.ErrCanceled {
+	if errors.Is(err, engine.ErrCanceled) {
 		s.emit(Event{ID: req.ID, Type: EvCanceled})
 		return
 	}

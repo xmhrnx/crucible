@@ -1,6 +1,7 @@
 package gguf
 
 import (
+	"bytes"
 	"encoding/binary"
 	"os"
 	"path/filepath"
@@ -13,11 +14,11 @@ import (
 func writeTestFile(t *testing.T, path string) {
 	const out, in, tt, h, w = 3, 2, 2, 2, 2
 	var patch []float32
-	for o := 0; o < out; o++ {
-		for c := 0; c < in; c++ {
-			for k := 0; k < tt; k++ {
-				for y := 0; y < h; y++ {
-					for x := 0; x < w; x++ {
+	for o := range out {
+		for c := range in {
+			for k := range tt {
+				for y := range h {
+					for x := range w {
 						patch = append(patch, float32(o*10000+c*1000+k*100+y*10+x))
 					}
 				}
@@ -110,14 +111,14 @@ func TestFixSplitsComfyPatchEmbed(t *testing.T) {
 	if len(g.NeedsFix()) != 0 {
 		t.Fatal("orig_shape key kept")
 	}
-	for k := 0; k < 2; k++ {
+	for k := range 2 {
 		name := "visual.patch_embed.proj." + string(rune('0'+k)) + ".weight"
 		got := readF32(t, dst, g, name)
 		i := 0
-		for o := 0; o < 3; o++ {
-			for c := 0; c < 2; c++ {
-				for y := 0; y < 2; y++ {
-					for x := 0; x < 2; x++ {
+		for o := range 3 {
+			for c := range 2 {
+				for y := range 2 {
+					for x := range 2 {
 						want := float32(o*10000 + c*1000 + k*100 + y*10 + x)
 						if got[i] != want {
 							t.Fatalf("%s[%d] = %v, want %v", name, i, got[i], want)
@@ -133,5 +134,29 @@ func TestFixSplitsComfyPatchEmbed(t *testing.T) {
 	}
 	if o := readF32(t, dst, g, "blk.0.attn_norm.weight"); o[3] != 4 {
 		t.Fatalf("other tensor %v", o)
+	}
+}
+
+func TestParseRejectsHugeArray(t *testing.T) {
+	var b bytes.Buffer
+	b.WriteString("GGUF")
+	for _, v := range []any{uint32(3), uint64(0), uint64(1)} {
+		_ = binary.Write(&b, binary.LittleEndian, v)
+	}
+	b.Write(appendString(nil, "k"))
+	_ = binary.Write(&b, binary.LittleEndian, tArray)
+	_ = binary.Write(&b, binary.LittleEndian, tUint32)
+	_ = binary.Write(&b, binary.LittleEndian, uint64(1)<<62)
+	if _, err := parse(&b); err == nil {
+		t.Fatal("parse accepted a 2^62-element array")
+	}
+}
+
+func TestIntsRejectsShortBody(t *testing.T) {
+	raw := binary.LittleEndian.AppendUint32(nil, tInt32)
+	raw = binary.LittleEndian.AppendUint64(raw, 4)
+	raw = binary.LittleEndian.AppendUint32(raw, 7) // one element, header claims four
+	if _, ok := (KV{Type: tArray, Raw: raw}).Ints(); ok {
+		t.Fatal("Ints read past the array body")
 	}
 }

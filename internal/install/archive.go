@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -93,7 +94,7 @@ func untarGz(src, dest string, strip int) error {
 	tr := tar.NewReader(gz)
 	for {
 		h, err := tr.Next()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return nil
 		}
 		if err != nil {
@@ -112,7 +113,7 @@ func untarGz(src, dest string, strip int) error {
 		if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 			return err
 		}
-		if err := writeFile(out, tr, os.FileMode(h.Mode).Perm()|0o600); err != nil {
+		if err := writeFile(out, tr, os.FileMode(h.Mode).Perm()|0o600); err != nil { //nolint:gosec // G115: Perm keeps the low 9 bits
 			return err
 		}
 	}
