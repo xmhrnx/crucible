@@ -19,6 +19,7 @@ type Screen struct {
 	s         *store.Store
 	scroll    *giode.ScrollElement
 	output    *giode.ButtonElement
+	beside    *giode.SwitchElement
 	addFolder *giode.ButtonElement
 	themeSeg  *giode.SegmentedElement
 	threads   *giode.NumberInputElement
@@ -28,6 +29,7 @@ type Screen struct {
 	restart   *giode.ButtonElement
 	engines   []*engineRow
 	downloads *downloadsSection
+	web       *webSection
 	enginesAt *giode.ButtonElement
 }
 
@@ -41,6 +43,11 @@ func New(s *store.Store) *Screen {
 			s.SaveSettings()
 		})
 	})
+	sc.beside = giode.Input.Switch("").OnChange(func(on bool) {
+		cfg.SaveNextToInput = on
+		s.SaveSettings()
+	})
+	sc.beside.SetChecked(cfg.SaveNextToInput)
 	sc.addFolder = components.NewButton(components.ButtonSecondary, "Add folder", "plus", func() {
 		s.PickFolder("Folder with manifest files", func(p string) {
 			cfg.ManifestFolders = append(cfg.ManifestFolders, p)
@@ -77,6 +84,7 @@ func New(s *store.Store) *Screen {
 	sc.mcp.SetChecked(cfg.MCP)
 	sc.restart = components.NewButton(components.ButtonOutline, "Restart worker", "refresh", s.Runner.RestartWorker)
 	sc.downloads = newDownloadsSection(s)
+	sc.web = newWebSection(s)
 	sc.engines = []*engineRow{newEngineRow(s, store.EngineSDCpp), newEngineRow(s, store.EngineTorch)}
 	if mlxenv.Supported() {
 		sc.engines = append(sc.engines, newEngineRow(s, store.EngineMLX))
@@ -99,6 +107,7 @@ func (sc *Screen) content() giode.Element {
 		components.Section("Output", nil,
 			settingRow("Default output folder", cfg.OutputFolder, giode.Row(giode.Styles{Gap: 8},
 				components.TextLink("settings", "revealout", "Open", func() { s.OpenOutputFolder(nil) }), sc.output)),
+			settingRow("Save next to the input image", "Results of jobs with an input image go in that image's folder, named after it; text-to-image jobs and images from a browser still use the folder above.", sc.beside),
 		),
 		components.Section("Manifest folders", sc.addFolder,
 			giode.Text("Every .json manifest in these folders appears in the sidebar. A manifests folder next to the app is used in portable mode.", theme.Caption()),
@@ -118,6 +127,7 @@ func (sc *Screen) content() giode.Element {
 			settingRow("Keep the worker running", "Start the engine with the app and keep it between runs, so the first job starts sooner.", sc.keepAlive),
 			settingRow("Unload when idle", "Free the model's memory after this long without a job; the engine process stops too unless it's kept running above. The next job loads it again.", sc.idle),
 		),
+		sc.web.View(),
 		components.Section("Automation", nil,
 			settingRow("MCP server", sc.mcpStatus(), sc.mcp),
 		),

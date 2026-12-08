@@ -19,6 +19,7 @@ import (
 	"crucible/internal/library"
 	"crucible/internal/manifest"
 	"crucible/internal/settings"
+	"crucible/internal/webui"
 )
 
 // Store is the state the screens share.
@@ -35,6 +36,8 @@ type Store struct {
 	Downloads *download.Manager
 	// HW is the machine's graphics hardware and memory.
 	HW hwinfo.Info
+	// Web serves the app to browsers (nil until StartWeb).
+	Web *webui.Server
 
 	Screen  Screen
 	Entries []*library.Entry
@@ -294,6 +297,7 @@ func (s *Store) publishEntries() {
 	}
 	list := append([]*library.Entry(nil), s.Entries...)
 	s.watchList.Store(&list)
+	s.NotifyWeb()
 }
 
 func (s *Store) removeEntry(path string) {

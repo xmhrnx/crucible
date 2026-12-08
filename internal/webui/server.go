@@ -1,0 +1,212 @@
+package webui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// DefaultPort is the port the server listens on unless Settings say
+// otherwise.
+const DefaultPort = 7880
+
+// Config is how the server listens.
+type Config struct {
+	Port int
+	// LAN listens on every network interface; otherwise only this
+	// computer can connect.
+	LAN bool
+	// PasswordHash is HashPassword's result for the password browsers
+	// sign in with; "" lets anyone who can connect in.
+	PasswordHash string
+}
+
+// Server is the web server. Its methods are safe from any goroutine.
+type Server struct {
+	host Host
+	post func(func())
+
+	files   *fileTable
+	uploads *uploadStore
+	thumbs  *thumbCache
+	auth    *authenticator
+	hub     *hub
+
+	mu   sync.Mutex
+	cfg  Config
+	srv  *http.Server
+	addr string
+	err  error
+	stop context.CancelFunc
+}
+
+// New creates a stopped server. post runs a function on the UI goroutine;
+// uploads are saved in uploadDir.
+func New(host Host, post func(func()), uploadDir string) *Server {
+	s := &Server{
+		host:    host,
+		post:    post,
+		files:   newFileTable(),
+		uploads: newUploadStore(uploadDir),
+		thumbs:  newThumbCache(300, 64<<20),
+		auth:    newAuthenticator(),
+		hub:     newHub(),
+	}
+	return s
+}
+
+// Apply starts, restarts or stops the server to match cfg. A changed
+// password signs every browser out.
+func (s *Server) Apply(cfg Config, enabled bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if cfg.Port <= 0 {
+		cfg.Port = DefaultPort
+	}
+	if cfg.PasswordHash != s.cfg.PasswordHash {
+		s.auth.reset()
+	}
+	s.auth.setHash(cfg.PasswordHash)
+	if enabled && s.srv != nil && cfg.Port == s.cfg.Port && cfg.LAN == s.cfg.LAN {
+		s.cfg = cfg
+		return nil
+	}
+	s.stopLocked()
+	s.cfg = cfg
+	s.err = nil
+	if !enabled {
+		return nil
+	}
+	host := "127.0.0.1"
+	if cfg.LAN {
+		host = ""
+	}
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", net.JoinHostPort(host, strconv.Itoa(cfg.Port)))
+	if err != nil {
+		s.err = listenError(cfg.Port, err)
+		return s.err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	srv := &http.Server{
+		Handler:           s.routes(),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
+	}
+	s.srv, s.addr, s.stop = srv, ln.Addr().String(), cancel
+	go s.hub.run(ctx, s.buildState)
+	go func() {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			s.mu.Lock()
+			if s.srv == srv {
+				s.err = err
+			}
+			s.mu.Unlock()
+		}
+	}()
+	return nil
+}
+
+func listenError(port int, err error) error {
+	var op *net.OpError
+	if errors.As(err, &op) && isAddrInUse(op.Err) {
+		return fmt.Errorf("port %d is in use by another program", port)
+	}
+	return err
+}
+
+// Stop shuts the server down.
+func (s *Server) Stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopLocked()
+}
+
+func (s *Server) stopLocked() {
+	if s.srv == nil {
+		return
+	}
+	s.stop() // ends the event streams
+	_ = s.srv.Close()
+	s.srv, s.addr, s.stop = nil, "", nil
+}
+
+// Running reports whether the server listens.
+func (s *Server) Running() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.srv != nil
+}
+
+// Port is the port the server listens on (0 when stopped).
+func (s *Server) Port() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.addr == "" {
+		return 0
+	}
+	_, p, _ := net.SplitHostPort(s.addr)
+	n, _ := strconv.Atoi(p)
+	return n
+}
+
+// LAN reports whether other devices can connect.
+func (s *Server) LAN() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.srv != nil && s.cfg.LAN
+}
+
+// Err is why the server couldn't start or stopped, if it did.
+func (s *Server) Err() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.err
+}
+
+// Clients is how many browsers watch the app right now.
+func (s *Server) Clients() int { return s.hub.count() }
+
+// Notify tells watching browsers that the app's state changed. It never
+// blocks and costs nothing while no browser watches.
+func (s *Server) Notify() { s.hub.notify() }
+
+// errBusy means the UI goroutine didn't answer in time.
+var errBusy = errors.New("the app is busy; try again")
+
+// call runs fn on the UI goroutine and waits for it.
+func (s *Server) call(ctx context.Context, fn func() error) error {
+	done := make(chan error, 1)
+	s.post(func() {
+		defer func() {
+			if r := recover(); r != nil {
+				done <- fmt.Errorf("internal error: %v", r)
+			}
+		}()
+		done <- fn()
+	})
+	t := time.NewTimer(20 * time.Second)
+	defer t.Stop()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return errBusy
+	}
+}
+
+func (s *Server) buildState(ctx context.Context) (State, error) {
+	var st State
+	err := s.call(ctx, func() error {
+		st = s.host.State(s.files)
+		return nil
+	})
+	return st, err
+}

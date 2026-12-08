@@ -154,6 +154,24 @@ Image paths are relative to the JSON file (or absolute); `values` sets other inp
 that image; a bare array of the same entries works too. From the command line:
 `go run ./cmd/app run --manifest m.json --prompts prompts.json`.
 
+### Saving next to the input
+
+Settings → Output → **Save next to the input image** saves the results of jobs with an input
+image in that image's folder, named after it. Text-to-image jobs, inputs from the app's temp
+folder and jobs from a browser still save to the output folder, and so does a job whose input
+folder can't be written to (the app says so).
+
+### Web access
+
+Settings → Web access → **Web server** serves the app to browsers: generate with any model,
+follow the queue live, cancel jobs, browse outputs, reuse an output's settings or use it as the
+input image. It listens on port 7880 by default (change it under **Port**). With **Allow other
+devices** on, phones and other computers on the same network open the address Settings shows
+(`http://<this computer's address>:7880`); off, only this computer can connect. Set a
+**Password** before opening it to the network: it's stored as a salted hash in settings.json, and
+each browser signs in once. The server speaks plain HTTP, so use it on networks you trust.
+Browsers only get files the app handed them (outputs and their own uploads), never paths.
+
 ### MCP
 
 The app runs a Model Context Protocol server on `http://127.0.0.1:7600/mcp` (this computer only),

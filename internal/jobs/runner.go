@@ -882,9 +882,13 @@ func (r *Runner) onEvent(ev worker.Event) {
 func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 	now := time.Now()
 	j.Finished = now
+	beside := r.inputFolder(j)
 	for i, raw := range ev.Paths {
 		out := Output{Seed: ev.Seed + int64(i), Index: i}
 		out.Path = OutputPath(r.Settings.OutputFolder, j, out, now)
+		if beside != "" {
+			out.Path = OutputPathIn(beside, j, out, now)
+		}
 		if j.Manifest != nil && j.Manifest.Output != nil && j.Manifest.Output.KeepAlpha && j.Params.InitImage != "" {
 			if err := keepAlpha(raw, j.Params.InitImage); err != nil {
 				r.fail(fmt.Errorf("keeping the input's transparency: %w", err))
@@ -892,6 +896,12 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 		}
 		rec, err := NewRecord(j, out, r.Backend, r.Commit)
 		if err == nil {
+			err = Finalize(raw, out.Path, rec)
+		}
+		if err != nil && beside != "" {
+			// The input's folder may be read-only; the output folder isn't lost.
+			r.fail(fmt.Errorf("couldn't save next to the input, saved in the output folder instead: %w", err))
+			out.Path = OutputPath(r.Settings.OutputFolder, j, out, now)
 			err = Finalize(raw, out.Path, rec)
 		}
 		if err != nil {
@@ -911,6 +921,23 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 		_ = os.Remove(j.Preview)
 		j.Preview = ""
 	}
+}
+
+// inputFolder is the folder of the job's first input image when Settings
+// save outputs there, or "". Images in the session's temp folder (pasted,
+// or uploaded from a browser) are gone when the app quits, so their
+// outputs go to the output folder.
+func (r *Runner) inputFolder(j *Job) string {
+	if !r.Settings.SaveNextToInput || len(j.InputImages) == 0 {
+		return ""
+	}
+	dir := filepath.Dir(j.InputImages[0])
+	if r.TempDir != "" {
+		if rel, err := filepath.Rel(r.TempDir, dir); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return ""
+		}
+	}
+	return dir
 }
 
 func (r *Runner) onExit(err error) {

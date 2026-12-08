@@ -17,7 +17,10 @@ import (
 
 // Settings are the user's preferences.
 type Settings struct {
-	OutputFolder    string   `json:"output_folder"`
+	OutputFolder string `json:"output_folder"`
+	// SaveNextToInput saves the outputs of jobs with an input image in
+	// that image's folder instead of OutputFolder.
+	SaveNextToInput bool     `json:"save_next_to_input,omitempty"`
 	ManifestFolders []string `json:"manifest_folders"`
 	Theme           string   `json:"theme"` // "dark", "light"
 	Threads         int      `json:"threads"`
@@ -43,9 +46,27 @@ type Settings struct {
 	// GPUMemoryGB overrides the detected GPU memory for fit warnings; 0
 	// uses what was detected.
 	GPUMemoryGB float64 `json:"gpu_memory_gb,omitempty"`
+	// Web serves the app to browsers, on this computer or the network.
+	// Its password is in the system's credential store, not here.
+	Web Web `json:"web"`
 
 	path string
 }
+
+// Web is the web server's settings.
+type Web struct {
+	Enabled bool `json:"enabled"`
+	Port    int  `json:"port"`
+	// LAN lets other devices on the network connect; otherwise only this
+	// computer can.
+	LAN bool `json:"lan"`
+	// PasswordHash is the salted hash of the password browsers sign in
+	// with ("" for none); the password itself isn't kept.
+	PasswordHash string `json:"password_hash,omitempty"`
+}
+
+// DefaultWebPort is the web server's port unless set.
+const DefaultWebPort = 7880
 
 // Dir is where settings, history and the session temp folder live: a
 // "data" folder next to the executable when a "portable" file is there,
@@ -120,6 +141,7 @@ func Defaults() *Settings {
 		KeepWorkerAlive:   true,
 		IdleUnloadMinutes: 15,
 		MCP:               true,
+		Web:               Web{Port: DefaultWebPort, LAN: true},
 	}
 }
 
@@ -147,6 +169,9 @@ func Load() (*Settings, error) {
 func (s *Settings) migrate() {
 	if s.ModelsFolder == "" {
 		s.ModelsFolder = DefaultModelsDir()
+	}
+	if s.Web.Port <= 0 || s.Web.Port > 65535 {
+		s.Web.Port = DefaultWebPort
 	}
 	var kept []string
 	moved := false

@@ -93,7 +93,7 @@ func Launch() error {
 	s := store.New(app, runner, cfg)
 	root = newRoot(s)
 
-	runner.OnChange = func() {}
+	runner.OnChange = s.NotifyWeb
 	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) { s.LastOutput = e.Path }
 	runner.OnError = s.Error
 	runner.OnFinish = s.JobFinished
@@ -138,6 +138,8 @@ func Launch() error {
 	}
 	s.ReloadLibrary()
 	s.WatchFiles()
+	s.StartWeb()
+	defer s.StopWeb()
 	go pollMemory(app, runner)
 	runner.SetIdleUnload(time.Duration(cfg.IdleUnloadMinutes) * time.Minute)
 	go unloadWhenIdle(app, runner)

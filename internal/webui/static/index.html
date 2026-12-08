@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#171413">
+<title>Crucible</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="icon.svg" alt="" width="22" height="22"><span>Crucible</span></div>
+  <label class="model-picker">
+    <span class="sr">Model</span>
+    <select id="model"></select>
+  </label>
+  <div class="spacer"></div>
+  <div id="engine" class="pill" title="Engine"></div>
+  <button id="signout" class="icon-btn" type="button" title="Sign out" hidden></button>
+</header>
+
+<main class="layout">
+  <aside class="panel" id="form-panel">
+    <div class="panel-scroll">
+      <div id="model-info"></div>
+      <div id="presets" class="presets" hidden></div>
+      <form id="form" autocomplete="off"></form>
+    </div>
+    <div class="panel-actions">
+      <div id="form-hint" class="hint"></div>
+      <div class="row">
+        <button id="queue-btn" class="btn secondary" type="button">Add to queue</button>
+        <button id="run-btn" class="btn primary" type="button">Generate</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="stage-col">
+    <div class="stage" id="stage">
+      <div class="stage-empty" id="stage-empty">
+        <img src="icon.svg" alt="" width="48" height="48">
+        <p>Results appear here.</p>
+      </div>
+      <img id="stage-img" alt="" hidden>
+      <div class="stage-bar" id="stage-bar" hidden>
+        <div class="stage-meta">
+          <div class="stage-title" id="stage-title"></div>
+          <div class="stage-sub" id="stage-sub"></div>
+        </div>
+        <button class="btn danger small" id="cancel-btn" type="button">Cancel</button>
+        <div class="progress"><div id="progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="queue-card" hidden>
+      <div class="card-head"><h2>Queue</h2><span class="count" id="queue-count"></span></div>
+      <ul class="queue" id="queue"></ul>
+    </div>
+
+    <div class="card" id="notices" hidden></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Gallery</h2>
+        <div class="seg" role="tablist">
+          <button type="button" data-scope="model" class="on">This model</button>
+          <button type="button" data-scope="all">All</button>
+        </div>
+      </div>
+      <div class="grid" id="gallery"></div>
+      <button class="btn ghost wide" id="more-btn" type="button" hidden>Load more</button>
+      <p class="empty" id="gallery-empty" hidden>No images yet.</p>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lb-image"><img id="lb-img" alt=""></div>
+  <div class="lb-side">
+    <div class="lb-top">
+      <button class="icon-btn" id="lb-prev" type="button" title="Previous"></button>
+      <button class="icon-btn" id="lb-next" type="button" title="Next"></button>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="lb-close" type="button" title="Close"></button>
+    </div>
+    <div id="lb-info" class="lb-info"></div>
+    <div class="lb-actions">
+      <button class="btn secondary" id="lb-settings" type="button">Use these settings</button>
+      <button class="btn secondary" id="lb-input" type="button">Use as input image</button>
+      <a class="btn ghost" id="lb-download" href="#">Download</a>
+    </div>
+  </div>
+</div>
+
+<div class="login" id="login" hidden>
+  <form class="login-card" id="login-form">
+    <img src="icon.svg" alt="" width="40" height="40">
+    <h1>Crucible</h1>
+    <p>Enter the password set in the app's Settings.</p>
+    <input type="password" id="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn primary wide" type="submit">Sign in</button>
+    <p class="error" id="login-error"></p>
+  </form>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

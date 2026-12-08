@@ -93,6 +93,9 @@ linters:
           - forcetypeassert
           - errcheck
           - noctx
+          # The test helpers close the body and return the response for
+          # its status, which bodyclose can't follow.
+          - bodyclose
       # Binary codecs convert between the widths their formats define;
       # the readers bound every length and offset before converting.
       - path: internal/(gguf|pngmeta|detector)/
