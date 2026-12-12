@@ -56,13 +56,8 @@ func Launch() error {
 		Size:      image.Pt(1440, 900),
 		MinSize:   image.Pt(1040, 640),
 		Resizable: true,
-		// On Windows the app draws its whole frame: the TitleBar with its
-		// own window buttons.
-		Frameless: shell.CustomFrame,
-		// Elsewhere the system's own frame, in the app's colors: light or
-		// dark with the theme; on macOS the view runs under a transparent
-		// title bar that keeps the traffic lights (the TitleBar draws the
-		// title row there).
+		// Keep native controls. On macOS and recent Windows, Giode
+		// lets the title row share the caption with those controls.
 		NativeFrame: giode.NativeFrame{
 			Appearance:           giode.FrameAppearanceTheme,
 			TitleBar:             theme.Surface,
@@ -96,7 +91,11 @@ func Launch() error {
 	root = newRoot(s)
 
 	runner.OnChange = s.NotifyWeb
-	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) { s.LastOutput = e.Path }
+	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) {
+		if !store.IsVideo(e.Path) {
+			s.LastOutput = e.Path
+		}
+	}
 	runner.OnError = s.Error
 	runner.OnFinish = s.JobFinished
 	client.Logs.OnAdd = func(l worker.LogLine) {
@@ -135,9 +134,7 @@ func Launch() error {
 	if histErr != nil {
 		s.Error(fmt.Errorf("history: %w", histErr))
 	}
-	if n := len(hist.Entries); n > 0 {
-		s.LastOutput = hist.Entries[n-1].Path
-	}
+	s.LastOutput = store.LatestImage(hist.Entries)
 	s.ReloadLibrary()
 	s.WatchFiles()
 	s.StartWeb()

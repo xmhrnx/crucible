@@ -1,0 +1,21 @@
+package fields
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// dropSurface is the dashed-looking empty drop area.
+func dropSurface(over bool, title, hint string) giode.Element {
+	border, bg := theme.Border, theme.Sunken
+	if over {
+		border, bg = theme.Primary, theme.PrimarySoft
+	}
+	return <stack style={{Width: -1, Height: 110, Align: giode.AlignCenter, Justify: giode.JustifyCenter, Gap: 6,
+		       Background: bg, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusLG}}>
+		       {theme.Icon("upload", 20, theme.Muted)}
+		       <text props={title} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
+		       <text props={hint} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+	       </stack>
+}

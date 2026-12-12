@@ -71,26 +71,23 @@ func newAuthenticator() *authenticator {
 func (a *authenticator) setHash(hash string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.hash = hash
+	if hash != a.hash {
+		clear(a.sessions)
+		a.hash = hash
+	}
 }
 
-// reset signs every browser out.
-func (a *authenticator) reset() {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	clear(a.sessions)
-}
+var errPassword = errors.New("wrong password")
 
-// check verifies a password.
-func (a *authenticator) check(pw string) bool {
+// signIn verifies the password outside the lock. Recheck which password
+// is active before issuing a session in case Settings changed meanwhile.
+func (a *authenticator) signIn(pw string) (string, error) {
 	a.mu.Lock()
 	hash := a.hash
 	a.mu.Unlock()
-	return verifyPassword(hash, pw)
-}
-
-// newSession returns a token for a browser that signed in.
-func (a *authenticator) newSession() (string, error) {
+	if !verifyPassword(hash, pw) {
+		return "", errPassword
+	}
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
@@ -98,6 +95,9 @@ func (a *authenticator) newSession() (string, error) {
 	tok := hex.EncodeToString(b)
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if hash != a.hash {
+		return "", errPassword
+	}
 	now := time.Now()
 	for t, exp := range a.sessions {
 		if now.After(exp) {

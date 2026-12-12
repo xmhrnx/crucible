@@ -1,4 +1,5 @@
 dist/
+cmd/app/Crucible_windows_*.syso
 *.test
 third_party/build/
 third_party/tools/

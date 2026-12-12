@@ -29,6 +29,10 @@ var ImageExts = []string{".png", ".jpg", ".jpeg", ".webp"}
 func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed int64) (engine.Params, error) {
 	var p engine.Params
 	p.BatchCount = 1
+	caps, _ := engine.Lookup(m.Architecture)
+	if caps.Video {
+		p.VideoFrames, p.FPS = engine.DefaultVideoFrames, engine.DefaultFPS
+	}
 	if err := resolvePasses(&p, m, base); err != nil {
 		return p, err
 	}
@@ -53,7 +57,6 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 				p.RefImages = images
 			}
 		case manifest.TypeSize:
-			caps, _ := engine.Lookup(m.Architecture)
 			w, h, err := resolveSize(fmt.Sprint(val), in, images, caps.MatchInputPixels)
 			if err != nil {
 				return p, err
@@ -93,6 +96,18 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 	}
 	if p.SampleMethod == "" {
 		p.SampleMethod = "euler"
+	}
+	if caps.Video {
+		if !m.UsesSDCpp() {
+			return p, errors.New("video generation requires sdcpp")
+		}
+		if p.InitImage == "" && !slices.Contains(m.Tasks, "txt2vid") {
+			return p, errors.New("image-to-video requires a starting image")
+		}
+		if p.InitImage != "" && !slices.Contains(m.Tasks, "img2vid") {
+			return p, errors.New("this video model accepts text only")
+		}
+		return p, p.ValidateVideo()
 	}
 	return p, nil
 }
@@ -154,6 +169,15 @@ func setBind(p *engine.Params, name string, v any) error {
 	case "guidance":
 		p.Guidance = f
 		return needNum()
+	case "video_frames", "fps":
+		if !isNum || math.Trunc(f) != f {
+			return errors.New("expected an integer")
+		}
+		if name == "fps" {
+			p.FPS = int(f)
+		} else {
+			p.VideoFrames = int(f)
+		}
 	case "batch_count":
 		p.BatchCount = max(int(f), 1)
 		return needNum()

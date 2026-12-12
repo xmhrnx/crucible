@@ -3,6 +3,7 @@ package jobs
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -43,6 +44,13 @@ func outputName(j *Job, out Output, now time.Time) string {
 		"{job}", j.ID,
 	)
 	name := filepath.FromSlash(r.Replace(tmpl))
+	if j.Params.VideoFrames > 0 {
+		ext := filepath.Ext(name)
+		if strings.EqualFold(ext, ".png") || strings.EqualFold(ext, ".mp4") {
+			name = strings.TrimSuffix(name, ext)
+		}
+		return name + ".mp4"
+	}
 	if !strings.EqualFold(filepath.Ext(name), ".png") {
 		name += ".png"
 	}
@@ -68,22 +76,26 @@ func safe(s string) string {
 }
 
 func unique(path string) string {
-	if _, err := os.Stat(path); os.IsNotExist(err) {
+	// Only a successful lookup establishes a collision. For access or path
+	// errors let the write return the cause instead of looping forever.
+	if _, err := os.Lstat(path); err != nil {
 		return path
 	}
 	ext := filepath.Ext(path)
 	stem := strings.TrimSuffix(path, ext)
 	for i := 2; ; i++ {
 		p := fmt.Sprintf("%s (%d)%s", stem, i, ext)
-		if _, err := os.Stat(p); os.IsNotExist(err) {
+		if _, err := os.Lstat(p); err != nil {
 			return p
 		}
 	}
 }
 
-// Finalize moves a raw worker PNG to its output path with the job record
-// embedded.
+// Finalize saves a worker output. PNGs also carry an embedded job record.
 func Finalize(raw string, dest string, rec Record) error {
+	if rec.Params.VideoFrames > 0 {
+		return saveVideo(raw, dest)
+	}
 	data, err := os.ReadFile(raw)
 	if err != nil {
 		return err
@@ -116,4 +128,36 @@ func ReadRecord(path string) (Record, error) {
 		return Record{}, fmt.Errorf("job metadata: %w", err)
 	}
 	return rec, nil
+}
+
+// saveVideo streams a completed MP4 to the output directory, which may
+// live on a different volume. Leave the source available for a retry.
+func saveVideo(raw, dest string) error {
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
+	// Avoid copying large files on the UI thread when both directories
+	// support hard links. Link also refuses to replace existing outputs.
+	if err := os.Link(raw, dest); err == nil {
+		return os.Remove(raw)
+	}
+	src, err := os.Open(raw)
+	if err != nil {
+		return err
+	}
+	out, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		src.Close()
+		return err
+	}
+	_, err = io.Copy(out, src)
+	src.Close()
+	if closeErr := out.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(dest)
+		return err
+	}
+	return os.Remove(raw)
 }

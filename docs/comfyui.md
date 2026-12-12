@@ -4,7 +4,7 @@ Crucible can turn a ComfyUI workflow into a manifest. In the app, use **Import**
 the editor (or drop the file on the window); from a terminal:
 
 ```bash
-go run ./cmd/app import-comfy workflow.json --out my-model.json
+giode run -- import-comfy workflow.json --out my-model.json
 ```
 
 It reads the editor's workflow JSON (**Save** / **Export** in ComfyUI), the API JSON

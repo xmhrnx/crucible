@@ -1,0 +1,6 @@
+package components
+
+import "github.com/xmhrnx/giode/v2"
+
+// Spacer takes the remaining space along its parent's main axis.
+func Spacer() giode.Element { return <box style={{FlexGrow: 1}} /> }

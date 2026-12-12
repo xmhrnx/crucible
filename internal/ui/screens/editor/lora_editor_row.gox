@@ -1,0 +1,48 @@
+package editor
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/screens/editor/props"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+func loraEditorRow(s *store.Store, d *Draft, i int) giode.Element {
+	c := &d.M.Components
+	l := &c.LoRAs[i]
+	ptr := fmt.Sprintf("/components/loras/%d", i)
+	actions := actionsFor(d.Key(ptr)).View(func(delta int) {
+		if moveItem(c.LoRAs, i, delta) {
+			d.Structural()
+		}
+	}, func() {
+		c.LoRAs = append(c.LoRAs[:i], c.LoRAs[i+1:]...)
+		d.Structural()
+	}, i, len(c.LoRAs))
+	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Sunken,
+		       BorderRadius: theme.RadiusMD, BorderColor: theme.Border, BorderWidth: 1}}>
+		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>
+				       <text props={or(l.Name, l.ID)} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />
+			       </box>
+			       {actions}
+		       </row>
+		       <grid style={{Width: -1, GridColumns: "1fr 1fr 120", Gap: theme.Gap3}}>
+			       {props.Mono(d.Key(ptr+"/id"), "ID", "", d.Issues.At(ptr+"/id"), func() string { return l.ID }, func(v string) { l.ID = v; d.Changed() })}
+			       {props.TextField(d.Key(ptr+"/name"), "Name", "", d.Issues.At(ptr+"/name"), func() string { return l.Name }, func(v string) { l.Name = v; d.Changed() })}
+			       {props.Number(d.Key(ptr+"/default_strength"), "Strength", d.Issues.At(ptr+"/default_strength"),
+				       func() *float64 { return l.DefaultStrength }, func(v *float64) { l.DefaultStrength = v; d.Changed() })}
+		       </grid>
+		       {props.Path(s, d.Key(ptr+"/path"), "File", dirOf(d.Path), d.Issues.At(ptr+"/path"),
+			       func() string { return l.Path }, func(v string) { l.Path = v; d.Changed() })}
+		       {props.List(d.Key(ptr+"/trigger_words"), "Trigger words", "comma, separated", d.Issues.At(ptr+"/trigger_words"),
+			       func() []string { return l.TriggerWords }, func(v []string) { l.TriggerWords = v; d.Changed() })}
+		       {props.TextField(d.Key(ptr+"/notes"), "Notes", "Recommended steps, CFG…", d.Issues.At(ptr+"/notes"),
+			       func() string { return l.Notes }, func(v string) { l.Notes = v; d.Changed() })}
+		       {props.Bool(d.Key(ptr+"/enabled_by_default"), "On by default", func() bool { return l.EnabledByDefault },
+			       func(v bool) { l.EnabledByDefault = v; d.Changed() })}
+	       </stack>
+}

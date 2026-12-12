@@ -1,0 +1,20 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// ScreenHeader is a page title, a subtitle and actions on the right.
+func ScreenHeader(title, subtitle string, actions ...giode.Element) giode.Element {
+	text := []giode.Element{<text props={title} style={theme.Title()} />}
+	if subtitle != "" {
+		text = append(text, <text props={subtitle} style={theme.Caption()} />)
+	}
+	return <row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.Gap3, Wrap: giode.WrapNoWrap,
+		       Padding: giode.Inset{Top: 20, Right: 24, Bottom: 16, Left: 24}}}>
+		       <stack style={{FlexGrow: 1, Gap: 3}}>{...text}</stack>
+		       <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...actions}</row>
+	       </row>
+}

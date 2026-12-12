@@ -32,11 +32,12 @@ finish_title = "Crucible is ready"
 finish_text = "Open Crucible from the Start menu or the desktop.\n\nPick a model from the examples, or import a ComfyUI workflow, and start creating."
 
 [ci]
-# Builds when a GitHub release is published and attaches the packages to it.
-# Regenerate .github/workflows/release.yml with `giode ci -f` after changing this.
+# Keep only workflow_dispatch in the hand-maintained workflow.
+# The generator also adds a release trigger. Remove it before committing.
 trigger = "release"
+dispatch = true
 # The MLX worker tests run its Python code against a fake mflux; it needs numpy.
-test = "sudo apt-get install -y python3-numpy && go vet ./... && go test ./..."
+test = "sudo apt-get install -y python3-numpy ffmpeg && go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.17-alpha.1 && giode fmt -check internal/ui && giode test -vet=all ./..."
 # Crucible uses cgo: Windows builds in MSYS2's MinGW on a Windows runner.
 windows_msys2 = true
 # The workflow was edited to leave out the MSIX: add [windows.msix] publisher

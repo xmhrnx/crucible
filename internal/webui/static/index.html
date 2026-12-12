@@ -9,6 +9,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
 <script src="app.js" defer></script>
+<script src="inputs.js" defer></script>
+<script src="form.js" defer></script>
+<script src="gallery.js" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -30,10 +33,11 @@
       <form id="form" autocomplete="off"></form>
     </div>
     <div class="panel-actions">
+      <button id="clear-files" class="btn ghost small" type="button" hidden>Remove all input files</button>
       <div id="form-hint" class="hint"></div>
       <div class="row">
-        <button id="queue-btn" class="btn secondary" type="button">Add to queue</button>
-        <button id="run-btn" class="btn primary" type="button">Generate</button>
+        <button id="queue-btn" disabled class="btn secondary" type="button">Add to queue</button>
+        <button id="run-btn" disabled class="btn primary" type="button">Generate</button>
       </div>
     </div>
   </aside>
@@ -45,6 +49,7 @@
         <p>Results appear here.</p>
       </div>
       <img id="stage-img" alt="" hidden>
+      <video id="stage-video" controls playsinline preload="metadata" hidden></video>
       <div class="stage-bar" id="stage-bar" hidden>
         <div class="stage-meta">
           <div class="stage-title" id="stage-title"></div>
@@ -72,13 +77,16 @@
       </div>
       <div class="grid" id="gallery"></div>
       <button class="btn ghost wide" id="more-btn" type="button" hidden>Load more</button>
-      <p class="empty" id="gallery-empty" hidden>No images yet.</p>
+      <p class="empty" id="gallery-empty" hidden>No outputs yet.</p>
     </div>
   </section>
 </main>
 
 <div class="lightbox" id="lightbox" hidden>
-  <div class="lb-image"><img id="lb-img" alt=""></div>
+  <div class="lb-image">
+    <img id="lb-img" alt="">
+    <video id="lb-video" controls playsinline preload="metadata" hidden></video>
+  </div>
   <div class="lb-side">
     <div class="lb-top">
       <button class="icon-btn" id="lb-prev" type="button" title="Previous"></button>

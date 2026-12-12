@@ -1,0 +1,38 @@
+package run
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+// advancedSection is a collapsible group of fields, closed by default.
+type advancedSection struct {
+	open bool
+}
+
+func (a *advancedSection) View(key string, title string, count int, body func() giode.Element) giode.Element {
+	head := components.Clickable("advanced", key, func(giode.ClickEvent) { a.open = !a.open }, func(ps giode.PressState) giode.Element {
+		icon := "chevron-right"
+		if a.open {
+			icon = "chevron-down"
+		}
+		c := theme.Muted
+		if ps.Hovered {
+			c = theme.Text
+		}
+		return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(0, 6)}}>
+			       {theme.Icon(icon, 14, c)}
+			       <text props={title} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightSemiBold, Color: c}} />
+			       {components.Badge(itoa(count), theme.Subtle)}
+		       </row>
+	})
+	if !a.open {
+		return head
+	}
+	return <stack style={{Width: -1, Gap: theme.Gap4}}>
+		       {head}
+		       {body()}
+	       </stack>
+}

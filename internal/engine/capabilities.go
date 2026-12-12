@@ -16,6 +16,7 @@ const (
 // docs/capabilities.md documents; the validator and the manifest wizard
 // read it.
 type Capability struct {
+	Video           bool // produces one video per job
 	Key             string
 	Label           string
 	Tasks           []string
@@ -143,6 +144,15 @@ var capabilities = []Capability{
 		RecommendedRNG: "cpu",
 		PromptHelp:     "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added.",
 	},
+	{
+		Key: "wan", Label: "Wan 2.1 / 2.2 TI2V", SDCpp: true, Video: true, VAE3D: true,
+		Tasks:        []string{"txt2vid", "img2vid"},
+		TextEncoders: []string{"t5xxl", "clip_vision"}, RequiredRoles: []string{"t5xxl"},
+		Binds: []string{"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "init_image", "flow_shift", "video_frames", "fps", "loras"},
+		Modes: []Mode{ModeSingle, ModeBatch}, VAECount: 1,
+		DefaultSize: "832x480", SizeOptions: []string{"832x480", "480x832", "1280x704", "704x1280"},
+		MultipleOf: 32, DefaultSteps: 30, DefaultCFG: 6, DefaultSampler: "euler",
+	},
 }
 
 // Capabilities lists every supported architecture in display order.
@@ -160,7 +170,7 @@ func Lookup(key string) (Capability, bool) {
 
 // HasBind reports whether the architecture accepts a bind target.
 func (c Capability) HasBind(name string) bool {
-	if _, _, _, ok := PassBind(name); ok {
+	if _, _, _, ok := PassBind(name); ok && !c.Video {
 		return true
 	}
 	return contains(c.Binds, name)

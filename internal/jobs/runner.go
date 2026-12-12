@@ -854,9 +854,12 @@ func (r *Runner) onEvent(ev worker.Event) {
 			}
 			r.finish(j, Done, "")
 		} else if mine {
-			r.saveOutputs(j, ev)
 			j.Timings = ev.Timings
-			r.finish(j, Done, "")
+			if err := r.saveOutputs(j, ev); err != nil {
+				r.finish(j, Failed, err.Error())
+			} else {
+				r.finish(j, Done, "")
+			}
 		}
 	case worker.EvCanceled:
 		if mine {
@@ -879,7 +882,8 @@ func (r *Runner) onEvent(ev worker.Event) {
 	r.changed()
 }
 
-func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
+func (r *Runner) saveOutputs(j *Job, ev worker.Event) error {
+	var saveErr error
 	now := time.Now()
 	j.Finished = now
 	beside := r.inputFolder(j)
@@ -889,7 +893,7 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 		if beside != "" {
 			out.Path = OutputPathIn(beside, j, out, now)
 		}
-		if j.Manifest != nil && j.Manifest.Output != nil && j.Manifest.Output.KeepAlpha && j.Params.InitImage != "" {
+		if j.Params.VideoFrames == 0 && j.Manifest != nil && j.Manifest.Output != nil && j.Manifest.Output.KeepAlpha && j.Params.InitImage != "" {
 			if err := keepAlpha(raw, j.Params.InitImage); err != nil {
 				r.fail(fmt.Errorf("keeping the input's transparency: %w", err))
 			}
@@ -897,15 +901,19 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 		rec, err := NewRecord(j, out, r.Backend, r.Commit)
 		if err == nil {
 			err = Finalize(raw, out.Path, rec)
-		}
-		if err != nil && beside != "" {
-			// The input's folder may be read-only; the output folder isn't lost.
-			r.fail(fmt.Errorf("couldn't save next to the input, saved in the output folder instead: %w", err))
-			out.Path = OutputPath(r.Settings.OutputFolder, j, out, now)
-			err = Finalize(raw, out.Path, rec)
+			if err != nil && beside != "" {
+				// The input's folder may be read-only. Retry in the output folder.
+				besideErr := err
+				out.Path = OutputPath(r.Settings.OutputFolder, j, out, now)
+				err = Finalize(raw, out.Path, rec)
+				if err == nil {
+					r.fail(fmt.Errorf("couldn't save next to the input, saved in the output folder instead: %w", besideErr))
+				}
+			}
 		}
 		if err != nil {
-			r.fail(fmt.Errorf("saving output: %w", err))
+			saveErr = fmt.Errorf("saving output: %w", err)
+			r.fail(saveErr)
 			continue
 		}
 		j.Outputs = append(j.Outputs, out)
@@ -921,6 +929,10 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) {
 		_ = os.Remove(j.Preview)
 		j.Preview = ""
 	}
+	if len(ev.Paths) == 0 {
+		return fmt.Errorf("worker returned no outputs")
+	}
+	return saveErr
 }
 
 // inputFolder is the folder of the job's first input image when Settings

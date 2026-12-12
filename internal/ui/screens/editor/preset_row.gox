@@ -1,0 +1,49 @@
+package editor
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/screens/editor/props"
+	"crucible/internal/ui/theme"
+)
+
+func presetRow(d *Draft, i int) giode.Element {
+	p := &d.M.Presets[i]
+	ptr := fmt.Sprintf("/presets/%d", i)
+	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Raised,
+		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
+		       <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignEnd, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>
+				       {props.TextField(d.Key(ptr+"/name"), "Name", "", d.Issues.At(ptr+"/name"),
+					       func() string { return p.Name }, func(v string) { p.Name = v; d.Changed() })}
+			       </box>
+			       <box style={{FlexGrow: 2}}>
+				       {props.TextField(d.Key(ptr+"/description"), "Description", "", d.Issues.At(ptr+"/description"),
+					       func() string { return p.Description }, func(v string) { p.Description = v; d.Changed() })}
+			       </box>
+			       {actionsFor(d.Key(ptr)).View(func(delta int) {
+				       if moveItem(d.M.Presets, i, delta) {
+					       d.Structural()
+				       }
+			       }, func() {
+				       d.M.Presets = append(d.M.Presets[:i], d.M.Presets[i+1:]...)
+				       d.Structural()
+			       }, i, len(d.M.Presets))}
+		       </row>
+		       {props.Mono(d.Key(ptr+"/values"), "Values (JSON)", `{"steps": 4, "cfg": 1}`, d.Issues.At(ptr+"/values"),
+			       func() string {
+				       b, _ := json.Marshal(p.Values)
+				       return string(b)
+			       },
+			       func(v string) {
+				       var vals map[string]any
+				       if json.Unmarshal([]byte(v), &vals) == nil {
+					       p.Values = vals
+					       d.Changed()
+				       }
+			       })}
+	       </stack>
+}

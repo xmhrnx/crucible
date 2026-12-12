@@ -53,7 +53,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `description` | string | no | `""` | One line under the name in the library. |
 | `architecture` | string | yes | | Which model family this is; one of the keys in [Architectures](#architectures). It decides which component roles exist, which `bind` targets are valid, which image modes are offered, and which header checks run on the files. |
 | `backend` | string | no | `"sdcpp"` | Inference backend. `sdcpp` runs the model with stable-diffusion.cpp. `torch` runs it with ComfyUI's engine through PyTorch (CUDA on NVIDIA, MPS on Apple Silicon), headless, with the same files ComfyUI loads, GGUF included (set it up with `scripts/get-torch.sh` or `scripts\get-torch.ps1`). With `torch`, `engine_options` other than `model_args` don't apply: ComfyUI manages memory, attention and offloading itself. `mlx` runs it with [mflux](https://github.com/filipstrand/mflux) on Apple Silicon: see [The MLX backend](#the-mlx-backend). |
-| `tasks` | array of string | yes | | What the model is for: any of `generate` (text to image), `edit` (instruction or reference-image editing), `inpaint` (masked regeneration). At least one. The library shows them as tags; the run view uses them to pick its layout (an `edit` manifest shows the before/after compare). |
+| `tasks` | array of string | yes | | What the model is for: any of `generate` (text to image), `edit` (instruction or reference-image editing), `inpaint` (masked regeneration), `txt2vid` (text to video), `img2vid` (image to video). At least one. The library shows them as tags; the run view uses them to pick its layout (an `edit` manifest shows the before/after compare). |
 | `components` | object | yes | | The model files. See [components](#components). |
 | `engine_options` | object | no | all defaults | Options applied when the model is loaded. See [engine_options](#engine_options). |
 | `fixed` | object | no | `{}` | Per-job parameters forced to a value and hidden from the form. See [fixed](#fixed). |
@@ -415,6 +415,8 @@ valid names when one is wrong.
 | `scheduler` | `enum` | Noise schedule: `default`, `discrete`, `karras`, `exponential`, `ays`, `gits`, `sgm_uniform`, `simple`, `smoothstep`, `kl_optimal`, `beta`, `lcm`, `bong_tangent`, `logit_normal`, `flux`, `flux2`, plus the sigma presets. PyTorch manifests may also use `ddim_uniform` and `linear_quadratic`; there `ays`, `gits`, `smoothstep`, `bong_tangent` and the sigma presets other than `minimax-h3-image` fall back to `simple`, with a warning in the log. |
 | `width`, `height` | `size` | Output size in pixels. |
 | `seed` | `seed` | Noise seed. |
+| `video_frames` | `int` | Frames per Wan clip, 5–161 in steps of four. Defaults to 33. |
+| `fps` | `int` | Video playback speed, 1–60 frames per second. Defaults to 16. |
 | `batch_count` | `int` | Images per job, each with the next seed. |
 | `strength` | `float` | How much of the init image is replaced (img2img and inpainting), 0 to 1. |
 | `clip_skip` | `int` | Skip the last CLIP layers (`-1` = model default). |
@@ -546,6 +548,7 @@ modes are valid. The authoritative table, with sd.cpp field names and known limi
 
 | Architecture | Components | Text encoder roles | Image modes | Notes |
 | --- | --- | --- | --- | --- |
+| `wan` | `diffusion_model`, `vae` | `t5xxl` (UMT5), `clip_vision` for Wan 2.1 I2V | single, batch | [Video generation](#video-generation) with stable-diffusion.cpp. |
 | `sd1` | `model` (or `diffusion_model` + `vae` + encoders) | `clip_l` | single, batch | txt2img, img2img, inpaint. |
 | `sdxl` | `model` (or `diffusion_model` + `vae` + encoders) | `clip_l`, `clip_g` | single, batch | txt2img, img2img, inpaint. |
 | `sd3` | `diffusion_model`, `vae` | `clip_l`, `clip_g`, `t5xxl` | single, batch | |
@@ -557,3 +560,26 @@ modes are valid. The authoritative table, with sd.cpp field names and known limi
 
 A complete manifest for each of `sdxl`, `flux-kontext`, `qwen-image-edit`, `flux-dev` and
 `minimax-h3-image` is in [`examples/`](../examples).
+
+## Video generation
+
+Install FFmpeg with the `libx264` encoder on the app's PATH. Start from
+[Wan 2.1 text to video](../examples/wan-2.1-t2v.json) and point its three paths at
+your weights. Run it like any other manifest. At 16 fps, 33 frames take just over
+two seconds to play. Reduce the frame count first if memory is tight.
+
+Use the `sdcpp` backend and a single diffusion model with its matching VAE and
+UMT5-XXL text encoder. Choose a checkpoint for the intended task.
+
+- Wan 2.1 T2V uses `["txt2vid"]` and the Wan 2.1 VAE.
+- Wan 2.1 I2V uses `["img2vid"]`, the Wan 2.1 VAE and a second encoder with role
+  `clip_vision` pointing to CLIP Vision H. Add a required `image` input bound to
+  `init_image` for the starting frame.
+- [Wan 2.2 TI2V 5B](../examples/wan-2.2-ti2v.json) uses `["txt2vid", "img2vid"]` and the Wan 2.2 VAE.
+  The Wan wizard template includes the optional starting frame. Leave it empty
+  for text to video. The two-transformer A14B variants are unsupported.
+
+Use dimensions divisible by 32. Each job produces one silent H.264 MP4. A
+batch of starting images produces one clip per image. The output follows
+`filename_template` with an `.mp4` extension replacing `.png`. History stores
+the job settings. Only PNGs carry an embedded job record.

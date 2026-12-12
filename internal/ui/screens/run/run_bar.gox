@@ -1,0 +1,102 @@
+package run
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// runBar is the bottom of the form: progress, the Run, Queue and Cancel
+// buttons and a hint when something is missing.
+type runBar struct {
+	s      *store.Store
+	run    *giode.ButtonElement
+	queue  *giode.ButtonElement
+	cancel *giode.ButtonElement
+	engine *engineControls
+}
+
+func newRunBar(s *store.Store) *runBar {
+	b := &runBar{s: s, engine: newEngineControls(s)}
+	submitAction := func(now bool) func() {
+		return func() {
+			f := s.ActiveForm()
+			if f == nil {
+				return
+			}
+			if err := submit(s, f, now); err != nil {
+				s.Error(err)
+			}
+		}
+	}
+	b.run = <button props={"Generate"} style={theme.PrimaryButton().With(giode.Styles{
+		        BackgroundGradient: giode.Linear(90, "theme.primary", "theme.accent"), Padding: giode.SymmetricInset(18, 10), FontSize: theme.SizeMD, Width: -1,
+	        })} />.Icon(theme.Icon("flame", 16, theme.OnPrimary)).OnClick(submitAction(true))
+	b.queue = components.NewButton(components.ButtonSecondary, "Queue", "plus", submitAction(false))
+	b.cancel = components.NewButton(components.ButtonOutline, "Cancel", "stop", s.Runner.Cancel)
+	return b
+}
+
+func (b *runBar) View(f *store.Form) giode.Element {
+	r := b.s.Runner
+	hint := missing(b.s, f)
+	b.run.Disabled(hint != "")
+	b.queue.Disabled(hint != "")
+	label := "Generate"
+	if caps, ok := engine.Lookup(f.Manifest.Architecture); ok && caps.Video {
+		label = "Generate video"
+	} else if len(f.Manifest.Tasks) > 0 && f.Manifest.Tasks[0] == "edit" {
+		label = "Apply edit"
+	}
+	if r.Busy() {
+		label = "Run next"
+	}
+	b.run.Label(label)
+	buttons := []giode.Element{<box style={{FlexGrow: 1}}>{b.run}</box>, b.queue}
+	if r.Busy() || r.Starting() {
+		if r.Busy() && r.Current.Cancelling {
+			b.cancel.Label("Cancelling…").Disabled(true)
+		} else {
+			b.cancel.Label("Cancel").Disabled(false)
+		}
+		buttons = append(buttons, b.cancel)
+	}
+	status := progressCard(r)
+	switch {
+	case r.Starting():
+		status = startingCard(r)
+	case !r.Busy():
+		status = failureNote(r, f.Path)
+	}
+	kids := []giode.Element{status, b.engine.View(f),
+		<row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...buttons}</row>}
+	switch {
+	case hint != "":
+		kids = append(kids, <text props={hint} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />)
+	case r.Busy() && !r.CanCancel:
+		kids = append(kids, <text props={"This backend can't stop mid-run: cancel restarts the worker and unloads the model."} style={{FontSize: theme.SizeXS, Color: theme.Warning}} />)
+	default:
+		kids = append(kids, <row style={{Gap: 6, Align: giode.AlignCenter}}>
+			                    {components.Kbd("Mod+Enter")}
+			                    <text props={"generate"} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+			                    {components.Kbd("Mod+Shift+Enter")}
+			                    <text props={"queue"} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+		                    </row>)
+	}
+	return <stack style={{Width: -1, Gap: 10, Padding: giode.UniformInset(16), Background: theme.Surface,
+		       BorderColor: theme.Border}}>
+		       {...kids}
+	       </stack>
+}
+
+// Submit runs (now) or queues the active form; used by shortcuts.
+func (b *runBar) Submit(now bool) {
+	if now {
+		b.run.Click()
+	} else {
+		b.queue.Click()
+	}
+}

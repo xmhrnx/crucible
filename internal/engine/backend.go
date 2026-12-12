@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"image"
+	"io"
 )
 
 // ErrCanceled is returned by Generate when its context ends mid-run.
@@ -26,6 +27,9 @@ type Callbacks struct {
 	Loading  func(component string, done, total int64)
 	Progress func(step, total int, phase string)
 	Preview  func(img *image.RGBA)
+	// Video consumes packed RGB24 frames synchronously, while the engine
+	// still owns their memory. The reader must not escape this callback.
+	Video func(fps int, rgb io.Reader) error
 	// Log receives the engine's log lines (level 0 debug … 4 error).
 	Log func(level int, msg string)
 }

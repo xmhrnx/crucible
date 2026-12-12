@@ -1,0 +1,34 @@
+package logs
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+	"crucible/internal/worker"
+)
+
+// lineHeight is a log row's height: one line of 12dp monospace.
+const lineHeight = 18
+
+// logLine is one log line with its level in color, on one line; Copy
+// gives the full text of long ones.
+func logLine(l worker.LogLine) giode.Element {
+	color := theme.Muted
+	switch l.Level {
+	case "error":
+		color = theme.Danger
+	case "warn", "warning", "stderr":
+		color = theme.Warning
+	case "info":
+		color = theme.Info
+	}
+	return <row style={{Width: -1, Height: lineHeight, Gap: 10, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter,
+		       Padding: giode.SymmetricInset(14, 0)}}>
+		       <box style={{Width: 56}}>
+			       <text props={l.Level} style={theme.Mono(11).With(giode.Styles{Color: color, MaxLines: 1})} />
+		       </box>
+		       <box style={{FlexGrow: 1}}>
+			       <text props={l.Msg} style={theme.Mono(12).With(giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />
+		       </box>
+	       </row>
+}

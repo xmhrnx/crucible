@@ -68,9 +68,6 @@ func (s *Server) Apply(cfg Config, enabled bool) error {
 	if cfg.Port <= 0 {
 		cfg.Port = DefaultPort
 	}
-	if cfg.PasswordHash != s.cfg.PasswordHash {
-		s.auth.reset()
-	}
 	s.auth.setHash(cfg.PasswordHash)
 	if enabled && s.srv != nil && cfg.Port == s.cfg.Port && cfg.LAN == s.cfg.LAN {
 		s.cfg = cfg
@@ -181,8 +178,14 @@ var errBusy = errors.New("the app is busy; try again")
 
 // call runs fn on the UI goroutine and waits for it.
 func (s *Server) call(ctx context.Context, fn func() error) error {
+	ctx, cancel := context.WithTimeoutCause(ctx, 20*time.Second, errBusy)
+	defer cancel()
 	done := make(chan error, 1)
 	s.post(func() {
+		// A disconnected browser may have already retried this action.
+		if ctx.Err() != nil {
+			return
+		}
 		defer func() {
 			if r := recover(); r != nil {
 				done <- fmt.Errorf("internal error: %v", r)
@@ -190,15 +193,11 @@ func (s *Server) call(ctx context.Context, fn func() error) error {
 		}()
 		done <- fn()
 	})
-	t := time.NewTimer(20 * time.Second)
-	defer t.Stop()
 	select {
 	case err := <-done:
 		return err
 	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return errBusy
+		return context.Cause(ctx)
 	}
 }
 
@@ -208,5 +207,9 @@ func (s *Server) buildState(ctx context.Context) (State, error) {
 		st = s.host.State(s.files)
 		return nil
 	})
-	return st, err
+	if err != nil {
+		// The UI goroutine may still be filling in st after a timeout.
+		return State{}, err
+	}
+	return st, nil
 }

@@ -1,0 +1,79 @@
+package run
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/jobs"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+// progressCard shows the running job: what it's doing with counts, the
+// engine's latest message, how long each phase took, the job and its
+// batch, and the time left.
+func progressCard(r *jobs.Runner) giode.Element {
+	j := r.Current
+	if j == nil {
+		return components.Hidden()
+	}
+	stepFrac := 0.0
+	switch j.Phase {
+	case engine.PhaseLoad:
+		if j.LoadTotal > 0 {
+			stepFrac = float64(j.LoadDone) / float64(j.LoadTotal)
+		}
+	case engine.PhaseSample:
+		if j.Total > 0 {
+			stepFrac = float64(j.Step) / float64(j.Total)
+		}
+	case engine.PhaseDecode:
+		stepFrac = 1
+	}
+	right := dur(j.PhaseElapsed())
+	if j.Reading != nil {
+		right = ""
+	} else if j.Phase == engine.PhaseSample && j.ETA() > 0 {
+		right = "ETA " + dur(j.ETA())
+	}
+	done, total := groupProgress(r, j)
+	rows := []giode.Element{
+		<row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.Gap2, Wrap: giode.WrapNoWrap}}>
+			<box style={{FlexGrow: 1}}>
+				<text props={phaseLabel(j)} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
+			</box>
+			<text props={right} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
+		</row>,
+		components.ProgressBar(stepFrac, 6),
+	}
+	if j.Activity != "" {
+		rows = append(rows, <text props={j.Activity} style={theme.Mono(11).With(giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />)
+	}
+	rows = append(rows,
+		progressLine("Job", j.Fraction(), fmt.Sprintf("%s elapsed", dur(time.Since(j.Started)))),
+		phaseSummary(j),
+	)
+	if total > 1 {
+		rows = append(rows, progressLine("Batch", (float64(done)+j.Fraction())/float64(total), fmt.Sprintf("%d of %d", done+1, total)))
+	}
+	if r.Notice != "" {
+		rows = append(rows, <text props={r.Notice} style={{FontSize: theme.SizeXS, Color: theme.Warning}} />)
+	}
+	rows = append(rows, segmentWarning(j))
+	return <stack style={{Width: -1, Gap: 8, Padding: giode.UniformInset(12), Background: theme.Raised,
+		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
+		       {...rows}
+	       </stack>
+}
+
+// groupProgress counts finished jobs of the running job's batch and the
+// batch size.
+func groupProgress(r *jobs.Runner, j *jobs.Job) (done, total int) {
+	if j.GroupSize <= 1 {
+		return 0, 1
+	}
+	return r.Batch(j.Group).Finished(), j.GroupSize
+}

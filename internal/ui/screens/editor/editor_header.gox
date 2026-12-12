@@ -1,0 +1,35 @@
+package editor
+
+import (
+	"path/filepath"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+// editorHeader shows the manifest's name and file, the view switch and
+// the save actions.
+func editorHeader(d *Draft, tabs *giode.SegmentedElement, actions ...giode.Element) giode.Element {
+	name := filepath.Base(d.Path)
+	if d.M != nil && d.M.Name != "" {
+		name = d.M.Name
+	}
+	state := components.Badge("saved", theme.Success)
+	if d.Dirty() {
+		state = components.Badge("unsaved", theme.Warning)
+	}
+	return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.Inset{Top: 20, Right: 24, Bottom: 14, Left: 24}}}>
+		       <stack style={{FlexGrow: 1, Gap: 4}}>
+			       <row style={{Gap: 8, Align: giode.AlignCenter}}>
+				       <text props={name} style={theme.Title()} />
+				       {state}
+			       </row>
+			       <text props={d.Path} style={theme.Mono(11).With(giode.Styles{Color: theme.Subtle, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />
+		       </stack>
+		       {tabs}
+		       <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...actions}</row>
+	       </row>
+}

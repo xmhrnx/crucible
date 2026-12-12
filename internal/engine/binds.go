@@ -21,6 +21,8 @@ var Binds = []BindInfo{
 	{"width", []string{"size"}, "Output width."},
 	{"height", []string{"size"}, "Output height."},
 	{"seed", []string{"seed"}, "Noise seed."},
+	{"video_frames", []string{"int"}, "Frames per video (4n + 1 for Wan)."},
+	{"fps", []string{"int"}, "Video frames per second."},
 	{"batch_count", []string{"int"}, "Images per job."},
 	{"strength", []string{"float"}, "Denoising strength for img2img."},
 	{"clip_skip", []string{"int"}, "CLIP layers to skip."},

@@ -1,0 +1,22 @@
+package props
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+// Mono is TextField in a monospaced font, for paths and patterns.
+func Mono(key, label, placeholder string, issues manifest.Issues, get func() string, set func(string)) giode.Element {
+	p := giode.Keyed("prop-mono", key, func() *textProp {
+		p := &textProp{}
+		p.input = <giode.Input.Text props={placeholder, theme.Field().With(theme.Mono(12))} />.OnChange(p.changed)
+		p.last = get()
+		p.input.SetText(p.last)
+		return p
+	})
+	p.set = set
+	return components.FieldRow(label, "", nil, p.input, issues)
+}

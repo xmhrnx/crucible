@@ -32,6 +32,10 @@ typedef void* lib_t;
     X(sd_ctx_opt_t*, sd_ctx_opt_create, (void), ())                                                              \
     X(bool, sd_ctx_supports_image_generation, (const sd_ctx_t* a), (a))                                          \
     X(sd_status_t, sd_generate_image, (sd_ctx_t * a, const sd_img_gen_opt_t* b, sd_result_t** c), (a, b, c))     \
+    X(bool, sd_ctx_supports_video_generation, (const sd_ctx_t* a), (a))                                          \
+    X(sd_vid_gen_opt_t*, sd_vid_gen_opt_create, (void), ())                                                      \
+    X(sd_status_t, sd_generate_video, (sd_ctx_t * a, const sd_vid_gen_opt_t* b, sd_result_t** c), (a, b, c))     \
+    X(int, sd_result_get_fps, (const sd_result_t* a), (a))                                                       \
     X(const char*, sd_get_last_error, (void), ())                                                                \
     X(const char*, sd_get_model_version_name, (const sd_ctx_t* a), (a))                                          \
     X(int32_t, sd_get_num_physical_cores, (), ())                                                                \

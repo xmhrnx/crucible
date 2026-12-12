@@ -1,0 +1,46 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// BannerKind picks a banner's colors.
+type BannerKind int
+
+// Banner kinds.
+const (
+	BannerInfo BannerKind = iota
+	BannerWarning
+	BannerDanger
+	BannerSuccess
+)
+
+func (k BannerKind) colors() (fg, bg giode.Color, icon string) {
+	switch k {
+	case BannerWarning:
+		return theme.Warning, theme.WarningSoft, "alert"
+	case BannerDanger:
+		return theme.Danger, theme.DangerSoft, "alert"
+	case BannerSuccess:
+		return theme.Success, theme.SuccessSoft, "check"
+	}
+	return theme.Info, theme.InfoSoft, "info"
+}
+
+// Banner is a tinted notice with a title, a body and actions.
+func Banner(kind BannerKind, title, body string, actions ...giode.Element) giode.Element {
+	fg, bg, icon := kind.colors()
+	text := []giode.Element{<text props={title} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />}
+	if body != "" {
+		text = append(text, <text props={body} style={{FontSize: theme.SizeSM, Color: theme.Muted}} />)
+	}
+	return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(14, 10), Background: bg, BorderRadius: theme.RadiusLG,
+		       BorderColor: giode.Mix(fg, bg, 0.35), BorderWidth: 1}}>
+		       {theme.Icon(icon, 18, fg)}
+		       <stack style={{FlexGrow: 1, Gap: 2}}>{...text}</stack>
+		       <row style={{Gap: theme.Gap2, Wrap: giode.WrapNoWrap}}>{...actions}</row>
+	       </row>
+}

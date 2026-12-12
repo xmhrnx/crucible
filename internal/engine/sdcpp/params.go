@@ -6,12 +6,54 @@ package sdcpp
 import "C"
 
 import (
+	"errors"
 	"image"
 
 	"crucible/internal/engine"
 )
 
-// setParams fills image generation options from the job. Zero values are
+// A generation owns the option set and any image tensors referenced by
+// it. They must stay alive until the native call has returned.
+type generation struct {
+	opt
+	owned  []*C.sd_tensor_t
+	inputs hostInputs
+}
+
+func (g *generation) free() {
+	g.opt.free()
+	for _, tensor := range g.owned {
+		C.sd_tensor_free(tensor)
+	}
+	g.owned = nil
+}
+
+func generationOptions(p engine.Params, video bool, refShort int) (*generation, error) {
+	g := new(generation)
+	if video {
+		if err := p.ValidateVideo(); err != nil {
+			return nil, err
+		}
+		g.p = C.sd_vid_gen_opt_create()
+	} else {
+		if p.VideoFrames != 0 {
+			return nil, errors.New("video requested from an image model")
+		}
+		g.p = C.sd_img_gen_opt_create()
+	}
+	if g.p == nil {
+		return nil, errors.New(lastError())
+	}
+	inputs, err := setParams(&g.opt, p, refShort, &g.owned)
+	if err != nil {
+		g.free()
+		return nil, err
+	}
+	g.inputs = inputs
+	return g, nil
+}
+
+// setParams fills generation options from the job. Zero values are
 // left unset so sd.cpp applies the model's defaults; tensors it creates
 // are appended to owned for the caller to free. Reference images are shrunk
 // to a short side of refShort when it is above 0.
@@ -24,7 +66,10 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) (
 	o.int("width", int64(p.Width))
 	o.int("height", int64(p.Height))
 	o.int("seed", p.Seed)
-	if p.BatchCount > 0 {
+	if p.VideoFrames > 0 {
+		o.int("video_frames", int64(p.VideoFrames))
+		o.int("fps", int64(p.FPS))
+	} else if p.BatchCount > 0 {
 		o.int("batch_count", int64(p.BatchCount))
 	}
 	if p.SampleMethod != "" {

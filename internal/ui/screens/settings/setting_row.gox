@@ -1,0 +1,20 @@
+// Package settings is the Settings screen.
+package settings
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// settingRow is a label and description on the left, a control on the
+// right.
+func settingRow(title, desc string, control giode.Element) giode.Element {
+	return <row style={{Width: -1, Gap: theme.Gap4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 4)}}>
+		       <stack style={{FlexGrow: 1, Gap: 3}}>
+			       <text props={title} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
+			       <text props={desc} style={theme.Caption()} />
+		       </stack>
+		       {control}
+	       </row>
+}

@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
@@ -200,6 +201,13 @@ func (s *server) generate(ctx context.Context, req Request) {
 		s.emit(Event{ID: req.ID, Type: EvError, Code: "io", Msg: err.Error()})
 		return
 	}
+	var videoPath string
+	if req.Params.VideoFrames > 0 {
+		if _, err := exec.LookPath("ffmpeg"); err != nil {
+			s.emit(Event{ID: req.ID, Type: EvError, Code: "video", Msg: "Video output requires FFmpeg with libx264 on PATH"})
+			return
+		}
+	}
 	preview := 0
 	imgs, timings, err := s.b.Generate(ctx, *req.Params, engine.Callbacks{
 		Log: s.engineLog(req.ID),
@@ -209,6 +217,11 @@ func (s *server) generate(ctx context.Context, req Request) {
 		Progress: func(step, total int, phase string) {
 			s.emit(Event{ID: req.ID, Type: EvProgress, Step: step, Total: total, Phase: phase})
 		},
+		Video: func(fps int, rgb io.Reader) error {
+			var err error
+			videoPath, err = encodeMP4(ctx, req.OutDir, req.Params.Width, req.Params.Height, fps, rgb)
+			return err
+		},
 		Preview: func(img *image.RGBA) {
 			preview++
 			p := filepath.Join(req.OutDir, fmt.Sprintf("%s-preview-%d.png", req.ID, preview%2))
@@ -217,12 +230,23 @@ func (s *server) generate(ctx context.Context, req Request) {
 			}
 		},
 	})
+	if err != nil && videoPath != "" {
+		_ = os.Remove(videoPath)
+	}
 	if errors.Is(err, engine.ErrCanceled) {
 		s.emit(Event{ID: req.ID, Type: EvCanceled})
 		return
 	}
 	if err != nil {
 		s.emit(Event{ID: req.ID, Type: EvError, Code: "generate", Msg: err.Error()})
+		return
+	}
+	if req.Params.VideoFrames > 0 {
+		if videoPath == "" {
+			s.emit(Event{ID: req.ID, Type: EvError, Code: "video", Msg: "engine returned no video"})
+			return
+		}
+		s.emit(Event{ID: req.ID, Type: EvResult, Paths: []string{videoPath}, Seed: req.Params.Seed, Timings: &timings})
 		return
 	}
 	paths := make([]string, 0, len(imgs))

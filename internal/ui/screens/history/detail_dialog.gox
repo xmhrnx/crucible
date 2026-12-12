@@ -1,0 +1,104 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// detailDialog shows one output large with its parameters and actions.
+type detailDialog struct {
+	s      *store.Store
+	open   bool
+	entry  jobs.HistoryEntry
+	dialog *giode.DialogElement
+	scroll *giode.ScrollElement
+	rerun  *giode.ButtonElement
+	send   *giode.ButtonElement
+	useIn  *giode.ButtonElement
+	play   *giode.ButtonElement
+	reveal *components.IconAction
+	remove *components.IconAction
+	close  *components.IconAction
+	json   *giode.CopyButtonElement
+}
+
+func newDetailDialog(s *store.Store, rerun func()) *detailDialog {
+	d := &detailDialog{s: s}
+	d.rerun = components.NewButton(components.ButtonPrimary, "Re-run", "refresh", func() {
+		d.open = false
+		if err := s.RestoreRecord(d.entry.Record); err != nil {
+			s.Error(err)
+			return
+		}
+		rerun()
+	})
+	d.send = components.NewButton(components.ButtonSecondary, "Send params to form", "sliders", func() {
+		d.open = false
+		s.Error(s.RestoreRecord(d.entry.Record))
+	})
+	d.play = components.NewButton(components.ButtonSecondary, "Play video", "play", func() { s.PlayVideo(d.entry.Path) })
+	d.useIn = components.NewButton(components.ButtonSecondary, "Use as input", "rotate", func() {
+		d.open = false
+		if err := s.RestoreRecord(d.entry.Record); err != nil {
+			s.Error(err)
+			return
+		}
+		if f := s.ActiveForm(); f != nil {
+			iv := f.Images()
+			iv.Paths, iv.Folder, iv.Mode = []string{d.entry.Path}, "", "single"
+			f.SetImages(iv)
+			f.Rev++
+		}
+	})
+	d.reveal = components.NewIconAction("external", store.RevealLabel(), func() { s.Error(store.Reveal(d.entry.Path)) })
+	d.remove = components.NewIconAction("trash", "Delete the file", func() {
+		d.open = false
+		path := d.entry.Path
+		giode.AfterLayout(func() { s.DeleteOutput(path) })
+	}).Danger()
+	d.close = components.NewIconAction("x", "Close", func() { d.open = false })
+	d.json = giode.CopyButton(func() string { return store.RecordJSON(d.entry.Record) })
+	d.scroll = <giode.Scroll props={func() giode.Element { return paramList(d.entry.Record) }, giode.Styles{ScrollBar: theme.ScrollBar()}} />
+	d.dialog = <giode.Dialog props={&d.open, d.content, giode.Styles{Background: theme.Surface, BorderRadius: theme.RadiusXL,
+		           BorderColor: theme.Border, BorderWidth: 1, Width: 1080, Height: 680}} />.Padding(giode.Inset{})
+	return d
+}
+
+func (d *detailDialog) show(e jobs.HistoryEntry) {
+	d.entry = e
+	d.open = true
+}
+
+func (d *detailDialog) content() giode.Element {
+	img := d.s.Images.Thumb(d.entry.Path, store.DisplaySide)
+	action := d.useIn
+	if store.IsVideo(d.entry.Path) {
+		action = d.play
+	}
+	return <row style={{Width: -1, Height: -1, Wrap: giode.WrapNoWrap}}>
+		       <box style={{FlexGrow: 1, Height: -1, Background: theme.Stage, Padding: giode.UniformInset(16)}}>{components.ImageFrame(img, img == nil)}</box>
+		       <stack style={{Width: 380, Height: -1, Gap: theme.Gap4, Padding: giode.UniformInset(20)}}>
+			       <row style={{Width: -1, Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap}}>
+				       <box style={{FlexGrow: 1}}>
+					       <text props={"Details"} style={theme.Title()} />
+				       </box>
+				       {d.json}
+				       {d.reveal.View(false)}
+				       {d.remove.View(false)}
+				       {d.close.View(false)}
+			       </row>
+			       <box style={{FlexGrow: 1, Width: -1}}>{d.scroll}</box>
+			       <stack style={{Width: -1, Gap: 8}}>
+				       {d.rerun}
+				       {d.send}
+				       {action}
+			       </stack>
+		       </stack>
+	       </row>
+}
+
+func (d *detailDialog) View() giode.Element { return d.dialog }

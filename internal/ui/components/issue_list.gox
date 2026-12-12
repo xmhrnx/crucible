@@ -1,0 +1,19 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/manifest"
+)
+
+// IssueList shows issues under a field; nothing when there are none.
+func IssueList(issues manifest.Issues) giode.Element {
+	if len(issues) == 0 {
+		return <box style={{Display: giode.DisplayNone}} />
+	}
+	rows := make([]giode.Element, 0, len(issues))
+	for _, is := range issues.Sorted() {
+		rows = append(rows, IssueLine(is))
+	}
+	return <stack style={{Gap: 4, Width: -1}}>{...rows}</stack>
+}

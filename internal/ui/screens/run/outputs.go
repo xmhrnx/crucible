@@ -1,37 +1,55 @@
 package run
 
 import (
+	"time"
+
 	"crucible/internal/jobs"
 	"crucible/internal/ui/store"
-	"slices"
 )
 
-// outputsFor returns a manifest's outputs from history, newest first.
-func outputsFor(s *store.Store, path string, limit int) []jobs.HistoryEntry {
-	var out []jobs.HistoryEntry
+// recentOutputs shares one bounded history snapshot between the stage
+// and the strip. Changing models, clearing the strip, adding an output or
+// deleting one invalidates it.
+type recentOutputs struct {
+	path     string
+	cleared  time.Time
+	revision uint64
+	entries  []jobs.HistoryEntry
+}
+
+func (r *recentOutputs) forManifest(s *store.Store, path string) []jobs.HistoryEntry {
+	const limit = 60
 	cleared := s.Settings.RecentCleared[path]
-	h := s.Runner.History.Entries
-	for i := len(h) - 1; i >= 0 && len(out) < limit; i-- {
+	history := s.Runner.History
+	if r.path == path && r.revision == history.Revision() && r.cleared == cleared {
+		return r.entries
+	}
+	r.path, r.cleared, r.revision = path, cleared, history.Revision()
+	clear(r.entries)
+	r.entries = r.entries[:0]
+	h := history.Entries
+	for i := len(h) - 1; i >= 0 && len(r.entries) < limit; i-- {
 		if h[i].Record.ManifestPath != path {
 			continue
 		}
 		if !cleared.IsZero() && !h[i].Record.Created.After(cleared) {
 			break // History is in time order: the rest are older
 		}
-		out = append(out, h[i])
+		r.entries = append(r.entries, h[i])
 	}
-	return out
+	return r.entries
 }
 
-// entryFor finds the history entry of an output path.
-func entryFor(s *store.Store, path string) (jobs.HistoryEntry, bool) {
+// entryFor finds an explicitly selected output, even if it is no longer
+// in the recent strip.
+func entryFor(s *store.Store, path string) jobs.HistoryEntry {
 	h := s.Runner.History.Entries
-	for _, v := range slices.Backward(h) {
-		if v.Path == path {
-			return v, true
+	for i := len(h) - 1; i >= 0; i-- {
+		if h[i].Path == path {
+			return h[i]
 		}
 	}
-	return jobs.HistoryEntry{}, false
+	return jobs.HistoryEntry{}
 }
 
 // beforeOf is the input image an output was made from, or "".

@@ -2,15 +2,10 @@ package store
 
 import (
 	"bufio"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"image"
 	"image/draw"
-	"image/jpeg"
-	"image/png"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
@@ -288,7 +283,7 @@ func (c *ImageCache) load(path, stamp string, sides []int) (map[int]image.Image,
 	for _, side := range missing {
 		img, scaled := scaleTo(src, side)
 		out[side] = img
-		if scaled {
+		if scaled || (side > 0 && IsVideo(path)) {
 			c.writeDisk(path, stamp, side, img)
 		}
 	}
@@ -296,6 +291,9 @@ func (c *ImageCache) load(path, stamp string, sides []int) (map[int]image.Image,
 }
 
 func decodeFile(path string) (image.Image, error) {
+	if IsVideo(path) {
+		return videoPoster(path)
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -321,85 +319,6 @@ func scaleTo(img image.Image, side int) (*image.RGBA, bool) {
 	out := image.NewRGBA(image.Rect(0, 0, max(w, 1), max(h, 1)))
 	xdraw.ApproxBiLinear.Scale(out, out.Bounds(), img, b, xdraw.Src, nil)
 	return out, true
-}
-
-// diskName is where a downscaled copy is kept: named by the file, its
-// size and time, and the side, so an edited file gets a new copy.
-func (c *ImageCache) diskName(path, stamp string, side int) string {
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%d", path, stamp, side)))
-	return filepath.Join(c.disk, hex.EncodeToString(sum[:12]))
-}
-
-func (c *ImageCache) readDisk(path, stamp string, side int) image.Image {
-	if c.disk == "" || side <= 0 || stamp == "" {
-		return nil
-	}
-	for _, ext := range []string{".jpg", ".png"} {
-		f, err := os.Open(c.diskName(path, stamp, side) + ext)
-		if err != nil {
-			continue
-		}
-		img, _, err := image.Decode(bufio.NewReader(f))
-		f.Close()
-		if err != nil {
-			return nil
-		}
-		rgba, _ := scaleTo(img, 0)
-		return rgba
-	}
-	return nil
-}
-
-// writeDisk keeps a downscaled copy: JPEG when it's opaque (small and
-// quick to read), PNG to keep transparency.
-func (c *ImageCache) writeDisk(path, stamp string, side int, img *image.RGBA) {
-	if c.disk == "" || stamp == "" {
-		return
-	}
-	if err := os.MkdirAll(c.disk, 0o755); err != nil {
-		return
-	}
-	name := c.diskName(path, stamp, side)
-	ext := ".png"
-	if img.Opaque() {
-		ext = ".jpg"
-	}
-	tmp, err := os.CreateTemp(c.disk, "tmp-*")
-	if err != nil {
-		return
-	}
-	w := bufio.NewWriter(tmp)
-	if ext == ".jpg" {
-		err = jpeg.Encode(w, img, &jpeg.Options{Quality: 90})
-	} else {
-		err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, img)
-	}
-	if err == nil {
-		err = w.Flush()
-	}
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		os.Remove(tmp.Name())
-		return
-	}
-	// A thumbnail that fails to land is regenerated next time.
-	_ = os.Rename(tmp.Name(), name+ext)
-}
-
-// pruneDiskCache deletes copies not written or read for maxAge.
-func pruneDiskCache(dir string, maxAge time.Duration) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return
-	}
-	for _, e := range entries {
-		info, err := e.Info()
-		if err == nil && time.Since(info.ModTime()) > maxAge {
-			os.Remove(filepath.Join(dir, e.Name()))
-		}
-	}
 }
 
 // DisplaySide is the longest side images are shown at on the stage and in

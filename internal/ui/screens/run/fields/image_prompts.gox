@@ -1,0 +1,63 @@
+package fields
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
+	"crucible/internal/ui/theme"
+)
+
+// promptsRow opens the per-image prompts and says how many images have one.
+func (f *imageField) promptsRow(v jobs.ImageValue) giode.Element {
+	note := <text props={"Same prompt for every image"} style={theme.Caption()} />
+	if own := ownPrompts(v); own > 0 {
+		note = <text props={fmt.Sprintf("%d with their own prompt", own)} style={theme.Caption()} />
+		if jobs.FormPrompt(f.c.F.Manifest, f.c.F.Values) == "" {
+			// Without the form's prompt, the rest have nothing to run with.
+			msg := "the rest are skipped (no prompt)"
+			if v.Folder == "" {
+				if n := len(v.Paths) - own; n > 0 {
+					msg = fmt.Sprintf("%d without one will be skipped", n)
+				} else {
+					msg = ""
+				}
+			}
+			if msg != "" {
+				note = <text props={fmt.Sprintf("%d with their own prompt · %s", own, msg)} style={{FontSize: theme.SizeSM, Color: theme.Warning}} />
+			}
+		}
+	}
+	return <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
+		       {f.prompts}
+		       <box style={{FlexGrow: 1}}>{note}</box>
+		       {f.importJSON.View(false)}
+	       </row>
+}
+
+// ownPrompts counts the batch images that have their own prompt, without
+// listing the folder (this runs every frame): the batch's files, and
+// prompts for files under its folder.
+func ownPrompts(v jobs.ImageValue) int {
+	if len(v.PerImage) == 0 {
+		return 0
+	}
+	listed := make(map[string]bool, len(v.Paths))
+	for _, p := range v.Paths {
+		listed[p] = true
+	}
+	dir := ""
+	if v.Folder != "" {
+		dir = filepath.Clean(v.Folder) + string(filepath.Separator)
+	}
+	n := 0
+	for p, o := range v.PerImage {
+		if strings.TrimSpace(o.Prompt) != "" && (listed[p] || (dir != "" && strings.HasPrefix(p, dir))) {
+			n++
+		}
+	}
+	return n
+}

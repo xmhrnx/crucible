@@ -1,0 +1,84 @@
+package editor
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+var typeIcons = map[string]string{
+	manifest.TypeText: "pencil", manifest.TypeInt: "hash", manifest.TypeFloat: "sliders", manifest.TypeBool: "check",
+	manifest.TypeEnum: "list", manifest.TypeSeed: "dice", manifest.TypeSize: "crop", manifest.TypeImage: "images",
+	manifest.TypeMask: "brush", manifest.TypeLoRAStack: "layers",
+}
+
+// inputRow is one input of the form: a summary line that expands into
+// its fields.
+func inputRow(d *Draft, i int, open map[string]bool) giode.Element {
+	in := &d.M.Inputs[i]
+	ptr := fmt.Sprintf("/inputs/%d", i)
+	issues := d.Issues.At(ptr)
+	key := d.Key(ptr)
+	expanded := open[in.ID]
+	errDot := components.Hidden()
+	if issues.HasErrors() {
+		errDot = components.Badge(fmt.Sprintf("%d issue(s)", len(issues)), theme.Danger)
+	}
+	head := components.Clickable("inputhead", key, func(giode.ClickEvent) { open[in.ID] = !open[in.ID] }, func(ps giode.PressState) giode.Element {
+		chev := "chevron-right"
+		if expanded {
+			chev = "chevron-down"
+		}
+		tags := []giode.Element{components.Badge(in.Type, theme.Primary)}
+		if in.Advanced {
+			tags = append(tags, components.Badge("advanced", theme.Subtle))
+		}
+		return <row style={{FlexGrow: 1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       {theme.Icon(chev, 14, theme.Subtle)}
+			       <box style={{Width: 30, Height: 30, BorderRadius: theme.RadiusMD, Background: theme.PrimarySoft, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>{theme.Icon(typeIcons[in.Type], 15, theme.Primary)}</box>
+			       <stack style={{FlexGrow: 1, Gap: 3}}>
+				       <row style={{Gap: 6, Align: giode.AlignCenter}}>{...append([]giode.Element{<text props={in.DisplayLabel()} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />}, tags...)}</row>
+				       <text props={in.ID + "  →  " + bindText(in.Bind)} style={theme.Mono(11).With(giode.Styles{Color: theme.Muted})} />
+			       </stack>
+			       {errDot}
+		       </row>
+	})
+	actions := actionsFor(key).View(func(delta int) {
+		if moveItem(d.M.Inputs, i, delta) {
+			d.Structural()
+		}
+	}, func() {
+		d.M.Inputs = append(d.M.Inputs[:i], d.M.Inputs[i+1:]...)
+		d.Structural()
+	}, i, len(d.M.Inputs))
+	// The header grows into the space the actions leave; laid out on its
+	// own, the clickable takes the whole row and squeezes them out.
+	kids := []giode.Element{<row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		                        <box style={{FlexGrow: 1}}>{head}</box>
+		                        {actions}
+	                        </row>}
+	if expanded {
+		kids = append(kids, <box style={{Height: 1, Width: -1, Background: theme.Border}} />, inputCommon(d, i), inputDetails(d, i))
+	} else if len(issues) > 0 {
+		kids = append(kids, components.IssueList(issues))
+	}
+	border := theme.Border
+	if issues.HasErrors() {
+		border = theme.Danger
+	}
+	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Raised,
+		       BorderRadius: theme.RadiusLG, BorderColor: border, BorderWidth: 1}}>
+		       {...kids}
+	       </stack>
+}
+
+func bindText(b manifest.Bind) string {
+	if len(b) == 1 {
+		return b[0]
+	}
+	return fmt.Sprint([]string(b))
+}

@@ -17,12 +17,12 @@
     "name": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
     "architecture": {
-      "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image"]
+      "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image", "wan"]
     },
     "backend": { "enum": ["sdcpp", "torch", "mlx"], "default": "sdcpp" },
     "tasks": {
       "type": "array", "minItems": 1, "uniqueItems": true,
-      "items": { "enum": ["generate", "edit", "inpaint"] }
+      "items": { "enum": ["generate", "edit", "inpaint", "txt2vid", "img2vid"] }
     },
     "components": { "$ref": "#/$defs/components" },
     "engine_options": { "$ref": "#/$defs/engine_options" },
@@ -226,7 +226,7 @@
         { "type": "string", "pattern": "^(stages\\.[0-9]+\\.(until_step|cfg_scale|sample_method)|detailers\\.[0-9]+\\.(enabled|prompt|negative_prompt|strength|steps|cfg_scale|sample_method|scheduler|confidence|max_objects|size|padding|dilate|blur))$" },
         { "enum": [
         "prompt", "negative_prompt", "sample_steps", "cfg_scale", "img_cfg_scale", "guidance",
-        "sample_method", "scheduler", "width", "height", "seed", "batch_count", "strength",
+        "sample_method", "scheduler", "width", "height", "seed", "batch_count", "video_frames", "fps", "strength",
         "clip_skip", "eta", "flow_shift", "init_image", "ref_images", "mask", "loras",
         "sigmas", "hires", "hires_upscaler", "hires_scale", "hires_steps", "hires_strength", "hires_sigmas"
         ] }

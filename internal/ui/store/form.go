@@ -2,6 +2,7 @@ package store
 
 import (
 	"crucible/internal/jobs"
+	"crucible/internal/library"
 	"crucible/internal/manifest"
 	"crucible/internal/ui/maskpaint"
 )
@@ -120,3 +121,35 @@ func (f *Form) SetImages(iv jobs.ImageValue) {
 		f.Values[in.ID] = iv
 	}
 }
+
+// Form returns the run form for a library entry, rebuilding it when the
+// manifest changed on disk.
+func (s *Store) Form(e *library.Entry) *Form {
+	if e == nil || e.Doc.Manifest == nil {
+		return nil
+	}
+	f := s.forms[e.Doc.Path]
+	if f == nil || f.Raw != string(e.Doc.Raw) {
+		f = newForm(&manifestEntry{path: e.Doc.Path, m: e.Doc.Manifest, raw: string(e.Doc.Raw)})
+		if old := s.forms[e.Doc.Path]; old != nil {
+			carry(old, f)
+		}
+		s.forms[e.Doc.Path] = f
+	}
+	return f
+}
+
+// carry keeps values of inputs that still exist with the same type when a
+// manifest is edited.
+func carry(old, f *Form) {
+	for _, in := range f.Manifest.Inputs {
+		if oi, ok := old.Input(in.ID); ok && oi.Type == in.Type {
+			f.Values[in.ID] = old.Values[in.ID]
+		}
+	}
+	f.Masks = old.Masks
+	f.Rev = old.Rev + 1
+}
+
+// ActiveForm is the selected manifest's form.
+func (s *Store) ActiveForm() *Form { return s.Form(s.ActiveEntry()) }

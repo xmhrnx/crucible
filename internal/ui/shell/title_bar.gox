@@ -1,0 +1,78 @@
+package shell
+
+import (
+	"runtime"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/elements"
+
+	"crucible/internal/appinfo"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// TitleBar keeps the system title and the in-window caption in sync.
+type TitleBar struct {
+	s    *store.Store
+	bar  *giode.TitleBarElement
+	last string
+}
+
+// NewTitleBar creates the bar.
+func NewTitleBar(s *store.Store) *TitleBar {
+	// Leave Height unset so Giode uses the actual caption button height
+	// in client pixels, including after DPI changes and maximization.
+	bar := <giode.TitleBar props={s.App, appinfo.Name} style={{
+		       Background: theme.Surface, Color: theme.Muted, FontSize: theme.SizeSM,
+		       BorderWidth: 1, BorderColor: theme.Border,
+	       }} nativeButtons={} titleMaxWidth={560} />
+	if runtime.GOOS == "darwin" {
+		bar.Variant(giode.TitleBarMac).TitlePlacement(giode.TitleBarTitleCenter)
+	} else {
+		bar.Variant(giode.TitleBarWindows).TitlePlacement(giode.TitleBarTitleStart)
+	}
+	return &TitleBar{s: s, bar: bar}
+}
+
+var screenTitles = map[store.Screen]string{
+	store.ScreenRun:       "Create",
+	store.ScreenQueue:     "Queue",
+	store.ScreenHistory:   "History",
+	store.ScreenEditor:    "Manifest editor",
+	store.ScreenSettings:  "Settings",
+	store.ScreenLogs:      "Logs",
+	store.ScreenDownloads: "Downloads",
+	store.ScreenPrompts:   "Prompts per image",
+}
+
+// title is the current screen and, on Create and the editor, its model.
+func (t *TitleBar) title() string {
+	title := screenTitles[t.s.Screen]
+	var path string
+	switch t.s.Screen {
+	case store.ScreenRun:
+		path = t.s.Active
+	case store.ScreenEditor:
+		path = t.s.Editing
+	default:
+		return title
+	}
+	if e := t.s.Entry(path); e != nil {
+		title += " · " + e.Name()
+	}
+	return title
+}
+
+// View draws the title only when content extends under the native frame.
+func (t *TitleBar) View() giode.Element {
+	if title := t.title(); title != t.last {
+		t.last = title
+		t.s.App.SetTitle(title + " — " + appinfo.Name)
+		t.bar.Title(title)
+	}
+	// Linux and older Windows already show a complete system title bar.
+	if runtime.GOOS != "darwin" && elements.CaptionButtons().Empty() {
+		return <box />
+	}
+	return t.bar
+}

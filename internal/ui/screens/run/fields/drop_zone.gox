@@ -1,0 +1,29 @@
+package fields
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// dropZone wraps content in a target that takes files dragged from the
+// file manager, highlighting while they're over it.
+func dropZone(key string, onFiles func(paths []string), content func(over bool) giode.Element) giode.Element {
+	t := giode.Keyed("dropzone", key, func() *dropTarget {
+		d := &dropTarget{}
+		d.el = <giode.DropTarget props={func(st giode.DropState) giode.Element { return d.content(st.Over) }} />.
+			Accept(giode.DragAccept[giode.DroppedFiles]()).
+			OnDrop(func(e giode.DropEvent) {
+				if files, ok := giode.DragPayload[giode.DroppedFiles](e.Payload); ok && d.onFiles != nil {
+					d.onFiles(files.Paths)
+				}
+			})
+		return d
+	})
+	t.onFiles, t.content = onFiles, content
+	return t.el
+}
+
+type dropTarget struct {
+	el      giode.Element
+	onFiles func([]string)
+	content func(over bool) giode.Element
+}

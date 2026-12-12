@@ -45,6 +45,9 @@ func WarmupJob(doc *manifest.Doc, v Values) (*Job, error) {
 		p.Prompt = "a photo"
 	}
 	p.SampleSteps, p.BatchCount = 1, 1
+	if p.VideoFrames > 0 {
+		p.VideoFrames = 5
+	}
 	p.Sigmas = nil
 	if _, preset := engine.SigmaPresets[p.Scheduler]; preset {
 		p.Scheduler = ""

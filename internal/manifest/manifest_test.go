@@ -38,7 +38,7 @@ func TestRoundTrip(t *testing.T) {
 }
 
 func TestTemplatesValidate(t *testing.T) {
-	for _, arch := range []string{"sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image"} {
+	for _, arch := range []string{"sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image", "wan"} {
 		m := Template(arch)
 		m.ID = "t"
 		fillPaths(m)

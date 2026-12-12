@@ -16,9 +16,10 @@ type HistoryEntry struct {
 
 // History is the list of outputs, newest last, stored as JSON lines.
 type History struct {
-	mu      sync.Mutex
-	path    string
-	Entries []HistoryEntry
+	mu       sync.Mutex
+	path     string
+	revision uint64
+	Entries  []HistoryEntry
 }
 
 // OpenHistory reads the history file in dir, dropping outputs whose file
@@ -47,11 +48,16 @@ func OpenHistory(dir string) (*History, error) {
 	return h, sc.Err()
 }
 
+// Revision changes whenever Entries is modified after opening. Like Entries,
+// read it on the runner's goroutine.
+func (h *History) Revision() uint64 { return h.revision }
+
 // Add appends an entry and writes it to disk.
 func (h *History) Add(e HistoryEntry) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.Entries = append(h.Entries, e)
+	h.revision++
 	if err := os.MkdirAll(filepath.Dir(h.path), 0o755); err != nil {
 		return err
 	}
@@ -76,7 +82,9 @@ func (h *History) Remove(path string) error {
 			kept = append(kept, e)
 		}
 	}
+	clear(h.Entries[len(kept):])
 	h.Entries = kept
+	h.revision++
 	return h.rewrite()
 }
 

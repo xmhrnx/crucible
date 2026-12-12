@@ -114,12 +114,12 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	if !s.auth.check(req.Password) {
+	tok, err := s.auth.signIn(req.Password)
+	if errors.Is(err, errPassword) {
 		time.Sleep(500 * time.Millisecond) // slows down guessing
-		writeError(w, http.StatusUnauthorized, errors.New("wrong password"))
+		writeError(w, http.StatusUnauthorized, err)
 		return
 	}
-	tok, err := s.auth.newSession()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return
@@ -173,6 +173,10 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	first, _ := json.Marshal(st)
 	send := func(b []byte) bool {
+		// Open streams must respect sign-out and password changes too.
+		if !s.auth.allowed(r) {
+			return false
+		}
 		if _, err := fmt.Fprintf(w, "data: %s\n\n", b); err != nil {
 			return false
 		}
@@ -193,6 +197,9 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-ping.C:
+			if !s.auth.allowed(r) {
+				return
+			}
 			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
 				return
 			}
@@ -305,6 +312,10 @@ func (s *Server) handleOutputAsInput(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, errors.New("unknown output"))
 		return
 	}
+	if isVideo(path) {
+		writeError(w, http.StatusBadRequest, errors.New("a video cannot be used as an input image"))
+		return
+	}
 	id, err := s.uploads.register(path)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
@@ -315,13 +326,19 @@ func (s *Server) handleOutputAsInput(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUpload+1<<20)
+	// Spill large images to the multipart temp file. Avoid buffering a
+	// second full copy of every upload in the desktop process.
+	if err := r.ParseMultipartForm(1 << 20); err != nil {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("invalid upload: %w", err))
+		return
+	}
 	file, hdr, err := r.FormFile("file")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, fmt.Errorf("no file: %w", err))
 		return
 	}
 	defer func() { _ = file.Close() }()
-	id, path, size, err := s.uploads.save(file)
+	id, path, size, err := s.uploads.save(file, hdr.Size)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
@@ -346,14 +363,10 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 		width, _ := strconv.Atoi(wq)
 		width = min(max(width, 64), 2048)
 		key := id + "@" + strconv.Itoa(width)
-		data, ok := s.thumbs.get(key)
-		if !ok {
-			var err error
-			if data, err = s.thumbs.make(path, width); err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			s.thumbs.put(key, data)
+		data, err := s.thumbs.make(r.Context(), key, path, width)
+		if err != nil {
+			http.NotFound(w, r)
+			return
 		}
 		w.Header().Set("Content-Type", "image/jpeg")
 		_, _ = w.Write(data)
@@ -370,7 +383,9 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if ct := mime.TypeByExtension(filepath.Ext(path)); ct != "" {
+	if isVideo(path) {
+		w.Header().Set("Content-Type", "video/mp4")
+	} else if ct := mime.TypeByExtension(filepath.Ext(path)); ct != "" {
 		w.Header().Set("Content-Type", ct)
 	}
 	if r.URL.Query().Get("download") == "1" {

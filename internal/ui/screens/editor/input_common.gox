@@ -1,0 +1,63 @@
+package editor
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/manifest"
+	"crucible/internal/ui/screens/editor/props"
+	"crucible/internal/ui/theme"
+)
+
+// inputCommon edits the fields every input has.
+func inputCommon(d *Draft, i int) giode.Element {
+	in := &d.M.Inputs[i]
+	ptr := fmt.Sprintf("/inputs/%d", i)
+	k := func(f string) string { return d.Key(ptr + "/" + f) }
+	is := func(f string) manifest.Issues { return d.Issues.At(ptr + "/" + f) }
+	caps, _ := engine.Lookup(d.M.Architecture)
+	var binds []string
+	for _, b := range caps.Binds {
+		if info, ok := engine.LookupBind(b); ok && containsType(info.Types, in.Type) {
+			binds = append(binds, b)
+		}
+	}
+	var bindEl giode.Element
+	if in.Type == manifest.TypeSize {
+		bindEl = props.Mono(k("bind"), "Binds", "", is("bind"), func() string { return "width, height" }, func(string) {})
+	} else {
+		bindEl = props.Select(k("bind"), "Binds", is("bind"), append(binds, keepUnknown(binds, in.Bind.First())...), nil,
+			func() string { return in.Bind.First() }, func(v string) { in.Bind = manifest.Bind{v}; d.Changed() })
+	}
+	return <stack style={{Width: -1, Gap: theme.Gap3}}>
+		       <grid style={{Width: -1, GridColumns: "1fr 1fr 1fr", Gap: theme.Gap3}}>
+			       {props.Mono(k("id"), "ID", "", is("id"), func() string { return in.ID }, func(v string) { in.ID = v; d.Changed() })}
+			       {props.TextField(k("label"), "Label", in.DisplayLabel(), is("label"), func() string { return in.Label }, func(v string) { in.Label = v; d.Changed() })}
+			       {bindEl}
+		       </grid>
+		       <grid style={{Width: -1, GridColumns: "2fr 1fr", Gap: theme.Gap3}}>
+			       {props.TextField(k("help"), "Help", "Shown in a tooltip", is("help"), func() string { return in.Help }, func(v string) { in.Help = v; d.Changed() })}
+			       {props.TextField(k("group"), "Group", "", is("group"), func() string { return in.Group }, func(v string) { in.Group = v; d.Changed() })}
+		       </grid>
+		       <row style={{Gap: theme.Gap5}}>
+			       {props.Bool(k("advanced"), "Advanced (collapsed)", func() bool { return in.Advanced }, func(v bool) { in.Advanced = v; d.Changed() })}
+			       {props.Bool(k("required"), "Required", func() bool { return in.Required }, func(v bool) { in.Required = v; d.Changed() })}
+		       </row>
+	       </stack>
+}
+
+func containsType(list []string, t string) bool {
+	return slices.Contains(list, t)
+}
+
+// keepUnknown keeps an invalid current bind selectable so the select shows
+// it (with its error) instead of silently changing it.
+func keepUnknown(valid []string, cur string) []string {
+	if cur == "" || containsType(valid, cur) {
+		return nil
+	}
+	return []string{cur}
+}

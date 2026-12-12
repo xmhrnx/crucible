@@ -1,0 +1,20 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// Section is a titled card. trailing (may be nil) sits at the right of the
+// title row.
+func Section(title string, trailing giode.Element, children ...giode.Element) giode.Element {
+	head := []giode.Element{<box style={{FlexGrow: 1}}>
+		                        <text props={title} style={theme.Overline()} />
+	                        </box>}
+	if trailing != nil {
+		head = append(head, trailing)
+	}
+	kids := append([]giode.Element{<row style={{Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>{...head}</row>}, children...)
+	return <box style={theme.Card().With(giode.Styles{Width: -1})}>{...kids}</box>
+}

@@ -1,0 +1,17 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// KVRow is a label on the left and a value on the right.
+func KVRow(label, value string) giode.Element {
+	return <row style={{Width: -1, Gap: theme.Gap3, Wrap: giode.WrapNoWrap, Align: giode.AlignStart}}>
+		       <box style={{Width: 130}}>
+			       <text props={label} style={theme.Caption()} />
+		       </box>
+		       <box style={{FlexGrow: 1}}>{<text props={value} style={{FontSize: theme.SizeSM, Color: theme.Text}} />.Selectable(label + value)}</box>
+	       </row>
+}

@@ -26,6 +26,8 @@ type Params struct {
 	Width          int      `json:"width"`
 	Height         int      `json:"height"`
 	Seed           int64    `json:"seed"`
+	VideoFrames    int      `json:"video_frames,omitempty"`
+	FPS            int      `json:"fps,omitempty"`
 	BatchCount     int      `json:"batch_count"`
 	Strength       float64  `json:"strength,omitempty"`
 	ClipSkip       int      `json:"clip_skip,omitempty"`

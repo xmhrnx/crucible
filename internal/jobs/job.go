@@ -29,14 +29,14 @@ func (s Status) String() string {
 	return [...]string{"pending", "running", "done", "failed", "canceled"}[s]
 }
 
-// Output is one image a job produced.
+// Output is one image or video a job produced.
 type Output struct {
 	Path  string
 	Seed  int64
 	Index int
 }
 
-// Job is one engine run: one set of parameters, batch_count images.
+// Job is one engine run: one set of parameters, batch_count images or one video.
 type Job struct {
 	ID           string
 	Group        string // jobs enqueued together (a batch folder) share it
@@ -225,6 +225,9 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 			jv[imgID] = iv
 		}
 		name := "txt2img"
+		if p.VideoFrames > 0 {
+			name = "txt2vid"
+		}
 		if len(imgs) > 0 {
 			name = strings.TrimSuffix(filepath.Base(imgs[0]), filepath.Ext(imgs[0]))
 			if len(imgs) > 1 {

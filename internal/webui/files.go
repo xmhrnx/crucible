@@ -3,6 +3,7 @@ package webui
 import (
 	"bytes"
 	"container/list"
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -47,6 +48,10 @@ func (t *fileTable) id(path string) string {
 	m := hmac.New(sha256.New, t.key)
 	m.Write([]byte(path))
 	id := base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:18])
+	// A browser can choose the right player without fetching the media.
+	if isVideo(path) {
+		id += ".mp4"
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if _, ok := t.byID[id]; !ok && len(t.byID) >= maxFileIDs {
@@ -54,6 +59,10 @@ func (t *fileTable) id(path string) string {
 	}
 	t.byID[id] = path
 	return id
+}
+
+func isVideo(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), ".mp4")
 }
 
 // URL makes a file servable and returns its address.
@@ -92,15 +101,11 @@ func newUploadStore(dir string) *uploadStore {
 var errNotImage = errors.New("not a PNG, JPEG or WebP image")
 
 // save stores an uploaded image under a random name, keeping its format.
-func (u *uploadStore) save(r io.Reader) (id, path string, size image.Point, err error) {
-	data, err := io.ReadAll(io.LimitReader(r, maxUpload+1))
-	if err != nil {
-		return "", "", size, err
-	}
-	if len(data) > maxUpload {
+func (u *uploadStore) save(r io.ReadSeeker, length int64) (id, path string, size image.Point, err error) {
+	if length > maxUpload {
 		return "", "", size, fmt.Errorf("images up to %d MB only", maxUpload>>20)
 	}
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	cfg, format, err := image.DecodeConfig(r)
 	if err != nil {
 		return "", "", size, errNotImage
 	}
@@ -117,7 +122,16 @@ func (u *uploadStore) save(r io.Reader) (id, path string, size image.Point, err 
 		return "", "", size, err
 	}
 	path = filepath.Join(u.dir, id+ext)
-	if err := os.WriteFile(path, data, 0o600); err != nil {
+	if _, err := r.Seek(0, io.SeekStart); err != nil {
+		return "", "", size, err
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return "", "", size, err
+	}
+	_, copyErr := io.CopyN(file, r, length)
+	if err := errors.Join(copyErr, file.Close()); err != nil {
+		_ = os.Remove(path)
 		return "", "", size, err
 	}
 	u.mu.Lock()
@@ -200,9 +214,20 @@ func (c *thumbCache) put(key string, data []byte) {
 }
 
 // make returns a JPEG of the image at path, at most width pixels wide.
-func (c *thumbCache) make(path string, width int) ([]byte, error) {
-	c.sem <- struct{}{}
-	defer func() { <-c.sem }()
+func (c *thumbCache) make(ctx context.Context, key, path string, width int) ([]byte, error) {
+	if data, ok := c.get(key); ok {
+		return data, nil
+	}
+	select {
+	case c.sem <- struct{}{}:
+		defer func() { <-c.sem }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	// Another browser may have populated the cache while we waited.
+	if data, ok := c.get(key); ok {
+		return data, nil
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -225,5 +250,6 @@ func (c *thumbCache) make(path string, width int) ([]byte, error) {
 	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 82}); err != nil {
 		return nil, err
 	}
+	c.put(key, buf.Bytes())
 	return buf.Bytes(), nil
 }

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "wan-2.1-t2v-1.3b",
+  "name": "Wan 2.1 · Text to video · 1.3B",
+  "description": "Generate a silent MP4. Requires FFmpeg with libx264 on PATH.",
+  "architecture": "wan",
+  "backend": "sdcpp",
+  "tasks": ["txt2vid"],
+  "components": {
+    "diffusion_model": { "path": "./models/wan/wan2.1_t2v_1.3B_fp16.safetensors" },
+    "vae": { "path": "./models/wan/wan_2.1_vae.safetensors" },
+    "text_encoders": [
+      { "role": "t5xxl", "path": "./models/wan/umt5-xxl-encoder-Q8_0.gguf" }
+    ]
+  },
+  "engine_options": { "flash_attention": true },
+  "fixed": { "flow_shift": 3, "sample_method": "euler" },
+  "inputs": [
+    { "id": "prompt", "type": "text", "bind": "prompt", "label": "Prompt", "multiline": true, "placeholder": "Describe the scene and motion…" },
+    { "id": "negative", "type": "text", "bind": "negative_prompt", "label": "Negative prompt", "multiline": true, "advanced": true },
+    { "id": "video_frames", "type": "int", "bind": "video_frames", "label": "Frames", "min": 5, "max": 161, "step": 4, "default": 33, "help": "Use 4n + 1 frames, e.g. 17, 33 or 81." },
+    { "id": "fps", "type": "int", "bind": "fps", "label": "Frames per second", "min": 1, "max": 60, "default": 16 },
+    { "id": "steps", "type": "int", "bind": "sample_steps", "label": "Steps", "min": 1, "max": 100, "default": 30 },
+    { "id": "cfg", "type": "float", "bind": "cfg_scale", "label": "CFG scale", "min": 1, "max": 20, "step": 0.1, "default": 6 },
+    { "id": "size", "type": "size", "bind": ["width", "height"], "label": "Size", "options": ["832x480", "480x832"], "default": "832x480", "multiple_of": 32 },
+    { "id": "seed", "type": "seed", "bind": "seed", "label": "Seed", "default": -1 }
+  ]
+}

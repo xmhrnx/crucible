@@ -1,0 +1,173 @@
+package fields
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+var modeNames = map[engine.Mode]string{
+	engine.ModeSingle:   "Single",
+	engine.ModeBatch:    "Batch",
+	engine.ModeMultiRef: "Multi-ref",
+}
+
+// imageField takes input images: drop, paste, pick files or a folder, or
+// reuse the last output. Its mode decides how they become jobs.
+type imageField struct {
+	c      Ctx
+	modes  []engine.Mode
+	mode   *giode.SegmentedElement
+	add    *giode.ButtonElement
+	folder *giode.ButtonElement
+	paste  *components.IconAction
+	last   *components.IconAction
+	clear  *components.IconAction
+	batch  *batchFolder
+	// Per-image prompts for batch mode: the Prompts screen and a JSON file.
+	prompts    *giode.ButtonElement
+	importJSON *components.IconAction
+	// thumbs shows every image of a long list, scrolling, building only
+	// the rows in view.
+	thumbs *components.LazyGrid
+}
+
+func newImageField(c Ctx) Field {
+	f := &imageField{c: c}
+	caps, _ := engine.Lookup(c.F.Manifest.Architecture)
+	modes := c.In.Modes
+	if len(modes) == 0 {
+		modes = []engine.Mode{engine.ModeSingle}
+	}
+	for _, m := range modes {
+		if caps.HasMode(m) {
+			f.modes = append(f.modes, m)
+		}
+	}
+	if len(f.modes) == 0 {
+		f.modes = []engine.Mode{engine.ModeSingle}
+	}
+	if len(f.modes) > 1 {
+		labels := make([]string, len(f.modes))
+		for i, m := range f.modes {
+			labels[i] = modeNames[m]
+		}
+		f.mode = <giode.Input.Segmented props={labels...} />.OnChange(func(i int) {
+			v := f.value()
+			v.Mode = f.modes[i]
+			if v.Mode != engine.ModeBatch {
+				v.Folder = ""
+			}
+			f.set(v)
+		})
+		f.mode.Styles(giode.Styles{Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM})
+		for i, m := range f.modes {
+			if m == f.value().Mode {
+				f.mode.SetSelected(i)
+			}
+		}
+	}
+	f.add = components.NewButton(components.ButtonSecondary, "Add images", "plus", func() {
+		c.S.PickFiles(jobsImageTypes(), f.value().Mode != engine.ModeSingle, f.addPaths)
+	})
+	f.folder = components.NewButton(components.ButtonSecondary, "Folder", "folder-open", func() {
+		c.S.PickFolder("Folder of input images", func(p string) {
+			v := f.value()
+			v.Mode, v.Folder = engine.ModeBatch, p
+			if v.Glob == "" {
+				v.Glob = "*"
+			}
+			f.set(v)
+			f.syncMode()
+		})
+	})
+	f.paste = components.NewIconAction("clipboard", "Paste image from clipboard", f.pasteImage)
+	f.last = components.NewIconAction("rotate", "Use last output as input", func() {
+		if c.S.LastOutput == "" {
+			c.S.Toast(giode.ToastInfo, "No output yet")
+			return
+		}
+		f.addPaths([]string{c.S.LastOutput})
+	})
+	f.clear = components.NewIconAction("trash", "Remove all images", func() {
+		v := f.value()
+		v.Paths, v.Folder, v.PerImage = nil, "", nil
+		f.set(v)
+	})
+	f.batch = newBatchFolder(f)
+	f.thumbs = components.NewLazyGrid(func() int { return len(f.value().Paths) },
+		func(i int) any { return f.value().Paths[i] },
+		func(i int) giode.Element { return imageThumb(c.S, f.value().Paths[i], i, func() { f.remove(i) }) },
+		84, thumbRowHeight, theme.Gap2)
+	f.prompts = components.NewButton(components.ButtonSecondary, "Prompts per image", "pencil", func() {
+		c.S.OpenPrompts(c.F, c.In.ID)
+	})
+	f.importJSON = components.NewIconAction("upload", "Import per-image prompts (JSON)", func() {
+		c.S.ImportPrompts(c.F, c.In.ID)
+	})
+	return f
+}
+
+// thumbRowHeight is a row of imageThumb: the square and its file name.
+const thumbRowHeight = 84 + 4 + 16
+
+func (f *imageField) View() giode.Element {
+	v := f.value()
+	kids := []giode.Element{}
+	if f.mode != nil {
+		kids = append(kids, f.mode)
+	}
+	hint := "PNG, JPEG or WebP · drop, paste or browse"
+	switch v.Mode {
+	case engine.ModeBatch:
+		hint = "Drop many files or a folder; one job per image"
+	case engine.ModeMultiRef:
+		hint = fmt.Sprintf("Up to %d images, passed together to one job", f.limit())
+	}
+	content := func(over bool) giode.Element {
+		if len(v.Paths) == 0 && v.Folder == "" {
+			return dropSurface(over, "Drop images here", hint)
+		}
+		var thumbs []giode.Element
+		if len(v.Paths) <= components.MaxVisibleImages {
+			for i, p := range v.Paths {
+				thumbs = append(thumbs, imageThumb(f.c.S, p, i, func() { f.remove(i) }))
+			}
+		}
+		border := giode.Color("transparent")
+		if over {
+			border = theme.Primary
+		}
+		return <stack style={{Width: -1, Gap: theme.Gap2, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusLG}}>
+			       {components.If(len(thumbs) > 0, func() giode.Element {
+				       return <row style={{Gap: theme.Gap2, Width: -1, Wrap: giode.WrapWrap}}>{...thumbs}</row>
+			       })}
+			       {components.If(len(v.Paths) > components.MaxVisibleImages, func() giode.Element {
+				       // Every image, scrolling: about three rows show at a time.
+				       return <stack style={{Width: -1, Gap: 4}}>
+					              <box style={{Width: -1, Height: 3*thumbRowHeight + 2*theme.Gap2 + 30}}>{f.thumbs.View()}</box>
+					              <text props={fmt.Sprintf("%d images · scroll for the rest", len(v.Paths))} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+				              </stack>
+			       })}
+			       {components.If(v.Folder != "", func() giode.Element { return f.batch.View() })}
+		       </stack>
+	}
+	kids = append(kids, dropZone(f.c.F.Path+"/"+f.c.In.ID, f.addPaths, content))
+	actions := []giode.Element{f.add}
+	if f.has(engine.ModeBatch) {
+		actions = append(actions, f.folder)
+	}
+	actions = append(actions, components.Spacer(), f.paste.View(false), f.last.View(false))
+	if len(v.Paths) > 0 || v.Folder != "" {
+		actions = append(actions, f.clear.View(false))
+	}
+	kids = append(kids, <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>{...actions}</row>)
+	if f.has(engine.ModeBatch) && v.Mode == engine.ModeBatch {
+		kids = append(kids, f.promptsRow(v))
+	}
+	return frame(f.c, <stack style={{Gap: theme.Gap2, Width: -1}}>{...kids}</stack>)
+}

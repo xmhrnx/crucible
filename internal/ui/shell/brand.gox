@@ -1,0 +1,19 @@
+package shell
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/appinfo"
+	"crucible/internal/ui/theme"
+)
+
+// Brand is the mark and app name at the top of the sidebar.
+func Brand() giode.Element {
+	return <row style={{Gap: 10, Align: giode.AlignCenter, Padding: giode.Inset{Top: 18, Right: 14, Bottom: 14, Left: 14}, Wrap: giode.WrapNoWrap}}>
+		       {BrandMark(34)}
+		       <stack style={{Gap: 1}}>
+			       <text props={appinfo.Name} style={{FontSize: theme.SizeLG, FontWeight: giode.FontWeightBold, Color: theme.Text, LetterSpacing: -0.3}} />
+			       <text props={appinfo.Tagline} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+		       </stack>
+	       </row>
+}

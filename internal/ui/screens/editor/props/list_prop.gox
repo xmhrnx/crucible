@@ -1,0 +1,22 @@
+package props
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/manifest"
+)
+
+// List edits a list of strings as comma-separated text.
+func List(key, label, placeholder string, issues manifest.Issues, get func() []string, set func([]string)) giode.Element {
+	return <TextField props={key, label, placeholder, issues, func() string { return strings.Join(get(), ", ") }, func(s string) {
+		       var out []string
+		       for part := range strings.SplitSeq(s, ",") {
+			       if p := strings.TrimSpace(part); p != "" {
+				       out = append(out, p)
+			       }
+		       }
+		       set(out)
+	       }} />
+}

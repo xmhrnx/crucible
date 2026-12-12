@@ -8,7 +8,7 @@
 Bind targets map to `engine.Params` fields; the sd.cpp field names are listed so the
 `internal/engine/sdcpp` adapter has one place to look.
 
-| Bind target | `engine.Params` | sd.cpp image option key |
+| Bind target | `engine.Params` | sd.cpp generation option key |
 | --- | --- | --- |
 | `prompt` / `negative_prompt` | `Prompt` / `NegativePrompt` | `prompt` / `negative_prompt` |
 | `sample_steps` | `SampleSteps` | `sample.steps` |
@@ -16,6 +16,7 @@ Bind targets map to `engine.Params` fields; the sd.cpp field names are listed so
 | `sample_method` | `SampleMethod` | `sample.method` |
 | `scheduler` | `Scheduler` | `sample.scheduler`, or `sample.sigmas` for a sigma preset (`minimax-h3-image`, `p-h3-image`, `qwen-image-2.1-turbo`, `hyperflow-h3-flash-4/6/8`) |
 | `width`, `height` | `Width`, `Height` | `width`, `height` |
+| `video_frames`, `fps` | `VideoFrames`, `FPS` | `video_frames`, `fps` |
 | `seed`, `batch_count` | `Seed`, `BatchCount` | `seed`, `batch_count` |
 | `strength` | `Strength` | `strength` |
 | `clip_skip`, `eta`, `flow_shift` | `ClipSkip`, `Eta`, `FlowShift` | `clip_skip`, `sample.eta`, `sample.flow_shift` |
@@ -33,6 +34,7 @@ Load-time options map to context keys: components to `model_path`, `diffusion_mo
 
 | Architecture | Components | Text encoder roles | Modes | Max refs | Extra binds |
 | --- | --- | --- | --- | --- | --- |
+| `wan` | `diffusion_model`, `vae` | `t5xxl`, `clip_vision` for 2.1 I2V | single, batch | — | `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`, `sample_method`, `scheduler`, `width`, `height`, `seed`, `init_image`, `flow_shift`, `video_frames`, `fps`, `loras` |
 | `sd1` | `model` or `diffusion_model` + `vae` | `clip_l` | single, batch | — | `clip_skip` |
 | `sdxl` | `model` or `diffusion_model` + `vae` | `clip_l`, `clip_g` | single, batch | — | `clip_skip` |
 | `sd3` | `diffusion_model`, `vae` | `clip_l`, `clip_g`, `t5xxl` | single, batch | — | `flow_shift` |
@@ -42,7 +44,7 @@ Load-time options map to context keys: components to `model_path`, `diffusion_mo
 | `qwen-image-edit` | `diffusion_model`, `vae` | `llm`, `llm_vision` | single, batch, multi_ref | 3 | `flow_shift`, `ref_images` |
 | `minimax-h3-image` | `diffusion_model`, `vae` | `llm`, `llm_vision` (optional) | single, batch, multi_ref | 16 | see below |
 
-Every architecture except `minimax-h3-image` also takes: `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`,
+Every image architecture except `minimax-h3-image` also takes: `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`,
 `sample_method`, `scheduler`, `width`, `height`, `seed`, `batch_count`, `strength`, `eta`,
 `init_image`, `mask`, `loras`.
 

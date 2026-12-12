@@ -1,0 +1,39 @@
+package editor
+
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/library"
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// lorasSection edits the LoRAs that ship with the manifest.
+func lorasSection(s *store.Store, d *Draft, add *giode.ButtonElement) giode.Element {
+	c := &d.M.Components
+	rows := []giode.Element{}
+	for i := range c.LoRAs {
+		rows = append(rows, loraEditorRow(s, d, i))
+	}
+	if len(rows) == 0 {
+		rows = append(rows, <text props={"No LoRAs ship with this manifest. Users can still add LoRA files when the form allows it."} style={theme.Caption()} />)
+	}
+	return components.Section("LoRAs", add, rows...)
+}
+
+// addLoRA appends a LoRA picked from disk.
+func addLoRA(s *store.Store, d *Draft) {
+	s.PickFiles([]string{"safetensors", "gguf"}, true, func(paths []string) {
+		for _, p := range paths {
+			name := strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))
+			d.M.Components.LoRAs = append(d.M.Components.LoRAs, manifest.LoRA{
+				ID: library.Slug(name), Name: name, Path: manifest.Relativize(dirOf(d.Path), p)})
+		}
+		d.Structural()
+	})
+}

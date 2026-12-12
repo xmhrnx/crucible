@@ -1,0 +1,162 @@
+package settings
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// webSection turns the web server on and off and sets its port, who may
+// connect, and its password.
+type webSection struct {
+	s        *store.Store
+	enabled  *giode.SwitchElement
+	lan      *giode.SwitchElement
+	port     *giode.NumberInputElement
+	password *giode.InputElement
+	save     *giode.ButtonElement
+	firewall *firewallRow
+	// portRev ignores port changes superseded within the debounce.
+	portRev   int
+	addresses webAddresses
+}
+
+func newWebSection(s *store.Store) *webSection {
+	w := &webSection{s: s, firewall: newFirewallRow(s)}
+	cfg := &s.Settings.Web
+	w.enabled = <giode.Input.Switch props={""} />.OnChange(func(on bool) {
+		cfg.Enabled = on
+		s.SaveSettings()
+		s.ApplyWeb()
+		w.checkFirewall()
+	})
+	w.enabled.SetChecked(cfg.Enabled)
+	w.lan = <giode.Input.Switch props={""} />.OnChange(func(on bool) {
+		cfg.LAN = on
+		s.SaveSettings()
+		s.ApplyWeb()
+		w.checkFirewall()
+	})
+	w.lan.SetChecked(cfg.LAN)
+	w.checkFirewall()
+	w.port = <giode.Input.Number props={float64(cfg.Port), theme.Field().With(giode.Styles{Width: 160})} />.
+		Decimals(0).Range(1024, 65535).Step(1).OnChange(func(v float64) {
+		// Typing a port changes it digit by digit; restart once typing stops.
+		w.portRev++
+		rev := w.portRev
+		time.AfterFunc(800*time.Millisecond, func() {
+			s.App.Post(func() {
+				if rev != w.portRev || int(v) == cfg.Port {
+					return
+				}
+				cfg.Port = int(v)
+				s.SaveSettings()
+				s.ApplyWeb()
+			})
+		})
+	})
+	w.password = <giode.Input.Text props={"New password", theme.Field().With(giode.Styles{Width: 220})} />.Password(true)
+	w.save = components.NewButton(components.ButtonSecondary, "Save", "lock", func() {
+		pw := w.password.Text()
+		if err := s.SetWebPassword(pw); err != nil {
+			s.Error(err)
+			return
+		}
+		w.password.SetText("")
+		if strings.TrimSpace(pw) == "" {
+			s.Toast(giode.ToastWarning, "Password removed: anyone who can reach the server can use it")
+		} else {
+			s.Toast(giode.ToastSuccess, "Password set; browsers sign in again")
+		}
+	})
+	return w
+}
+
+func (w *webSection) View() giode.Element {
+	s, cfg := w.s, w.s.Settings.Web
+	urls, localOnly := w.addresses.urls(s.Web, time.Now())
+	pwDesc := "No password is set. Anyone who can reach the server can generate images or videos and see your outputs."
+	if s.HasWebPassword() {
+		pwDesc = "A password is set. Enter a new one to replace it, or save an empty field to remove it."
+	}
+	rows := []giode.Element{
+		settingRow("Web server", w.status(urls, localOnly), w.enabled),
+		settingRow("Allow other devices", "Phones, tablets and computers on this network can connect. Off: only browsers on this computer.", w.lan),
+	}
+	if fw := w.firewallView(); fw != nil {
+		rows = append(rows, fw)
+	}
+	rows = append(rows,
+		settingRow("Port", fmt.Sprintf("The address ends in :%d. Change it if another program uses that port.", cfg.Port), w.port),
+		settingRow("Password", pwDesc, <row style={{Gap: 8, Align: giode.AlignCenter}}>
+			                               {w.password}
+			                               {w.save}
+		                               </row>),
+	)
+	return components.Section("Web access", w.links(urls), rows...)
+}
+
+// links are Copy buttons for the addresses browsers open.
+func (w *webSection) links(urls []string) giode.Element {
+	if len(urls) == 0 {
+		return nil
+	}
+	return components.TextLink("settings", "copyweb", "Copy link", func() {
+		w.s.App.SetClipboard(urls[0])
+		w.s.Toast(giode.ToastSuccess, "Copied %s", urls[0])
+	})
+}
+
+// checkFirewall looks at the firewall when other devices are meant to
+// connect.
+func (w *webSection) checkFirewall() {
+	if cfg := w.s.Settings.Web; cfg.Enabled && cfg.LAN {
+		w.firewall.refresh()
+	}
+}
+
+// firewallView is the firewall row while other devices may connect, or
+// nil.
+func (w *webSection) firewallView() giode.Element {
+	if cfg := w.s.Settings.Web; !cfg.Enabled || !cfg.LAN {
+		return nil
+	}
+	return w.firewall.View()
+}
+
+// status says where to open the app, or why it can't be opened.
+func (w *webSection) status(urls []string, localOnly bool) string {
+	s, web := w.s, w.s.Web
+	if !s.Settings.Web.Enabled {
+		return "Off. Turn it on to generate from a browser, follow the queue and browse outputs."
+	}
+	if web == nil {
+		return "Starting…"
+	}
+	if err := web.Err(); err != nil {
+		return "Couldn't start: " + err.Error() + "."
+	}
+	if !web.Running() || len(urls) == 0 {
+		return "Starting…"
+	}
+
+	where := "Open " + strings.Join(urls, " or ")
+	switch {
+	case web.LAN() && localOnly:
+		where += fmt.Sprintf(" on this computer. No local network address was found; other devices use this computer's address with port %d.", web.Port())
+	case web.LAN():
+		where += " in a browser on any device on this network."
+	default:
+		where += " in a browser on this computer."
+	}
+	if n := web.Clients(); n > 0 {
+		where += fmt.Sprintf(" %d browser%s connected.", n, map[bool]string{true: "s", false: ""}[n > 1])
+	}
+	return where
+}

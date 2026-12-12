@@ -47,7 +47,7 @@ func Template(arch string) *Manifest {
 func TemplateInputs(caps engine.Capability) []Input {
 	var in []Input
 	can := func(b string) bool { _, fixed := caps.Fixed[b]; return caps.HasBind(b) && !fixed }
-	generates := containsStr(caps.Tasks, "generate")
+	generates := containsStr(caps.Tasks, "generate") || caps.Video
 	if can("ref_images") {
 		modes := append([]engine.Mode{}, caps.Modes...)
 		label := "Input image(s)"
@@ -69,6 +69,12 @@ func TemplateInputs(caps engine.Capability) []Input {
 	}
 	in = append(in, Input{ID: "prompt", Type: TypeText, Bind: Bind{"prompt"}, Label: promptLabel, Multiline: true,
 		Placeholder: "Describe the image…", Help: caps.PromptHelp})
+	if caps.Video {
+		in[len(in)-1].Placeholder = "Describe the scene and motion…"
+		in = append(in,
+			Input{ID: "video_frames", Type: TypeInt, Bind: Bind{"video_frames"}, Label: "Frames", Min: f64(5), Max: f64(161), Step: 4, Default: engine.DefaultVideoFrames, Help: "Use 4n + 1 frames, e.g. 17, 33 or 81."},
+			Input{ID: "fps", Type: TypeInt, Bind: Bind{"fps"}, Label: "Frames per second", Min: f64(1), Max: f64(60), Default: engine.DefaultFPS})
+	}
 	if can("negative_prompt") {
 		in = append(in, Input{ID: "negative", Type: TypeText, Bind: Bind{"negative_prompt"}, Label: "Negative prompt", Multiline: true, Advanced: true})
 	}
@@ -106,7 +112,9 @@ func TemplateInputs(caps engine.Capability) []Input {
 	in = append(in, Input{ID: "size", Type: TypeSize, Bind: Bind{"width", "height"}, Label: "Size", Options: sizes, Default: caps.DefaultSize, MultipleOf: mult})
 	in = append(in, Input{ID: "seed", Type: TypeSeed, Bind: Bind{"seed"}, Label: "Seed", Default: -1,
 		SeedModes: []string{"random", "fixed", "increment"}})
-	in = append(in, Input{ID: "batch_count", Type: TypeInt, Bind: Bind{"batch_count"}, Label: "Batch count", Min: f64(1), Max: f64(16), Default: 1, Advanced: true})
+	if can("batch_count") {
+		in = append(in, Input{ID: "batch_count", Type: TypeInt, Bind: Bind{"batch_count"}, Label: "Batch count", Min: f64(1), Max: f64(16), Default: 1, Advanced: true})
+	}
 	if can("hires") && generates {
 		on := map[string]any{"hires": true}
 		in = append(in,

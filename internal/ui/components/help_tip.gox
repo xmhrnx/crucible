@@ -1,0 +1,17 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// HelpTip is a small info icon that shows help on hover. Keyed by text.
+func HelpTip(text string) giode.Element {
+	if text == "" {
+		return <box style={{Display: giode.DisplayNone}} />
+	}
+	return giode.Keyed("helptip", text, func() *giode.TooltipElement {
+		return giode.Tooltip(<box style={{Cursor: giode.CursorPointer}}>{theme.Icon("info", 13, theme.Subtle)}</box>, text)
+	})
+}

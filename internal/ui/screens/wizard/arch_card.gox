@@ -1,0 +1,41 @@
+// Package wizard is the New manifest dialog: pick an architecture, point
+// at the files (or scan a folder), name it, done.
+package wizard
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+// archCard is one architecture choice.
+func archCard(c engine.Capability, selected bool, pick func()) giode.Element {
+	el := components.Clickable("archcard", c.Key, func(giode.ClickEvent) { pick() }, func(ps giode.PressState) giode.Element {
+		border, bg := theme.Border, theme.Raised
+		switch {
+		case selected:
+			border, bg = theme.Primary, theme.PrimarySoft
+		case ps.Hovered:
+			border = theme.Subtle
+		}
+		files := "diffusion model, VAE, " + strings.Join(c.TextEncoders, ", ")
+		if c.SingleFile {
+			files = "one checkpoint file, or separate parts"
+		}
+		return <stack style={{Width: -1, Gap: 6, Padding: giode.UniformInset(14), BorderRadius: theme.RadiusLG,
+			       BorderColor: border, BorderWidth: 1, Background: bg}}>
+			       <row style={{Gap: 8, Align: giode.AlignCenter, Width: -1}}>
+				       <box style={{Width: 8, Height: 8, BorderRadius: 99, Background: theme.ArchColor(c.Key)}} />
+				       <text props={c.Label} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />
+			       </row>
+			       <text props={strings.Join(c.Tasks, " · ")} style={{FontSize: theme.SizeXS, Color: theme.Primary}} />
+			       <text props={files} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
+		       </stack>
+	})
+	el.Label(c.Label)
+	return el
+}

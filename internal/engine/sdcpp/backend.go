@@ -184,7 +184,13 @@ func (b *Backend) Load(ctx context.Context, spec engine.LoadSpec, cb engine.Call
 		return err
 	}
 	C.crucible_install_callbacks(sctx)
-	if !bool(C.sd_ctx_supports_image_generation(sctx)) {
+	caps, _ := engine.Lookup(spec.Architecture)
+	if caps.Video && !bool(C.sd_ctx_supports_video_generation(sctx)) {
+		msg := lastError()
+		C.sd_ctx_free(sctx)
+		return fmt.Errorf("these files can't generate video: %s", msg)
+	}
+	if !caps.Video && !bool(C.sd_ctx_supports_image_generation(sctx)) {
 		msg := lastError()
 		C.sd_ctx_free(sctx)
 		return fmt.Errorf("these files can't generate images: %s", msg)
@@ -275,25 +281,22 @@ func (b *Backend) ModelName() string {
 	return C.GoString(C.sd_get_model_version_name(b.ctx))
 }
 
-// Generate runs one image job. It stops cleanly when ctx ends.
+// Generate runs one image or video job. It stops cleanly when ctx ends.
 func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callbacks) ([]*imageRGBA, engine.Timings, error) {
 	var t engine.Timings
 	if b.ctx == nil {
 		return nil, t, errors.New("no model loaded")
 	}
 	start := time.Now()
-	o := opt{p: C.sd_img_gen_opt_create()}
-	defer o.free()
-	var owned []*C.sd_tensor_t
-	defer func() {
-		for _, x := range owned {
-			C.sd_tensor_free(x)
-		}
-	}()
-	inputs, err := setParams(&o, p, b.refShortSide(), &owned)
+	caps, _ := engine.Lookup(b.spec.Architecture)
+	if caps.Video && cb.Video == nil {
+		return nil, t, errors.New("missing video encoder")
+	}
+	o, err := generationOptions(p, caps.Video, b.refShortSide())
 	if err != nil {
 		return nil, t, err
 	}
+	defer o.free()
 	if b.spec.Options.VAETiling && !vaeTilesItself(b.spec.Architecture) {
 		o.bool("vae_tiling.enabled", true)
 		if o.err != nil {
@@ -318,7 +321,7 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 	defer setHooks(hooks{})
 
 	if p.NeedsProgram() {
-		out, err := b.generateProgram(ctx, &o, p, inputs, cb)
+		out, err := b.generateProgram(ctx, &o.opt, p, o.inputs, cb)
 		if err != nil {
 			return nil, t, err
 		}
@@ -327,19 +330,23 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 		return out, t, nil
 	}
 
-	done := make(chan struct{})
-	defer close(done)
-	go func() {
-		select {
-		case <-ctx.Done():
-			C.sd_cancel_generation(b.ctx, C.SD_CANCEL_ALL)
-		case <-done:
-		}
-	}()
 	C.sd_cancel_generation(b.ctx, C.SD_CANCEL_RESET)
-
+	// Wait for any in-flight cancellation before the worker can unload b.ctx.
+	canceled := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		C.sd_cancel_generation(b.ctx, C.SD_CANCEL_ALL)
+		close(canceled)
+	})
 	var res *C.sd_result_t
-	st := C.sd_generate_image(b.ctx, o.p, &res)
+	var st C.sd_status_t
+	if caps.Video {
+		st = C.sd_generate_video(b.ctx, o.p, &res)
+	} else {
+		st = C.sd_generate_image(b.ctx, o.p, &res)
+	}
+	if !stop() {
+		<-canceled
+	}
 	if err := statusErr("generate", st); err != nil {
 		if errors.Is(err, errCancelled) || ctx.Err() != nil {
 			return nil, t, engine.ErrCanceled
@@ -347,6 +354,15 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 		return nil, t, err
 	}
 	defer C.sd_result_free(res)
+	if caps.Video {
+		ph.finish()
+		err := encodeVideo(res, p, cb)
+		t.Total = time.Since(start)
+		if ctx.Err() != nil {
+			return nil, t, engine.ErrCanceled
+		}
+		return nil, t, err
+	}
 	n := int(C.sd_result_get_image_count(res))
 	out := make([]*imageRGBA, 0, n)
 	for i := range n {
