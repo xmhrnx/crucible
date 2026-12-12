@@ -27,6 +27,8 @@ jobs:
         run: |
           rm -rf site/presets
           go run ./cmd/presetgen -out site/presets
+      - name: Check video weight downloads
+        run: bash .github/scripts/check-video-links.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -41,3 +43,14 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published video manifests
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/index.json?rev=$GITHUB_SHA" -o index.json
+          jq -e '.videos | length >= 5' index.json
+          for file in $(jq -r '.videos[].file' index.json); do
+            curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/$file?rev=$GITHUB_SHA" -o manifest.json
+            jq -e '.tasks | any(. == "img2vid" or . == "txt2vid")' manifest.json
+            echo "Verified $file"
+          done

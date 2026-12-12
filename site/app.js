@@ -124,6 +124,18 @@ filters.addEventListener("click", (event) => {
 });
 filters.hidden = false;
 
+// The manifest links work even if the preset index cannot be loaded.
+function renderVideoFiles(videos) {
+  for (const model of videos) {
+    const link = document.querySelector(`#video a[href="presets/${CSS.escape(model.file)}"]`);
+    if (!link) continue;
+    const files = model.files.map(f => el("li", {},
+      el("a", { href: f.source }, f.name), f.size ? " · " + gb(f.size) : ""));
+    const total = model.download ? " · " + gb(model.download) : "";
+    link.after(el("details", {}, el("summary", {}, "Model files" + total), el("ul", {}, files)));
+  }
+}
+
 /* ---------- presets ---------- */
 const state = { model: null, vendor: "nvidia", tier: null };
 let INDEX = null;
@@ -272,6 +284,7 @@ fetch("presets/index.json").then((r) => r.json()).then((idx) => {
   render();
   renderMatrix();
   countUp();
+  renderVideoFiles(idx.videos || []);
 }).catch((e) => {
   $("#result").textContent = "Couldn't load the presets: " + e.message;
 });

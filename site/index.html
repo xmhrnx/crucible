@@ -21,7 +21,8 @@
     <span>Crucible</span>
   </a>
   <nav>
-    <a href="#templates">Models</a>
+    <a href="#video">Video</a>
+    <a href="#templates">Templates</a>
     <a href="#features">Features</a>
     <a href="#presets">Presets</a>
     <a href="#matrix">Compatibility</a>
@@ -42,7 +43,7 @@
       <div class="cta">
         <a class="btn btn-primary" href="https://github.com/xmhrnx/crucible/releases">Get Crucible</a>
         <a class="btn btn-ghost" href="#presets">GPU presets</a>
-        <a class="btn btn-ghost" href="#templates">Model templates →</a>
+        <a class="btn btn-ghost" href="#video">Video manifests →</a>
       </div>
       <ul class="platforms" aria-label="Platforms">
         <li>macOS · Apple silicon (Metal)</li><li>Windows · CUDA / Vulkan</li><li>Linux · Vulkan / CPU</li>
@@ -86,11 +87,56 @@
     <div><strong data-count="templates">6</strong><span>local templates</span></div>
   </section>
 
+  <section id="video" aria-labelledby="video-title">
+    <div class="section-head">
+      <h2 id="video-title">Video manifests</h2>
+      <p>Download a JSON manifest, import it into Crucible and select <b>Download</b> to fetch the model files. Each manifest includes the checkpoint, VAE and encoder links. Install FFmpeg with <code>libx264</code> for MP4 export.</p>
+      <p>Use the <a href="https://github.com/xmhrnx/crucible#build">latest source build</a> for video support. Already have the weights? <a href="#templates">Use a local template ↓</a></p>
+    </div>
+    <div class="video-list">
+      <article class="video-row">
+        <div>
+          <h3>Wan 2.2 TI2V · 5B</h3>
+          <p>Text or image to video · 832×480 · 33 frames at 16 fps</p>
+        </div>
+        <a class="btn btn-ghost" href="presets/video/wan-2.2-ti2v.json" download aria-label="Download Wan 2.2 TI2V · 5B text or image to video manifest">Download manifest ↓</a>
+      </article>
+      <article class="video-row">
+        <div>
+          <h3>Wan 2.1 · 1.3B</h3>
+          <p>Text to video · 832×480 · 33 frames at 16 fps</p>
+        </div>
+        <a class="btn btn-ghost" href="presets/video/wan-2.1-t2v.json" download aria-label="Download Wan 2.1 · 1.3B text to video manifest">Download manifest ↓</a>
+      </article>
+      <article class="video-row">
+        <div>
+          <h3>Wan 2.1 · 14B</h3>
+          <p>Image to video · 832×480 · 33 frames at 16 fps</p>
+        </div>
+        <a class="btn btn-ghost" href="presets/video/wan-2.1-i2v.json" download aria-label="Download Wan 2.1 · 14B image to video manifest">Download manifest ↓</a>
+      </article>
+      <article class="video-row">
+        <div>
+          <h3>HunyuanVideo 1.5</h3>
+          <p>Text to video · 1280×720 · 33 frames at 16 fps</p>
+        </div>
+        <a class="btn btn-ghost" href="presets/video/hunyuan-video-1.5-t2v.json" download aria-label="Download HunyuanVideo 1.5 text to video manifest">Download manifest ↓</a>
+      </article>
+      <article class="video-row">
+        <div>
+          <h3>HunyuanVideo 1.5</h3>
+          <p>Image to video · 1280×720 · 33 frames at 16 fps</p>
+        </div>
+        <a class="btn btn-ghost" href="presets/video/hunyuan-video-1.5-i2v.json" download aria-label="Download HunyuanVideo 1.5 image to video manifest">Download manifest ↓</a>
+      </article>
+    </div>
+  </section>
+
   <section id="templates" aria-labelledby="templates-heading">
     <div class="section-head">
       <h2 id="templates-heading">Use your own weights</h2>
       <p>Choose a template, set the file paths in the JSON and import it into Crucible. These templates use stable-diffusion.cpp in the <a href="https://github.com/xmhrnx/crucible#build">latest source build</a>. Video export requires FFmpeg with <code>libx264</code>.</p>
-      <p>Need automatic downloads? <a href="#presets">Browse GPU presets ↓</a></p>
+      <p>For automatic downloads, choose a <a href="#video">video manifest</a> or an <a href="#presets">image preset</a>.</p>
     </div>
     <div class="tiers" id="template-filters" role="group" aria-label="Filter model templates" hidden>
       <button class="tier" data-filter="all" aria-pressed="true">All</button>
@@ -202,6 +248,7 @@
   <section id="presets" class="presets">
     <div class="section-head">
       <h2>Find a GPU preset</h2>
+      <p>Looking for Wan or HunyuanVideo? <a href="#video">Download video manifests ↑</a></p>
       <p>Each one is a ready manifest with download links, sizes and checksums, tuned for that much memory with the same fit estimate the app uses. Assumes the system RAM shown.</p>
     </div>
     <div class="models" id="model-tabs" role="tablist" aria-label="Model"></div>

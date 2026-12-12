@@ -57,7 +57,11 @@ func main() {
 	if err := writeLocalTemplates(*out); err != nil {
 		log.Fatal(err)
 	}
-	idx := Index{Tiers: Tiers}
+	videos, err := writeVideos(*out)
+	if err != nil {
+		log.Fatal(err)
+	}
+	idx := Index{Tiers: Tiers, Videos: videos}
 	failed := false
 	for _, m := range cat.Models {
 		entry := IndexModel{ID: m.ID, Name: m.Name, Arch: m.Arch, Blurb: m.Blurb, Presets: map[string]IndexPreset{}}
@@ -84,7 +88,7 @@ func main() {
 	if failed {
 		os.Exit(1)
 	}
-	fmt.Printf("wrote %d models × %d tiers to %s\n", len(cat.Models), len(Tiers), *out)
+	fmt.Printf("wrote %d models × %d tiers and %d video manifests to %s\n", len(cat.Models), len(Tiers), len(videos), *out)
 }
 
 func writeFile(path string, b []byte) error {
@@ -98,6 +102,7 @@ func writeFile(path string, b []byte) error {
 type Index struct {
 	Tiers  []Tier       `json:"tiers"`
 	Models []IndexModel `json:"models"`
+	Videos []IndexVideo `json:"videos"`
 }
 
 // IndexModel is a model and its preset per tier id.

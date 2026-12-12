@@ -1,0 +1,105 @@
+package main
+
+import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+
+	"crucible/examples"
+	"crucible/internal/engine"
+	"crucible/internal/manifest"
+)
+
+//go:embed video.json
+var videoFiles []byte
+
+// Video memory depends on clip length. Publish one manifest per checkpoint,
+// separate from the image-only GPU fit matrix.
+type IndexVideo struct {
+	ID       string      `json:"id"`
+	Name     string      `json:"name"`
+	File     string      `json:"file"`
+	Download int64       `json:"download"`
+	Files    []IndexFile `json:"files"`
+}
+
+type videoModel struct {
+	id, name, template string
+	diffusion, vae, t5 string
+	llm, vision        string
+	imageOnly          bool
+}
+
+var videoModels = []videoModel{
+	{id: "wan-2.1-t2v", name: "Wan 2.1 · Text to video · 1.3B", template: "wan-2.1-t2v", diffusion: "wan21-t2v", vae: "wan21-vae", t5: "umt5"},
+	{id: "wan-2.1-i2v", name: "Wan 2.1 · Image to video · 14B", template: "wan-2.1-t2v", diffusion: "wan21-i2v", vae: "wan21-vae", t5: "umt5", vision: "clip-vision", imageOnly: true},
+	{id: "wan-2.2-ti2v", name: "Wan 2.2 · Text or image to video · 5B", template: "wan-2.2-ti2v", diffusion: "wan22-ti2v", vae: "wan22-vae", t5: "umt5"},
+	{id: "hunyuan-video-1.5-t2v", name: "HunyuanVideo 1.5 · Text to video · 720p", template: "hunyuan-video-1.5", diffusion: "hunyuan-t2v", vae: "hunyuan-vae", t5: "byt5", llm: "qwen"},
+	{id: "hunyuan-video-1.5-i2v", name: "HunyuanVideo 1.5 · Image to video · 720p", template: "hunyuan-video-1.5", diffusion: "hunyuan-i2v", vae: "hunyuan-vae", t5: "byt5", llm: "qwen", imageOnly: true},
+}
+
+func writeVideos(out string) ([]IndexVideo, error) {
+	var files map[string]*manifest.Download
+	if err := json.Unmarshal(videoFiles, &files); err != nil {
+		return nil, err
+	}
+	var videos []IndexVideo
+	for _, model := range videoModels {
+		m, err := model.build(files)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", model.id, err)
+		}
+		raw, err := manifest.Encode(m)
+		if err != nil {
+			return nil, err
+		}
+		entry := IndexVideo{ID: m.ID, Name: m.Name, File: "video/" + model.id + ".json"}
+		dest := filepath.Join(out, entry.File)
+		doc := &manifest.Doc{Path: dest, Raw: raw, Manifest: m}
+		if issues := manifest.Validate(doc, false); issues.HasErrors() {
+			return nil, fmt.Errorf("%s: %v", model.id, issues)
+		}
+		for _, slot := range manifest.Slots(m) {
+			d := slot.Download
+			if d == nil {
+				return nil, fmt.Errorf("%s: missing download for %s", model.id, slot.Role)
+			}
+			entry.Download += d.Size
+			entry.Files = append(entry.Files, IndexFile{Role: slot.Role, Name: d.FileName(), Size: d.Size, Source: d.URL})
+		}
+		if err := writeFile(dest, raw); err != nil {
+			return nil, err
+		}
+		videos = append(videos, entry)
+	}
+	return videos, nil
+}
+
+func (v videoModel) build(files map[string]*manifest.Download) (*manifest.Manifest, error) {
+	raw, err := examples.Templates.ReadFile(v.template + ".json")
+	if err != nil {
+		return nil, err
+	}
+	m, err := manifest.Parse(raw)
+	if err != nil {
+		return nil, err
+	}
+	m.ID, m.Name = v.id, v.name
+	m.Components = manifest.Components{
+		DiffusionModel: &manifest.Component{Download: files[v.diffusion]},
+		VAE:            manifest.One(manifest.Component{Download: files[v.vae]}),
+	}
+	for _, enc := range []struct{ role, key string }{{"llm", v.llm}, {"t5xxl", v.t5}, {"clip_vision", v.vision}} {
+		if enc.key != "" {
+			m.Components.TextEncoders = append(m.Components.TextEncoders, manifest.TextEncoder{Role: enc.role, Download: files[enc.key]})
+		}
+	}
+	if v.imageOnly {
+		m.Tasks = []string{"img2vid"}
+		m.Description = "Animate a starting frame. Requires FFmpeg with libx264 on PATH."
+		start := manifest.Input{ID: "init", Type: manifest.TypeImage, Bind: manifest.Bind{"init_image"}, Label: "Starting frame", Required: true, Modes: []engine.Mode{engine.ModeSingle, engine.ModeBatch}, DefaultMode: engine.ModeSingle}
+		m.Inputs = append([]manifest.Input{start}, m.Inputs...)
+	}
+	return m, nil
+}
