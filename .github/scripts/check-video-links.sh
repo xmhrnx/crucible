@@ -5,10 +5,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 jq -sr '[.[] | .components | (.diffusion_model, .vae, .text_encoders[]) | .download |
-  if type == "string" then {url: .} else . end] | unique_by(.url)[] |
-  [.url, (.size // 0), (.sha256 // "-")] | @tsv' site/presets/video/*.json > "$tmp/files"
+  [.url, .size, .sha256]] | unique[] | @tsv' site/presets/video/*.json > "$tmp/files"
 test -s "$tmp/files"
-report=""
 while read -r url size sha; do
   name=${url##*/}
   echo "Checking $name"
@@ -21,8 +19,9 @@ while read -r url size sha; do
   actual_size=$(awk 'tolower($1)=="x-linked-size:" {print $2}' "$tmp/headers" | tr -d '\r' | tail -1)
   actual_sha=$(awk 'tolower($1)=="x-linked-etag:" {print $2}' "$tmp/headers" | tr -d '"\r' | tail -1)
   [[ $actual_size =~ ^[1-9][0-9]+$ && $actual_sha =~ ^[a-f0-9]{64}$ ]]
-  report+="$name $actual_size $actual_sha%0A"
-  [[ $size == 0 || $size == "$actual_size" ]]
-  [[ $sha == "-" || $sha == "$actual_sha" ]]
+  if [[ $size != "$actual_size" || $sha != "$actual_sha" ]]; then
+    echo "::error::Size or SHA-256 changed for $name"
+    exit 1
+  fi
 done < "$tmp/files"
-echo "::notice title=Verified video downloads (bytes and SHA-256)::$report"
+echo "Verified $(wc -l < "$tmp/files") video downloads"

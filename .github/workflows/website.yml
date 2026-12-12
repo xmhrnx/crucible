@@ -47,10 +47,14 @@ jobs:
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
         run: |
+          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/?rev=$GITHUB_SHA" -o index.html
           curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/index.json?rev=$GITHUB_SHA" -o index.json
           jq -e '.videos | length >= 5' index.json
           for file in $(jq -r '.videos[].file' index.json); do
+            grep -Fq "href=\"presets/$file\"" index.html
             curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/$file?rev=$GITHUB_SHA" -o manifest.json
-            jq -e '.tasks | any(. == "img2vid" or . == "txt2vid")' manifest.json
+            jq -e '(.tasks | any(. == "img2vid" or . == "txt2vid")) and
+              ([.components | .diffusion_model, .vae, .text_encoders[]] |
+                all(.download.size > 0 and (.download.sha256 | length == 64)))' manifest.json
             echo "Verified $file"
           done

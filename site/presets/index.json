@@ -9321,27 +9321,27 @@
    "id": "wan-2.1-t2v",
    "name": "Wan 2.1 · Text to video · 1.3B",
    "file": "video/wan-2.1-t2v.json",
-   "download": 0,
+   "download": 14458518263,
    "files": [
     {
      "role": "diffusion_model",
      "name": "wan2.1_t2v_1.3B_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 2838303560,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors"
     },
     {
      "role": "vae",
      "name": "wan_2.1_vae.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 253815318,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors"
     },
     {
      "role": "t5xxl",
      "name": "umt5_xxl_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 11366399385,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors"
     }
    ]
@@ -9350,34 +9350,34 @@
    "id": "wan-2.1-i2v",
    "name": "Wan 2.1 · Image to video · 14B",
    "file": "video/wan-2.1-i2v.json",
-   "download": 0,
+   "download": 45675811603,
    "files": [
     {
      "role": "diffusion_model",
      "name": "wan2.1_i2v_480p_14B_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 32791377504,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/diffusion_models/wan2.1_i2v_480p_14B_fp16.safetensors"
     },
     {
      "role": "vae",
      "name": "wan_2.1_vae.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 253815318,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors"
     },
     {
      "role": "t5xxl",
      "name": "umt5_xxl_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 11366399385,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors"
     },
     {
      "role": "clip_vision",
      "name": "clip_vision_h.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 1264219396,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision_h.safetensors"
     }
    ]
@@ -9386,27 +9386,27 @@
    "id": "wan-2.2-ti2v",
    "name": "Wan 2.2 · Text or image to video · 5B",
    "file": "video/wan-2.2-ti2v.json",
-   "download": 0,
+   "download": 22775459193,
    "files": [
     {
      "role": "diffusion_model",
      "name": "wan2.2_ti2v_5B_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 9999658848,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"
     },
     {
      "role": "vae",
      "name": "wan2.2_vae.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 1409400960,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors"
     },
     {
      "role": "t5xxl",
      "name": "umt5_xxl_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 11366399385,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors"
     }
    ]
@@ -9415,34 +9415,34 @@
    "id": "hunyuan-video-1.5-t2v",
    "name": "HunyuanVideo 1.5 · Text to video · 720p",
    "file": "video/hunyuan-video-1.5-t2v.json",
-   "download": 0,
+   "download": 36197719646,
    "files": [
     {
      "role": "diffusion_model",
      "name": "hunyuanvideo1.5_720p_t2v_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 16653368128,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/diffusion_models/hunyuanvideo1.5_720p_t2v_fp16.safetensors"
     },
     {
      "role": "vae",
      "name": "hunyuanvideo15_vae_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 2521292758,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/vae/hunyuanvideo15_vae_fp16.safetensors"
     },
     {
      "role": "llm",
      "name": "qwen_2.5_vl_7b.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 16584415576,
      "source": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b.safetensors"
     },
     {
      "role": "t5xxl",
      "name": "byt5_small_glyphxl_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 438643184,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/byt5_small_glyphxl_fp16.safetensors"
     }
    ]
@@ -9451,34 +9451,34 @@
    "id": "hunyuan-video-1.5-i2v",
    "name": "HunyuanVideo 1.5 · Image to video · 720p",
    "file": "video/hunyuan-video-1.5-i2v.json",
-   "download": 0,
+   "download": 36197719646,
    "files": [
     {
      "role": "diffusion_model",
      "name": "hunyuanvideo1.5_720p_i2v_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 16653368128,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/diffusion_models/hunyuanvideo1.5_720p_i2v_fp16.safetensors"
     },
     {
      "role": "vae",
      "name": "hunyuanvideo15_vae_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 2521292758,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/vae/hunyuanvideo15_vae_fp16.safetensors"
     },
     {
      "role": "llm",
      "name": "qwen_2.5_vl_7b.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 16584415576,
      "source": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b.safetensors"
     },
     {
      "role": "t5xxl",
      "name": "byt5_small_glyphxl_fp16.safetensors",
      "quant": "",
-     "size": 0,
+     "size": 438643184,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/byt5_small_glyphxl_fp16.safetensors"
     }
    ]

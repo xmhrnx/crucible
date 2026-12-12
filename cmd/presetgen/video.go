@@ -62,8 +62,8 @@ func writeVideos(out string) ([]IndexVideo, error) {
 		}
 		for _, slot := range manifest.Slots(m) {
 			d := slot.Download
-			if d == nil {
-				return nil, fmt.Errorf("%s: missing download for %s", model.id, slot.Role)
+			if d == nil || d.Size <= 0 || d.SHA256 == "" {
+				return nil, fmt.Errorf("%s: incomplete download metadata for %s", model.id, slot.Role)
 			}
 			entry.Download += d.Size
 			entry.Files = append(entry.Files, IndexFile{Role: slot.Role, Name: d.FileName(), Size: d.Size, Source: d.URL})

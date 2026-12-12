@@ -47,13 +47,19 @@ files in the manifest wizard. These models use stable-diffusion.cpp.
 
 ## Video generation
 
-Choose Wan or HunyuanVideo 1.5 in the manifest wizard, or start from an example.
+Download a [video manifest](https://xmhrnx.github.io/crucible/#video), import it
+and choose **Download** in Crucible. Wan 2.1 and HunyuanVideo 1.5 have separate
+text and image checkpoints. Wan 2.2 TI2V accepts either input. The manifests
+include the weight URLs, file sizes and SHA-256 checksums.
+
+If you already have the weights, use the manifest wizard or edit the paths
+in a local example.
 
 - [Wan 2.1 text to video](examples/wan-2.1-t2v.json)
 - [Wan 2.2 text or image to video](examples/wan-2.2-ti2v.json)
 - [HunyuanVideo 1.5 text to video](examples/hunyuan-video-1.5.json)
 
-Set the local model paths and install FFmpeg with the libx264 encoder
+For MP4 export, install FFmpeg with the libx264 encoder
 on your PATH. Crucible uses stable-diffusion.cpp for inference and writes an MP4.
 Open clips from the stage or History, or play them directly in the web gallery.
 See [video generation](docs/manifest.md#video-generation) for supported models,
@@ -61,9 +67,10 @@ frame counts and image conditioning.
 
 ## Website
 
-`site/` is a single-page website with the preset explorer and local templates from `examples/`. The **Website** workflow
-(`.github/workflows/website.yml`) regenerates the presets and publishes `site/` to GitHub Pages; run
-it from the Actions tab. It needs Settings → Pages → Source set to **GitHub Actions** once. To look
+The **Website** workflow regenerates the GPU presets, video manifests and local
+templates. It checks video weight URLs against `cmd/presetgen/video.json` before
+publishing `site/` and verifies the live manifests after deployment.
+Run it manually from Actions. It needs Settings → Pages → Source set to **GitHub Actions** once. To look
 at it locally: `python3 -m http.server -d site`.
 
 The status bar shows the device in use, e.g. `sdcpp · CUDA0 (NVIDIA GeForce RTX 5070)`.
