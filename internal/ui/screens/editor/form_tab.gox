@@ -20,11 +20,17 @@ type formTab struct {
 	addInput  *giode.ButtonElement
 	inputMenu *giode.MenuElement
 	addTrig   giode.Element
-	open      map[string]bool
+	sections  *giode.SegmentedElement
 }
 
 func newFormTab(s *store.Store) *formTab {
-	t := &formTab{s: s, open: map[string]bool{}}
+	t := &formTab{s: s}
+	t.sections = giode.Input.Segmented(sectionLabels...).Styles(giode.Styles{
+		Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeBase,
+	}).OnChange(func(i int) {
+		t.draft.section = i
+		t.scroll.ScrollTo(0)
+	})
 	t.addLoRA = components.NewButton(components.ButtonGhost, "Add LoRA", "plus", func() { addLoRA(s, t.draft) })
 	t.addFixed = components.NewButton(components.ButtonGhost, "Add", "plus", func() { addFixed(t.draft) })
 	t.addPreset = components.NewButton(components.ButtonGhost, "Add preset", "plus", func() { addPreset(t.draft) })
@@ -33,8 +39,8 @@ func newFormTab(s *store.Store) *formTab {
 	for _, typ := range manifest.InputTypes {
 		t.inputMenu.Item(typ, func() {
 			in := newInput(t.draft, typ)
+			t.draft.expanded = append(t.draft.openInputs(), true)
 			t.draft.M.Inputs = append(t.draft.M.Inputs, in)
-			t.open[in.ID] = true
 			t.draft.Structural()
 		})
 	}
@@ -48,25 +54,44 @@ func (t *formTab) content() giode.Element {
 	if d == nil || d.M == nil {
 		return components.Hidden()
 	}
-	return <stack style={{Width: -1, Gap: theme.Gap4, Padding: giode.Inset{Right: 8, Bottom: 24}}}>
-		       {generalSection(d)}
-		       {componentsSection(t.s, d)}
-		       {lorasSection(t.s, d, t.addLoRA)}
-		       {engineSection(d)}
-		       {inputsSection(d, t.open, <row>
-			                                 {t.addTrig}
-			                                 {t.inputMenu}
-		                                 </row>)}
-		       {fixedSection(d, t.addFixed)}
-		       {presetsSection(d, t.addPreset)}
-		       {outputSection(d)}
-	       </stack>
+	// Construct just the active section. Hidden controls have no layout or
+	// input handlers in the current frame.
+	var body giode.Element
+	switch d.section {
+	case files:
+		body = componentsSection(t.s, d)
+	case loras:
+		body = lorasSection(t.s, d, t.addLoRA)
+	case engineOptions:
+		body = engineSection(d)
+	case inputs:
+		body = inputsSection(d, <row>
+			                        {t.addTrig}
+			                        {t.inputMenu}
+		                        </row>)
+	case fixed:
+		body = fixedSection(d, t.addFixed)
+	case presets:
+		body = presetsSection(d, t.addPreset)
+	case output:
+		body = outputSection(d)
+	default:
+		body = generalSection(d)
+	}
+	return <box style={{Width: -1, Padding: giode.Inset{Right: 8, Bottom: 24}}}>{body}</box>
 }
 
 func (t *formTab) View(d *Draft) giode.Element {
-	t.draft = d
-	if d.M == nil {
-		return components.EmptyState("code", "The JSON doesn't parse", "Fix it in the JSON tab; the form comes back as soon as it reads.", nil)
+	if t.draft != d || t.sections.Selected() != d.section {
+		t.draft = d
+		t.sections.SetSelected(d.section)
+		t.scroll.ScrollTo(0)
 	}
-	return t.scroll
+	if d.M == nil || d.ParseErr != nil {
+		return components.EmptyState("code", "The JSON doesn't parse", "Fix the JSON to continue editing the form.", nil)
+	}
+	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap3}}>
+		       {t.sections}
+		       <box style={{Width: -1, FlexGrow: 1}}>{t.scroll}</box>
+	       </stack>
 }

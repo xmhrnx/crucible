@@ -6,6 +6,7 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
+	"crucible/internal/ui/components"
 	"crucible/internal/ui/screens/editor/props"
 	"crucible/internal/ui/theme"
 )
@@ -15,7 +16,7 @@ func presetRow(d *Draft, i int) giode.Element {
 	ptr := fmt.Sprintf("/presets/%d", i)
 	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
-		       <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignEnd, Wrap: giode.WrapNoWrap}}>
+		       <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
 			       <box style={{FlexGrow: 1}}>
 				       {props.TextField(d.Key(ptr+"/name"), "Name", "", d.Issues.At(ptr+"/name"),
 					       func() string { return p.Name }, func(v string) { p.Name = v; d.Changed() })}
@@ -24,14 +25,16 @@ func presetRow(d *Draft, i int) giode.Element {
 				       {props.TextField(d.Key(ptr+"/description"), "Description", "", d.Issues.At(ptr+"/description"),
 					       func() string { return p.Description }, func(v string) { p.Description = v; d.Changed() })}
 			       </box>
-			       {actionsFor(d.Key(ptr)).View(func(delta int) {
-				       if moveItem(d.M.Presets, i, delta) {
+			       <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>
+				       {actionsFor(d.Key(ptr)).View(func(delta int) {
+					       if moveItem(d.M.Presets, i, delta) {
+						       d.Structural()
+					       }
+				       }, func() {
+					       d.M.Presets = append(d.M.Presets[:i], d.M.Presets[i+1:]...)
 					       d.Structural()
-				       }
-			       }, func() {
-				       d.M.Presets = append(d.M.Presets[:i], d.M.Presets[i+1:]...)
-				       d.Structural()
-			       }, i, len(d.M.Presets))}
+				       }, i, len(d.M.Presets))}
+			       </box>
 		       </row>
 		       {props.Mono(d.Key(ptr+"/values"), "Values (JSON)", `{"steps": 4, "cfg": 1}`, d.Issues.At(ptr+"/values"),
 			       func() string {

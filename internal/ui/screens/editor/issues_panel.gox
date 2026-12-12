@@ -13,23 +13,24 @@ import (
 type issuesPanel struct {
 	scroll *giode.ScrollElement
 	draft  *Draft
+	show   func(string)
 }
 
-func newIssuesPanel() *issuesPanel {
-	p := &issuesPanel{}
+func newIssuesPanel(show func(string)) *issuesPanel {
+	p := &issuesPanel{show: show}
 	p.scroll = giode.Scroll(p.content, giode.Styles{ScrollBar: theme.ScrollBar()})
 	return p
 }
 
 func (p *issuesPanel) content() giode.Element {
 	rows := []giode.Element{}
-	for _, is := range p.draft.AllIssues().Sorted() {
+	for i, is := range p.draft.AllIssues().Sorted() {
 		path := is.Path
 		if path == "" {
 			path = "/"
 		}
 		rows = append(rows, <stack style={{Width: -1, Gap: 4, Padding: giode.SymmetricInset(0, 6)}}>
-			                    <text props={path} style={theme.Mono(11).With(giode.Styles{Color: theme.Subtle})} />
+			                    {components.TextLink("editor-issue", i, path, func() { p.show(is.Path) })}
 			                    {components.IssueLine(is)}
 		                    </stack>)
 	}
@@ -37,7 +38,10 @@ func (p *issuesPanel) content() giode.Element {
 }
 
 func (p *issuesPanel) View(d *Draft) giode.Element {
-	p.draft = d
+	if p.draft != d {
+		p.draft = d
+		p.scroll.ScrollTo(0)
+	}
 	errs, warns := d.AllIssues().Count()
 	var body giode.Element = p.scroll
 	if errs+warns == 0 {
@@ -47,14 +51,21 @@ func (p *issuesPanel) View(d *Draft) giode.Element {
 			       <text props={"Schema and rules pass. Files are checked on save."} style={{FontSize: theme.SizeXS, Color: theme.Muted, TextAlign: giode.TextAlignCenter}} />
 		       </stack>
 	}
-	return <stack style={{Width: 300, Height: -1, Gap: theme.Gap3, Padding: giode.UniformInset(16), Background: theme.Surface,
+	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap3, Padding: giode.UniformInset(16), Background: theme.Surface,
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Gap: 6, Align: giode.AlignCenter}}>
 			       <text props={"Validation"} style={theme.Overline()} />
 			       {components.Spacer()}
-			       {components.If(errs > 0, func() giode.Element { return components.Badge(fmt.Sprintf("%d errors", errs), theme.Danger) })}
-			       {components.If(warns > 0, func() giode.Element { return components.Badge(fmt.Sprintf("%d warnings", warns), theme.Warning) })}
+			       {components.If(errs > 0, func() giode.Element { return components.Badge(issueCount(errs, "error"), theme.Danger) })}
+			       {components.If(warns > 0, func() giode.Element { return components.Badge(issueCount(warns, "warning"), theme.Warning) })}
 		       </row>
 		       <box style={{FlexGrow: 1, Width: -1}}>{body}</box>
 	       </stack>
+}
+
+func issueCount(n int, kind string) string {
+	if n == 1 {
+		return "1 " + kind
+	}
+	return fmt.Sprintf("%d %ss", n, kind)
 }

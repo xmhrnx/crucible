@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"crucible/internal/engine"
-
 	"crucible/internal/manifest"
 )
 
@@ -26,8 +25,20 @@ type Draft struct {
 	// saved version (the editor doesn't stat files on every keystroke).
 	FileIssues manifest.Issues
 	// ParseErr is set while the JSON tab holds text that doesn't parse;
-	// the form then shows the last good manifest.
+	// the last good manifest is kept until parsing succeeds.
 	ParseErr error
+
+	// Keep navigation local to this draft, outside the saved manifest.
+	section  int
+	expanded []bool
+}
+
+// Track rows by position because an input ID can change while typing.
+func (d *Draft) openInputs() []bool {
+	if len(d.expanded) != len(d.M.Inputs) {
+		d.expanded = make([]bool, len(d.M.Inputs))
+	}
+	return d.expanded
 }
 
 // NewDraft starts editing a document.
@@ -48,6 +59,17 @@ func NewDraft(doc *manifest.Doc) *Draft {
 		d.Changed()
 	}
 	return d
+}
+
+// reload keeps the section on a revert or disk change. Give the refreshed
+// controls new keys so cached inputs cannot retain the discarded edits.
+func (d *Draft) reload(doc *manifest.Doc) *Draft {
+	next := NewDraft(doc)
+	if d != nil {
+		next.section = d.section
+		next.Rev = d.Rev + 1
+	}
+	return next
 }
 
 // Key identifies the draft's current revision for keyed form controls.
@@ -94,6 +116,7 @@ func (d *Draft) SetJSON(text string) {
 			m.EngineOptions = &engine.Options{}
 		}
 		d.M = m
+		d.expanded = nil
 		d.Rev++
 	}
 	d.validate()

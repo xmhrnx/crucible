@@ -19,7 +19,7 @@ func inputDetails(d *Draft, i int) giode.Element {
 	k := func(f string) string { return d.Key(ptr + "/" + f) }
 	is := func(f string) manifest.Issues { return d.Issues.At(ptr + "/" + f) }
 	grid := func(cols string, kids ...giode.Element) giode.Element {
-		return <grid style={{Width: -1, GridColumns: properties.GridTracks(cols), Gap: theme.Gap3}}>{...kids}</grid>
+		return <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: properties.GridTracks(cols), Gap: theme.Gap3}}>{...kids}</grid>
 	}
 	num := func(f, label string, v **float64) giode.Element {
 		return props.Number(k(f), label, is(f), func() *float64 { return *v }, func(x *float64) { *v = x; d.Changed() })

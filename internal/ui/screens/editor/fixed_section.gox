@@ -28,7 +28,7 @@ func fixedSection(d *Draft, add *giode.ButtonElement) giode.Element {
 	for _, k := range keys {
 		key := k
 		ptr := "/fixed/" + key
-		rows = append(rows, <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignEnd, Wrap: giode.WrapNoWrap}}>
+		rows = append(rows, <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
 			                    <box style={{FlexGrow: 1}}>
 				                    {props.Select(d.Key(ptr+"/k"), "Parameter", d.Issues.At(ptr), binds, nil,
 					                    func() string { return key }, func(v string) {
@@ -42,7 +42,7 @@ func fixedSection(d *Draft, add *giode.ButtonElement) giode.Element {
 				                    {props.Mono(d.Key(ptr+"/v"), "Value", "", nil,
 					                    func() string { return fmt.Sprint(d.M.Fixed[key]) }, func(v string) { d.M.Fixed[key] = parseScalar(v); d.Changed() })}
 			                    </box>
-			                    {actionsFor(d.Key(ptr)).View(nil, func() { delete(d.M.Fixed, key); d.Structural() }, 0, 1)}
+			                    <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>{actionsFor(d.Key(ptr)).View(nil, func() { delete(d.M.Fixed, key); d.Structural() }, 0, 1)}</box>
 		                    </row>)
 	}
 	return components.Section("Fixed parameters", add, rows...)

@@ -23,8 +23,10 @@ func editorHeader(d *Draft, tabs *giode.SegmentedElement, actions ...giode.Eleme
 	return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.Inset{Top: 20, Right: 24, Bottom: 14, Left: 24}}}>
 		       <stack style={{FlexGrow: 1, Gap: 4}}>
-			       <row style={{Gap: 8, Align: giode.AlignCenter}}>
-				       <text props={name} style={theme.Title()} />
+			       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
+				       <box style={{FlexGrow: 1}}>
+					       <text props={name} style={theme.Title().With(giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />
+				       </box>
 				       {state}
 			       </row>
 			       <text props={d.Path} style={theme.Mono(11).With(giode.Styles{Color: theme.Subtle, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />

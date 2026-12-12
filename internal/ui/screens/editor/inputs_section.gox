@@ -13,10 +13,10 @@ import (
 )
 
 // inputsSection lists the run form's inputs in order.
-func inputsSection(d *Draft, open map[string]bool, add giode.Element) giode.Element {
+func inputsSection(d *Draft, add giode.Element) giode.Element {
 	rows := []giode.Element{<text props={"The run form shows these in this order. Expand one to edit it."} style={theme.Caption()} />}
 	for i := range d.M.Inputs {
-		rows = append(rows, inputRow(d, i, open))
+		rows = append(rows, inputRow(d, i))
 	}
 	return components.Section(fmt.Sprintf("Form inputs · %d", len(d.M.Inputs)), add, rows...)
 }

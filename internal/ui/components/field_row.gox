@@ -7,6 +7,15 @@ import (
 	"crucible/internal/ui/theme"
 )
 
+const (
+	fieldLabelHeight = 18
+	fieldGap         = 6
+
+	// FieldHeadingHeight includes the gap between the label and its control.
+	// Adjacent row actions start at the control, independent of issue height.
+	FieldHeadingHeight = fieldLabelHeight + fieldGap
+)
+
 // FieldRow is a form field: label, help tip and a trailing element over
 // the control, with issues underneath.
 func FieldRow(label, help string, trailing, control giode.Element, issues manifest.Issues) giode.Element {
@@ -18,8 +27,8 @@ func FieldRow(label, help string, trailing, control giode.Element, issues manife
 	if trailing != nil {
 		head = append(head, trailing)
 	}
-	return <stack style={{Gap: 6, Width: -1}}>
-		       <row style={{Gap: 6, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap, MinHeight: 18}}>{...head}</row>
+	return <stack style={{Gap: fieldGap, Width: -1}}>
+		       <row style={{Gap: 6, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap, MinHeight: fieldLabelHeight}}>{...head}</row>
 		       {control}
 		       {IssueList(issues)}
 	       </stack>

@@ -18,17 +18,18 @@ var typeIcons = map[string]string{
 
 // inputRow is one input of the form: a summary line that expands into
 // its fields.
-func inputRow(d *Draft, i int, open map[string]bool) giode.Element {
+func inputRow(d *Draft, i int) giode.Element {
 	in := &d.M.Inputs[i]
 	ptr := fmt.Sprintf("/inputs/%d", i)
 	issues := d.Issues.At(ptr)
 	key := d.Key(ptr)
-	expanded := open[in.ID]
+	open := d.openInputs()
+	expanded := open[i]
 	errDot := components.Hidden()
 	if issues.HasErrors() {
-		errDot = components.Badge(fmt.Sprintf("%d issue(s)", len(issues)), theme.Danger)
+		errDot = components.Badge(issueCount(len(issues), "issue"), theme.Danger)
 	}
-	head := components.Clickable("inputhead", key, func(giode.ClickEvent) { open[in.ID] = !open[in.ID] }, func(ps giode.PressState) giode.Element {
+	head := components.Clickable("inputhead", key, func(giode.ClickEvent) { open[i] = !open[i] }, func(ps giode.PressState) giode.Element {
 		chev := "chevron-right"
 		if expanded {
 			chev = "chevron-down"
@@ -49,9 +50,11 @@ func inputRow(d *Draft, i int, open map[string]bool) giode.Element {
 	})
 	actions := actionsFor(key).View(func(delta int) {
 		if moveItem(d.M.Inputs, i, delta) {
+			moveItem(open, i, delta)
 			d.Structural()
 		}
 	}, func() {
+		d.expanded = append(open[:i], open[i+1:]...)
 		d.M.Inputs = append(d.M.Inputs[:i], d.M.Inputs[i+1:]...)
 		d.Structural()
 	}, i, len(d.M.Inputs))

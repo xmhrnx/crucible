@@ -33,12 +33,12 @@ func inputCommon(d *Draft, i int) giode.Element {
 			func() string { return in.Bind.First() }, func(v string) { in.Bind = manifest.Bind{v}; d.Changed() })
 	}
 	return <stack style={{Width: -1, Gap: theme.Gap3}}>
-		       <grid style={{Width: -1, GridColumns: "1fr 1fr 1fr", Gap: theme.Gap3}}>
+		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr 1fr", Gap: theme.Gap3}}>
 			       {props.Mono(k("id"), "ID", "", is("id"), func() string { return in.ID }, func(v string) { in.ID = v; d.Changed() })}
 			       {props.TextField(k("label"), "Label", in.DisplayLabel(), is("label"), func() string { return in.Label }, func(v string) { in.Label = v; d.Changed() })}
 			       {bindEl}
 		       </grid>
-		       <grid style={{Width: -1, GridColumns: "2fr 1fr", Gap: theme.Gap3}}>
+		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "2fr 1fr", Gap: theme.Gap3}}>
 			       {props.TextField(k("help"), "Help", "Shown in a tooltip", is("help"), func() string { return in.Help }, func(v string) { in.Help = v; d.Changed() })}
 			       {props.TextField(k("group"), "Group", "", is("group"), func() string { return in.Group }, func(v string) { in.Group = v; d.Changed() })}
 		       </grid>

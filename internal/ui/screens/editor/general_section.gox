@@ -25,7 +25,7 @@ func generalSection(d *Draft) giode.Element {
 		backends, backendLabels = backends[:1], backendLabels[:1]
 	}
 	return components.Section("General", nil,
-		<grid style={{Width: -1, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
+		<grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
 			{props.TextField(d.Key("/name"), "Name", "Shown in the sidebar", d.Issues.At("/name"),
 				func() string { return m.Name }, func(s string) { m.Name = s; d.Changed() })}
 			{props.Mono(d.Key("/id"), "ID", "lowercase-with-dashes", d.Issues.At("/id"),
@@ -33,7 +33,7 @@ func generalSection(d *Draft) giode.Element {
 		</grid>,
 		props.TextField(d.Key("/description"), "Description", "One line under the name", d.Issues.At("/description"),
 			func() string { return m.Description }, func(s string) { m.Description = s; d.Changed() }),
-		<grid style={{Width: -1, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
+		<grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
 			{props.Select(d.Key("/architecture"), "Architecture", d.Issues.At("/architecture"), keys, labels,
 				func() string { return m.Architecture }, func(s string) { d.changeArchitecture(s) })}
 			{props.Select(d.Key("/backend"), "Backend", d.Issues.At("/backend"), backends, backendLabels,

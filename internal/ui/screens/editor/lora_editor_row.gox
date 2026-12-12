@@ -30,7 +30,7 @@ func loraEditorRow(s *store.Store, d *Draft, i int) giode.Element {
 			       </box>
 			       {actions}
 		       </row>
-		       <grid style={{Width: -1, GridColumns: "1fr 1fr 120", Gap: theme.Gap3}}>
+		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr 120", Gap: theme.Gap3}}>
 			       {props.Mono(d.Key(ptr+"/id"), "ID", "", d.Issues.At(ptr+"/id"), func() string { return l.ID }, func(v string) { l.ID = v; d.Changed() })}
 			       {props.TextField(d.Key(ptr+"/name"), "Name", "", d.Issues.At(ptr+"/name"), func() string { return l.Name }, func(v string) { l.Name = v; d.Changed() })}
 			       {props.Number(d.Key(ptr+"/default_strength"), "Strength", d.Issues.At(ptr+"/default_strength"),
