@@ -25,6 +25,9 @@ func Template(arch string) *Manifest {
 		Tasks:         append([]string{}, caps.Tasks...),
 		EngineOptions: &engine.Options{FlashAttention: true, RNG: caps.RecommendedRNG},
 	}
+	if arch == "chroma" {
+		m.EngineOptions.ModelArgs = "chroma_use_dit_mask=false"
+	}
 	if caps.SingleFile {
 		m.Components.Model = &Component{Path: File("")}
 	} else {

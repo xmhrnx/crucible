@@ -67,10 +67,16 @@ func guessRole(path string, size int64) (string, string) {
 		return "clip_l", "name contains clip_l"
 	case has("clip_g", "clip-g"):
 		return "clip_g", "name contains clip_g"
-	case has("t5xxl", "t5-xxl", "umt5"):
+	case has("clip_vision", "clip-vision"):
+		return "clip_vision", "CLIP vision encoder"
+	case has("t5xxl", "t5-xxl", "umt5", "byt5", "by-t5"):
 		return "t5xxl", "name contains t5"
-	case has("qwen2.5-vl", "qwen2_5_vl", "qwen2.5vl"):
+	case has("qwen3-4b", "qwen3_4b", "qwen_3_4b"):
+		return "llm", "Qwen3 4B text encoder"
+	case has("qwen2.5-vl", "qwen2_5_vl", "qwen2.5vl", "qwen_2.5_vl"):
 		return "llm", "Qwen2.5-VL text encoder"
+	case has("z_image", "z-image", "chroma-unlocked", "hunyuanvideo1.5", "wan2.1_t2v", "wan2.2_ti2v"):
+		return "diffusion_model", "diffusion model name"
 	}
 	if info, err := manifest.ReadHeader(path); err == nil {
 		for _, t := range info.Tensors {

@@ -107,7 +107,7 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 		if p.InitImage != "" && !slices.Contains(m.Tasks, "img2vid") {
 			return p, errors.New("this video model accepts text only")
 		}
-		return p, p.ValidateVideo()
+		return p, p.ValidateVideo(caps)
 	}
 	return p, nil
 }

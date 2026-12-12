@@ -111,7 +111,7 @@ func Check(m *manifest.Manifest, base string, hw hwinfo.Info, width, height int)
 	if mp <= 0 {
 		mp = 1
 	}
-	wm := workingMemory[m.Architecture]
+	wm, estimated := workingMemory[m.Architecture]
 	ditWork := int64((wm[0] + wm[1]*mp) * gb)
 	teWork := int64(600 << 20)
 	vaeWork := int64((0.6 + 0.4*mp) * gb)
@@ -142,7 +142,9 @@ func Check(m *manifest.Manifest, base string, hw hwinfo.Info, width, height int)
 	}
 	r.GPU = budget
 	torch := m.Backend == "torch"
-	if budget > 0 && hw.Accelerator != "cpu" {
+	if !estimated {
+		r.add(Info, "Working memory unknown", "The model files total %s. Generation requires additional memory that has not been measured for this architecture.", gbs(r.Weights))
+	} else if budget > 0 && hw.Accelerator != "cpu" {
 		checkGPU(&r, hw, opts, torch, budget, te, dit, vae, teWork, ditWork, vaeWork)
 	} else if hw.Accelerator != "cpu" {
 		r.add(Info, "GPU memory unknown", "Set it in Settings → Downloads to get fit warnings for this GPU.")

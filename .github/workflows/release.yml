@@ -1,9 +1,11 @@
-# Manual builds only. When dispatching on a tag, attach artifacts to its release.
-# Preserve manual triggers, Windows NSIS-only packaging and macOS keychain setup
+# Attach builds to published releases. Manual runs on branches only build and test.
+# Preserve release and manual triggers, Windows NSIS-only packaging and macOS keychain setup
 # when refreshing jobs from giode.toml.
 name: release
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:

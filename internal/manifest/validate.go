@@ -40,17 +40,17 @@ func Semantic(m *Manifest) Issues {
 		return is
 	}
 	for _, task := range m.Tasks {
-		if (task == "txt2vid" || task == "img2vid") != caps.Video {
+		if (task == "txt2vid" || task == "img2vid") != caps.Video || (caps.NativeOnly && !slices.Contains(caps.Tasks, task)) {
 			is.add(Error, "/tasks", "%s does not support %s", caps.Label, task)
 		}
 	}
+	if caps.NativeOnly && !m.UsesSDCpp() {
+		is.add(Error, "/backend", "%s requires sdcpp", caps.Label)
+	}
+	if caps.NativeOnly && len(m.Components.VAE.Items) == 0 {
+		is.add(Error, "/components/vae", "%s requires a VAE", caps.Label)
+	}
 	if caps.Video {
-		if !m.UsesSDCpp() {
-			is.add(Error, "/backend", "video generation requires sdcpp")
-		}
-		if len(m.Components.VAE.Items) == 0 {
-			is.add(Error, "/components/vae", "Wan requires a VAE")
-		}
 		if len(m.Stages) > 0 || len(m.Detailers) > 0 || (m.Output != nil && m.Output.KeepAlpha) {
 			is.add(Error, "/architecture", "stages, detailers and keep_alpha require an image model")
 		}

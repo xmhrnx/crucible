@@ -415,7 +415,7 @@ valid names when one is wrong.
 | `scheduler` | `enum` | Noise schedule: `default`, `discrete`, `karras`, `exponential`, `ays`, `gits`, `sgm_uniform`, `simple`, `smoothstep`, `kl_optimal`, `beta`, `lcm`, `bong_tangent`, `logit_normal`, `flux`, `flux2`, plus the sigma presets. PyTorch manifests may also use `ddim_uniform` and `linear_quadratic`; there `ays`, `gits`, `smoothstep`, `bong_tangent` and the sigma presets other than `minimax-h3-image` fall back to `simple`, with a warning in the log. |
 | `width`, `height` | `size` | Output size in pixels. |
 | `seed` | `seed` | Noise seed. |
-| `video_frames` | `int` | Frames per Wan clip, 5–161 in steps of four. Defaults to 33. |
+| `video_frames` | `int` | Frames per video clip, 5–161 in steps of four. Defaults to 33. |
 | `fps` | `int` | Video playback speed, 1–60 frames per second. Defaults to 16. |
 | `batch_count` | `int` | Images per job, each with the next seed. |
 | `strength` | `float` | How much of the init image is replaced (img2img and inpainting), 0 to 1. |
@@ -548,6 +548,9 @@ modes are valid. The authoritative table, with sd.cpp field names and known limi
 
 | Architecture | Components | Text encoder roles | Image modes | Notes |
 | --- | --- | --- | --- | --- |
+| `z-image`, `z-image-turbo` | `diffusion_model`, FLUX `vae` | `llm` (Qwen3 4B) | — | Text to image with stable-diffusion.cpp. Turbo uses 8 steps and CFG 1. |
+| `chroma` | `diffusion_model`, FLUX `vae` | `t5xxl` | — | Text to image with stable-diffusion.cpp. The template sets `engine_options.model_args` to `chroma_use_dit_mask=false` for Chroma Unlocked. |
+| `hunyuan-video-1.5` | `diffusion_model`, `vae` | `llm` (Qwen2.5-VL 7B), `t5xxl` (ByT5 Small GlyphXL) | single, batch | [Video generation](#video-generation) with stable-diffusion.cpp. |
 | `wan` | `diffusion_model`, `vae` | `t5xxl` (UMT5), `clip_vision` for Wan 2.1 I2V | single, batch | [Video generation](#video-generation) with stable-diffusion.cpp. |
 | `sd1` | `model` (or `diffusion_model` + `vae` + encoders) | `clip_l` | single, batch | txt2img, img2img, inpaint. |
 | `sdxl` | `model` (or `diffusion_model` + `vae` + encoders) | `clip_l`, `clip_g` | single, batch | txt2img, img2img, inpaint. |
@@ -568,8 +571,8 @@ Install FFmpeg with the `libx264` encoder on the app's PATH. Start from
 your weights. Run it like any other manifest. At 16 fps, 33 frames take just over
 two seconds to play. Reduce the frame count first if memory is tight.
 
-Use the `sdcpp` backend and a single diffusion model with its matching VAE and
-UMT5-XXL text encoder. Choose a checkpoint for the intended task.
+Use the `sdcpp` backend and a single diffusion model with its matching VAE.
+Choose a checkpoint for the intended task. Wan models use UMT5-XXL as `t5xxl`.
 
 - Wan 2.1 T2V uses `["txt2vid"]` and the Wan 2.1 VAE.
 - Wan 2.1 I2V uses `["img2vid"]`, the Wan 2.1 VAE and a second encoder with role
@@ -579,7 +582,13 @@ UMT5-XXL text encoder. Choose a checkpoint for the intended task.
   The Wan wizard template includes the optional starting frame. Leave it empty
   for text to video. The two-transformer A14B variants are unsupported.
 
-Use dimensions divisible by 32. Each job produces one silent H.264 MP4. A
+- [HunyuanVideo 1.5](../examples/hunyuan-video-1.5.json) uses Qwen2.5-VL 7B as
+  `llm` and ByT5 Small GlyphXL as `t5xxl`. The example uses the 720p T2V checkpoint.
+  For image to video, use an I2V checkpoint, set `tasks` to `["img2vid"]` and
+  add a required starting frame bound to `init_image`.
+
+Use dimensions divisible by 32 for Wan or 16 for HunyuanVideo 1.5.
+Each job produces one silent H.264 MP4. A
 batch of starting images produces one clip per image. The output follows
 `filename_template` with an `.mp4` extension replacing `.png`. History stores
 the job settings. Only PNGs carry an embedded job record.

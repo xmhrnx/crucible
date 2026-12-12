@@ -17,7 +17,7 @@
     "name": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
     "architecture": {
-      "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image", "wan"]
+      "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image", "wan", "z-image", "z-image-turbo", "chroma", "hunyuan-video-1.5"]
     },
     "backend": { "enum": ["sdcpp", "torch", "mlx"], "default": "sdcpp" },
     "tasks": {

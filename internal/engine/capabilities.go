@@ -16,6 +16,7 @@ const (
 // docs/capabilities.md documents; the validator and the manifest wizard
 // read it.
 type Capability struct {
+	NativeOnly      bool // requires the stable-diffusion.cpp backend
 	Video           bool // produces one video per job
 	Key             string
 	Label           string
@@ -73,6 +74,10 @@ func with(base []string, extra ...string) []string {
 	out := append([]string{}, base...)
 	return append(out, extra...)
 }
+
+var videoBinds = []string{"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "init_image", "flow_shift", "video_frames", "fps", "loras"}
+
+var textImageBinds = []string{"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "batch_count", "flow_shift", "loras"}
 
 var capabilities = []Capability{
 	{
@@ -145,10 +150,35 @@ var capabilities = []Capability{
 		PromptHelp:     "Refer to reference images as <Picture 1>, <Picture 2>… in the order they were added.",
 	},
 	{
-		Key: "wan", Label: "Wan 2.1 / 2.2 TI2V", SDCpp: true, Video: true, VAE3D: true,
+		Key: "z-image", Label: "Z-Image", SDCpp: true, NativeOnly: true, Tasks: []string{"generate"},
+		TextEncoders: []string{"llm"}, RequiredRoles: []string{"llm"}, VAECount: 1,
+		Binds: textImageBinds, DefaultSize: "1024x1024", DefaultSteps: 20, DefaultCFG: 5, DefaultSampler: "euler",
+	},
+	{
+		Key: "z-image-turbo", Label: "Z-Image Turbo", SDCpp: true, NativeOnly: true, Tasks: []string{"generate"},
+		TextEncoders: []string{"llm"}, RequiredRoles: []string{"llm"}, VAECount: 1,
+		Binds: textImageBinds, DefaultSize: "1024x1024", DefaultSteps: 8, DefaultCFG: 1, DefaultSampler: "euler",
+		Fixed: map[string]any{"cfg_scale": 1, "sample_steps": 8},
+	},
+	{
+		Key: "chroma", Label: "Chroma", SDCpp: true, NativeOnly: true, Tasks: []string{"generate"},
+		TextEncoders: []string{"t5xxl"}, RequiredRoles: []string{"t5xxl"}, VAECount: 1,
+		Binds: textImageBinds, DefaultSize: "1024x1024", DefaultSteps: 20, DefaultCFG: 4, DefaultSampler: "euler",
+	},
+	{
+		Key: "hunyuan-video-1.5", Label: "HunyuanVideo 1.5", SDCpp: true, NativeOnly: true, Video: true, VAE3D: true,
+		Tasks:        []string{"txt2vid", "img2vid"},
+		TextEncoders: []string{"llm", "t5xxl"}, RequiredRoles: []string{"llm", "t5xxl"}, VAECount: 1,
+		Binds: videoBinds, Modes: []Mode{ModeSingle, ModeBatch},
+		MultipleOf: 16, DefaultSize: "1280x720", SizeOptions: []string{"1280x720", "720x1280", "848x480", "480x848"},
+		DefaultSteps: 20, DefaultCFG: 6, DefaultSampler: "euler",
+		PromptHelp: "Use a T2V checkpoint for text alone or an I2V checkpoint with a starting frame.",
+	},
+	{
+		Key: "wan", NativeOnly: true, Label: "Wan 2.1 / 2.2 TI2V", SDCpp: true, Video: true, VAE3D: true,
 		Tasks:        []string{"txt2vid", "img2vid"},
 		TextEncoders: []string{"t5xxl", "clip_vision"}, RequiredRoles: []string{"t5xxl"},
-		Binds: []string{"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "init_image", "flow_shift", "video_frames", "fps", "loras"},
+		Binds: videoBinds,
 		Modes: []Mode{ModeSingle, ModeBatch}, VAECount: 1,
 		DefaultSize: "832x480", SizeOptions: []string{"832x480", "480x832", "1280x704", "704x1280"},
 		MultipleOf: 32, DefaultSteps: 30, DefaultCFG: 6, DefaultSampler: "euler",

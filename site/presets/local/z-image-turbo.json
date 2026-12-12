@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "z-image-turbo",
+  "name": "Z-Image Turbo",
+  "description": "Eight-step text to image with Qwen3 4B and the FLUX VAE.",
+  "architecture": "z-image-turbo",
+  "backend": "sdcpp",
+  "tasks": [
+    "generate"
+  ],
+  "components": {
+    "diffusion_model": {
+      "path": "./models/z-image-turbo/z_image_turbo-Q3_K.gguf"
+    },
+    "vae": {
+      "path": "./models/z-image-turbo/ae.safetensors"
+    },
+    "text_encoders": [
+      {
+        "role": "llm",
+        "path": "./models/z-image-turbo/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+      }
+    ]
+  },
+  "engine_options": {
+    "flash_attention": true
+  },
+  "fixed": {
+    "sample_method": "euler",
+    "sample_steps": 8,
+    "cfg_scale": 1
+  },
+  "inputs": [
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true,
+      "placeholder": "Describe the image…"
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "options": [
+        "1024x1024",
+        "1152x896",
+        "896x1152",
+        "512x512"
+      ],
+      "default": "1024x1024",
+      "multiple_of": 16
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1
+    }
+  ]
+}

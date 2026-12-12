@@ -292,7 +292,7 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 	if caps.Video && cb.Video == nil {
 		return nil, t, errors.New("missing video encoder")
 	}
-	o, err := generationOptions(p, caps.Video, b.refShortSide())
+	o, err := generationOptions(p, caps, b.refShortSide())
 	if err != nil {
 		return nil, t, err
 	}

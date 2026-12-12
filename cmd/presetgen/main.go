@@ -54,6 +54,9 @@ func main() {
 		log.Fatal(err)
 	}
 	manifest.SetEnv(manifest.Env{ModelsDir: "/models"})
+	if err := writeLocalTemplates(*out); err != nil {
+		log.Fatal(err)
+	}
 	idx := Index{Tiers: Tiers}
 	failed := false
 	for _, m := range cat.Models {

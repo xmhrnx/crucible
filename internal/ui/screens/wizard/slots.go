@@ -1,8 +1,10 @@
 package wizard
 
-import "slices"
+import (
+	"slices"
 
-import "crucible/internal/engine"
+	"crucible/internal/engine"
+)
 
 // slot is a file the wizard asks for.
 type slot struct {
@@ -12,7 +14,7 @@ type slot struct {
 
 var roleLabels = map[string]string{
 	"model": "Checkpoint", "diffusion_model": "Diffusion model", "vae": "VAE", "clip_l": "CLIP-L", "clip_g": "CLIP-G",
-	"t5xxl": "T5-XXL", "llm": "Language model", "llm_vision": "Vision tower (mmproj)", "preview_decoder": "Preview decoder",
+	"clip_vision": "CLIP Vision", "t5xxl": "T5-XXL", "llm": "Language model", "llm_vision": "Vision tower (mmproj)", "preview_decoder": "Preview decoder",
 }
 
 // slotsFor lists the files an architecture needs. Single-file
@@ -23,7 +25,22 @@ func slotsFor(c engine.Capability) []slot {
 	}
 	out := []slot{{"diffusion_model", roleLabels["diffusion_model"], false}, {"vae", roleLabels["vae"], false}}
 	for _, r := range c.TextEncoders {
-		out = append(out, slot{r, roleLabels[r], !contains(c.RequiredRoles, r)})
+		label := roleLabels[r]
+		switch c.Key {
+		case "hunyuan-video-1.5":
+			if r == "t5xxl" {
+				label = "ByT5 Small GlyphXL"
+			} else {
+				label = "Qwen2.5-VL 7B"
+			}
+		case "z-image", "z-image-turbo":
+			label = "Qwen3 4B"
+		case "wan":
+			if r == "t5xxl" {
+				label = "UMT5-XXL"
+			}
+		}
+		out = append(out, slot{r, label, !contains(c.RequiredRoles, r)})
 	}
 	return append(out, slot{"preview_decoder", roleLabels["preview_decoder"], true})
 }

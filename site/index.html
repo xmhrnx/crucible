@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crucible · Local AI image models, forged on your machine</title>
-<meta name="description" content="A fast native app for running AI image models locally: SDXL, FLUX, Qwen Image, MiniMax H3. No node graph, no Python to install. Ready-made setups for every GPU.">
+<title>Crucible · Local AI image and video generation</title>
+<meta name="description" content="Run image and video models locally with Crucible. Find a preset for your GPU or use your own weights for Z-Image, Chroma, Wan and HunyuanVideo.">
 <meta name="theme-color" content="#0f0d0c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +21,7 @@
     <span>Crucible</span>
   </a>
   <nav>
+    <a href="#templates">Models</a>
     <a href="#features">Features</a>
     <a href="#presets">Presets</a>
     <a href="#matrix">Compatibility</a>
@@ -36,14 +37,15 @@
   <section class="hero">
     <div class="hero-copy">
       <p class="eyebrow"><span class="dot"></span> Native · Local · No node graph</p>
-      <h1>Forge images<br><span class="molten">on your own machine.</span></h1>
-      <p class="lede">Crucible runs today's best open image models — SDXL, FLUX, Qwen Image, MiniMax H3 — in a fast native app. Pick a setup made for your GPU, press Download, and generate. The engines install themselves.</p>
+      <h1>Images and video<br><span class="molten">on your GPU.</span></h1>
+      <p class="lede">Create images with FLUX or Z-Image. Turn a prompt or a starting frame into a clip with Wan. Crucible runs the models locally and keeps your jobs in one queue.</p>
       <div class="cta">
         <a class="btn btn-primary" href="https://github.com/xmhrnx/crucible/releases">Get Crucible</a>
-        <a class="btn btn-ghost" href="#presets">Find your GPU's setup →</a>
+        <a class="btn btn-ghost" href="#presets">GPU presets</a>
+        <a class="btn btn-ghost" href="#templates">Model templates →</a>
       </div>
       <ul class="platforms" aria-label="Platforms">
-        <li>macOS · Apple silicon (Metal)</li><li>Windows · CUDA / Vulkan</li><li>Linux · Vulkan / CUDA</li>
+        <li>macOS · Apple silicon (Metal)</li><li>Windows · CUDA / Vulkan</li><li>Linux · Vulkan / CPU</li>
       </ul>
     </div>
 
@@ -78,14 +80,83 @@
   </section>
 
   <section class="stats" aria-label="At a glance">
-    <div><strong data-count="models">7</strong><span>models, ready to run</span></div>
+    <div><strong data-count="models">7</strong><span>models with GPU presets</span></div>
     <div><strong data-count="tiers">30</strong><span>GPU tiers tuned</span></div>
-    <div><strong data-count="presets">210</strong><span>ready-made setups</span></div>
-    <div><strong>0</strong><span>Python installs to babysit</span></div>
+    <div><strong data-count="presets">210</strong><span>GPU presets</span></div>
+    <div><strong data-count="templates">6</strong><span>local templates</span></div>
+  </section>
+
+  <section id="templates" aria-labelledby="templates-heading">
+    <div class="section-head">
+      <h2 id="templates-heading">Use your own weights</h2>
+      <p>Choose a template, set the file paths in the JSON and import it into Crucible. These templates use stable-diffusion.cpp in the <a href="https://github.com/xmhrnx/crucible#build">latest source build</a>. Video export requires FFmpeg with <code>libx264</code>.</p>
+      <p>Need automatic downloads? <a href="#presets">Browse GPU presets ↓</a></p>
+    </div>
+    <div class="tiers" id="template-filters" role="group" aria-label="Filter model templates" hidden>
+      <button class="tier" data-filter="all" aria-pressed="true">All</button>
+      <button class="tier" data-filter="image" aria-pressed="false">Images</button>
+      <button class="tier" data-filter="video" aria-pressed="false">Video</button>
+    </div>
+    <div class="grid">
+      <article class="card" data-kind="video">
+        <span>Text or image → video</span>
+        <h3>Wan 2.2 TI2V</h3>
+        <p>Animate a starting frame or begin with a prompt. Uses the 5B checkpoint and Wan 2.2 VAE.</p>
+        <div>
+          <a class="btn btn-ghost" href="presets/local/wan-2.2-ti2v.json" download aria-label="Download Wan 2.2 TI2V template">Download JSON</a>
+          <a href="https://github.com/leejet/stable-diffusion.cpp/blob/0915ceba368f3413fd964639d7a23843795b59a9/docs/models/wan.md" aria-label="Wan 2.2 TI2V model files">Model files ↗</a>
+        </div>
+      </article>
+      <article class="card" data-kind="video">
+        <span>Text → video</span>
+        <h3>HunyuanVideo 1.5</h3>
+        <p>Generate a 1280×720 clip with the 720p text checkpoint, Qwen2.5-VL and ByT5.</p>
+        <div>
+          <a class="btn btn-ghost" href="presets/local/hunyuan-video-1.5.json" download aria-label="Download HunyuanVideo 1.5 template">Download JSON</a>
+          <a href="https://github.com/leejet/stable-diffusion.cpp/blob/0915ceba368f3413fd964639d7a23843795b59a9/docs/models/hunyuan_video.md" aria-label="HunyuanVideo 1.5 model files">Model files ↗</a>
+        </div>
+      </article>
+      <article class="card" data-kind="video">
+        <span>Text → video</span>
+        <h3>Wan 2.1</h3>
+        <p>Start with a short 832×480 clip using the 1.3B checkpoint and UMT5-XXL.</p>
+        <div>
+          <a class="btn btn-ghost" href="presets/local/wan-2.1-t2v.json" download aria-label="Download Wan 2.1 template">Download JSON</a>
+          <a href="https://github.com/leejet/stable-diffusion.cpp/blob/0915ceba368f3413fd964639d7a23843795b59a9/docs/models/wan.md" aria-label="Wan 2.1 model files">Model files ↗</a>
+        </div>
+      </article>
+      <article class="card" data-kind="image">
+        <span>Text → image</span>
+        <h3>Z-Image Turbo</h3>
+        <p>Try a prompt in eight steps. This distilled model uses Qwen3 4B and a fixed CFG of 1.</p>
+        <div>
+          <a class="btn btn-ghost" href="presets/local/z-image-turbo.json" download aria-label="Download Z-Image Turbo template">Download JSON</a>
+          <a href="https://github.com/leejet/stable-diffusion.cpp/blob/0915ceba368f3413fd964639d7a23843795b59a9/docs/models/z_image.md" aria-label="Z-Image Turbo model files">Model files ↗</a>
+        </div>
+      </article>
+      <article class="card" data-kind="image">
+        <span>Text → image</span>
+        <h3>Z-Image</h3>
+        <p>Adjust the step count, guidance and negative prompt with the base model and Qwen3 4B.</p>
+        <div>
+          <a class="btn btn-ghost" href="presets/local/z-image.json" download aria-label="Download Z-Image template">Download JSON</a>
+          <a href="https://github.com/leejet/stable-diffusion.cpp/blob/0915ceba368f3413fd964639d7a23843795b59a9/docs/models/z_image.md" aria-label="Z-Image model files">Model files ↗</a>
+        </div>
+      </article>
+      <article class="card" data-kind="image">
+        <span>Text → image</span>
+        <h3>Chroma</h3>
+        <p>Pair Chroma Unlocked with T5-XXL and the FLUX VAE. Start at 1024×1024 and CFG 4.</p>
+        <div>
+          <a class="btn btn-ghost" href="presets/local/chroma.json" download aria-label="Download Chroma template">Download JSON</a>
+          <a href="https://github.com/leejet/stable-diffusion.cpp/blob/0915ceba368f3413fd964639d7a23843795b59a9/docs/models/chroma.md" aria-label="Chroma model files">Model files ↗</a>
+        </div>
+      </article>
+    </div>
   </section>
 
   <section id="features" class="features">
-    <h2>Everything ComfyUI's engine can do.<br><span class="dim">None of the wiring.</span></h2>
+    <h2>From the first download<br><span class="dim">to the final frame.</span></h2>
     <div class="grid">
       <article class="card">
         <div class="ico">⚙︎</div>
@@ -104,7 +175,7 @@
       </article>
       <article class="card">
         <div class="ico">{ }</div>
-        <h3>Manifests, not graphs</h3>
+        <h3>One manifest per model</h3>
         <p>One JSON file describes a model, its files and the form you see. Per-GPU variants, download links and presets live right in it.</p>
       </article>
       <article class="card">
@@ -114,8 +185,8 @@
       </article>
       <article class="card">
         <div class="ico">◐</div>
-        <h3>Two engines, one app</h3>
-        <p>Native stable-diffusion.cpp for speed and low memory, or ComfyUI's engine through PyTorch, headless. Switch per manifest.</p>
+        <h3>Generate from your browser</h3>
+        <p>Start the built-in web server to queue jobs, clear input files in one click and play clips in the gallery.</p>
       </article>
     </div>
   </section>
@@ -130,7 +201,7 @@
 
   <section id="presets" class="presets">
     <div class="section-head">
-      <h2>Setups for every GPU</h2>
+      <h2>Find a GPU preset</h2>
       <p>Each one is a ready manifest with download links, sizes and checksums, tuned for that much memory with the same fit estimate the app uses. Assumes the system RAM shown.</p>
     </div>
     <div class="models" id="model-tabs" role="tablist" aria-label="Model"></div>
@@ -144,7 +215,7 @@
   <section id="matrix" class="matrix-sec">
     <div class="section-head">
       <h2>What runs where</h2>
-      <p>Every model on every tier, at a glance. Click a cell to open that setup.</p>
+      <p>Compare the GPU presets across memory tiers. Select a cell to open the matching setup.</p>
     </div>
     <div class="legend" id="legend"></div>
     <div class="matrix-wrap"><table class="matrix" id="matrix-table"></table></div>
@@ -187,7 +258,7 @@
 
   <section class="closing">
     <svg class="big-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#crucible-mark"/></svg>
-    <h2>Your GPU. Your models. Your images.</h2>
+    <h2>Create on your own machine.</h2>
     <a class="btn btn-primary" href="https://github.com/xmhrnx/crucible/releases">Get Crucible</a>
   </section>
 </main>

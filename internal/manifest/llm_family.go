@@ -8,9 +8,12 @@ import (
 // llmEncoders names the language model each architecture encodes prompts
 // with, for the message when the llm slot holds a different one.
 var llmEncoders = map[string]string{
-	"qwen-image":       "Qwen2.5-VL 7B (Qwen-Image) or Qwen3-VL 8B (Qwen-Image 2.1)",
-	"qwen-image-edit":  "Qwen2.5-VL 7B",
-	"minimax-h3-image": "qwen3vl_32b_minimax_h3 (or Qwen3-VL 4B/8B with a text connector)",
+	"z-image":           "Qwen3 4B",
+	"z-image-turbo":     "Qwen3 4B",
+	"hunyuan-video-1.5": "Qwen2.5-VL 7B",
+	"qwen-image":        "Qwen2.5-VL 7B (Qwen-Image) or Qwen3-VL 8B (Qwen-Image 2.1)",
+	"qwen-image-edit":   "Qwen2.5-VL 7B",
+	"minimax-h3-image":  "qwen3vl_32b_minimax_h3 (or Qwen3-VL 4B/8B with a text connector)",
 }
 
 // isQwen35 reports whether a header is a Qwen 3.5 language model: its

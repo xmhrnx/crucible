@@ -72,6 +72,10 @@ const gb = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6)
     "Edit <Picture 1>: turn the café sign into neon that reads CRUCIBLE",
     "Isometric forge workshop, glowing crucible, tiny brass robots, 35mm",
   ];
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    t.textContent = lines[0];
+    return;
+  }
   let i = 0, j = 0, del = false;
   (function step() {
     const s = lines[i];
@@ -107,6 +111,18 @@ function highlight(json) {
 }
 const sample = $("#schema-sample code");
 if (sample) sample.innerHTML = highlight(sample.textContent);
+
+/* ---------- local model templates ---------- */
+const templates = document.querySelectorAll("#templates [data-kind]");
+const filters = $("#template-filters");
+filters.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-filter]");
+  if (!button) return;
+  const kind = button.dataset.filter;
+  for (const option of filters.children) option.setAttribute("aria-pressed", String(option === button));
+  for (const card of templates) card.hidden = kind !== "all" && card.dataset.kind !== kind;
+});
+filters.hidden = false;
 
 /* ---------- presets ---------- */
 const state = { model: null, vendor: "nvidia", tier: null };
@@ -234,9 +250,10 @@ function renderMatrix() {
 }
 
 function countUp() {
-  const vals = { models: INDEX.models.length, tiers: INDEX.tiers.length, presets: INDEX.models.length * INDEX.tiers.length };
+  const vals = { templates: templates.length, models: INDEX.models.length, tiers: INDEX.tiers.length, presets: INDEX.models.length * INDEX.tiers.length };
   document.querySelectorAll("[data-count]").forEach((n) => {
     const to = vals[n.dataset.count];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { n.textContent = to; return; }
     const t0 = performance.now();
     (function tick(now) {
       const k = Math.min(1, (now - t0) / 1200);

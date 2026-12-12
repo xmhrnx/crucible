@@ -3,6 +3,8 @@ package manifest
 import (
 	"path/filepath"
 	"testing"
+
+	"crucible/internal/engine"
 )
 
 func TestExamplesValidate(t *testing.T) {
@@ -38,7 +40,8 @@ func TestRoundTrip(t *testing.T) {
 }
 
 func TestTemplatesValidate(t *testing.T) {
-	for _, arch := range []string{"sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image", "wan"} {
+	for _, caps := range engine.Capabilities() {
+		arch := caps.Key
 		m := Template(arch)
 		m.ID = "t"
 		fillPaths(m)
@@ -96,5 +99,24 @@ func TestPruneEmptyOptional(t *testing.T) {
 	m.Components.TextEncoders[0].Path = File("")
 	if PruneEmptyOptional(m) {
 		t.Fatal("pruned the required llm slot")
+	}
+}
+
+func TestLocalModelRequirements(t *testing.T) {
+	for _, arch := range []string{"chroma", "z-image", "z-image-turbo", "hunyuan-video-1.5", "wan"} {
+		t.Run(arch, func(t *testing.T) {
+			m := Template(arch)
+			fillPaths(m)
+			m.Backend = "torch"
+			m.Tasks = []string{"edit"}
+			m.Components.VAE.Items = nil
+			m.Components.TextEncoders = nil
+			issues := Semantic(m)
+			for _, path := range []string{"/backend", "/tasks", "/components/vae", "/components/text_encoders"} {
+				if len(issues.Exactly(path)) == 0 {
+					t.Errorf("missing error at %s: %v", path, issues)
+				}
+			}
+		})
 	}
 }

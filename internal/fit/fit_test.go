@@ -58,3 +58,10 @@ func TestFit(t *testing.T) {
 		t.Fatalf("sdxl 24 GB: %s", titles(r))
 	}
 }
+
+func TestUnmeasuredModel(t *testing.T) {
+	r := Check(manifest.Template("hunyuan-video-1.5"), t.TempDir(), hwinfo.Info{Accelerator: "cuda", VRAM: 24 * gb, RAM: 32 * gb}, 1280, 720)
+	if strings.Contains(titles(r), "Fits") || !strings.Contains(titles(r), "Working memory unknown") {
+		t.Fatalf("unexpected fit estimate: %s", titles(r))
+	}
+}

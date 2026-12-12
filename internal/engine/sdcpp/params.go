@@ -28,10 +28,10 @@ func (g *generation) free() {
 	g.owned = nil
 }
 
-func generationOptions(p engine.Params, video bool, refShort int) (*generation, error) {
+func generationOptions(p engine.Params, caps engine.Capability, refShort int) (*generation, error) {
 	g := new(generation)
-	if video {
-		if err := p.ValidateVideo(); err != nil {
+	if caps.Video {
+		if err := p.ValidateVideo(caps); err != nil {
 			return nil, err
 		}
 		g.p = C.sd_vid_gen_opt_create()

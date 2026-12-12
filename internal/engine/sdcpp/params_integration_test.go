@@ -15,19 +15,27 @@ func TestGenerationOptions(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name  string
-		video bool
+		arch  string
 		image string
 	}{
-		{"image", false, ""},
-		{"txt2vid", true, ""},
-		{"img2vid", true, "../../../assets/icon.png"},
+		{"image", "sdxl", ""},
+		{"z-image", "z-image", ""},
+		{"z-image-turbo", "z-image-turbo", ""},
+		{"chroma", "chroma", ""},
+		{"txt2vid", "wan", ""},
+		{"img2vid", "wan", "../../../assets/icon.png"},
+		{"hunyuan", "hunyuan-video-1.5", "../../../assets/icon.png"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := engine.Params{Prompt: "Clouds", Width: 256, Height: 256, Seed: 42, SampleMethod: "euler", SampleSteps: 10, CFGScale: 6, InitImage: tc.image, BatchCount: 1}
-			if tc.video {
+			caps, _ := engine.Lookup(tc.arch)
+			if caps.Video {
 				p.VideoFrames, p.FPS, p.FlowShift = 33, 16, 3
 			}
-			g, err := generationOptions(p, tc.video, 0)
+			if tc.arch == "hunyuan-video-1.5" {
+				p.Width, p.Height = 1280, 720
+			}
+			g, err := generationOptions(p, caps, 0)
 			if err != nil {
 				t.Fatal(err)
 			}

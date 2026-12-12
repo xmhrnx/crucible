@@ -34,6 +34,9 @@ Load-time options map to context keys: components to `model_path`, `diffusion_mo
 
 | Architecture | Components | Text encoder roles | Modes | Max refs | Extra binds |
 | --- | --- | --- | --- | --- | --- |
+| `z-image`, `z-image-turbo` | `diffusion_model`, `vae` | `llm` | — | — | `flow_shift` |
+| `chroma` | `diffusion_model`, `vae` | `t5xxl` | — | — | `flow_shift` |
+| `hunyuan-video-1.5` | `diffusion_model`, `vae` | `llm`, `t5xxl` | single, batch | — | Same binds as `wan` |
 | `wan` | `diffusion_model`, `vae` | `t5xxl`, `clip_vision` for 2.1 I2V | single, batch | — | `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`, `sample_method`, `scheduler`, `width`, `height`, `seed`, `init_image`, `flow_shift`, `video_frames`, `fps`, `loras` |
 | `sd1` | `model` or `diffusion_model` + `vae` | `clip_l` | single, batch | — | `clip_skip` |
 | `sdxl` | `model` or `diffusion_model` + `vae` | `clip_l`, `clip_g` | single, batch | — | `clip_skip` |
@@ -44,9 +47,10 @@ Load-time options map to context keys: components to `model_path`, `diffusion_mo
 | `qwen-image-edit` | `diffusion_model`, `vae` | `llm`, `llm_vision` | single, batch, multi_ref | 3 | `flow_shift`, `ref_images` |
 | `minimax-h3-image` | `diffusion_model`, `vae` | `llm`, `llm_vision` (optional) | single, batch, multi_ref | 16 | see below |
 
-Every image architecture except `minimax-h3-image` also takes: `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`,
-`sample_method`, `scheduler`, `width`, `height`, `seed`, `batch_count`, `strength`, `eta`,
-`init_image`, `mask`, `loras`.
+Image architectures other than `minimax-h3-image` accept `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`,
+`sample_method`, `scheduler`, `width`, `height`, `seed`, `batch_count` and `loras`.
+Those with image inputs also accept `strength`, `eta`, `init_image` and `mask`.
+Z-Image, Z-Image Turbo, Chroma and both video families require stable-diffusion.cpp.
 
 ## Known limits (to measure with the pinned version)
 
