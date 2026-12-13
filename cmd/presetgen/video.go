@@ -14,16 +14,17 @@ import (
 //go:embed video.json
 var videoFiles []byte
 
-// Video memory depends on clip length. Publish one manifest per checkpoint,
-// separate from the image-only GPU fit matrix.
+// Direct links keep the original clip defaults. All tiers share the same
+// verified files, so the index only lists those files once per checkpoint.
 type IndexVideo struct {
-	ID       string      `json:"id"`
-	Name     string      `json:"name"`
-	File     string      `json:"file"`
-	Download int64       `json:"download"`
-	Size     string      `json:"size"`
-	Options  []string    `json:"options"`
-	Files    []IndexFile `json:"files"`
+	ID       string                 `json:"id"`
+	Name     string                 `json:"name"`
+	File     string                 `json:"file"`
+	Download int64                  `json:"download"`
+	Size     string                 `json:"size"`
+	Options  []string               `json:"options"`
+	Files    []IndexFile            `json:"files"`
+	Presets  map[string]IndexPreset `json:"presets"`
 }
 
 type videoModel struct {
@@ -82,6 +83,14 @@ func writeVideos(out string) ([]IndexVideo, error) {
 		}
 		if err := writeFile(dest, raw); err != nil {
 			return nil, err
+		}
+		entry.Presets = make(map[string]IndexPreset, len(Tiers))
+		for _, tier := range Tiers {
+			p, err := writeVideoPreset(out, m, tier, entry.Size, entry.Download)
+			if err != nil {
+				return nil, fmt.Errorf("%s %s: %w", m.ID, tier.ID, err)
+			}
+			entry.Presets[tier.ID] = p
 		}
 		videos = append(videos, entry)
 	}

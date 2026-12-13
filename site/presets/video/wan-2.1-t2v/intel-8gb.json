@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "wan-2.1-t2v-intel-8gb",
+  "name": "Wan 2.1 · Text to video · 1.3B · Intel Arc 8 GB",
+  "description": "Intel Arc 8 GB (Arc A750, A580) with 16 GB system RAM · 17 frames · Estimated fit — Runs, with compromises. Generate a silent MP4. Requires FFmpeg with libx264 on PATH.",
+  "architecture": "wan",
+  "backend": "sdcpp",
+  "tasks": [
+    "txt2vid"
+  ],
+  "components": {
+    "diffusion_model": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors",
+        "sha256": "be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5",
+        "size": 2838303560
+      }
+    },
+    "vae": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors",
+        "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+        "size": 253815318
+      }
+    },
+    "text_encoders": [
+      {
+        "role": "t5xxl",
+        "download": {
+          "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors",
+          "sha256": "7b8850f1961e1cf8a77cca4c964a358d303f490833c6c087d0cff4b2f99db2af",
+          "size": 11366399385
+        }
+      }
+    ]
+  },
+  "engine_options": {
+    "flash_attention": true,
+    "keep_text_encoder_on_cpu": true
+  },
+  "fixed": {
+    "flow_shift": 3,
+    "sample_method": "euler"
+  },
+  "inputs": [
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true,
+      "placeholder": "Describe the scene and motion…"
+    },
+    {
+      "id": "negative",
+      "type": "text",
+      "bind": "negative_prompt",
+      "label": "Negative prompt",
+      "advanced": true,
+      "multiline": true
+    },
+    {
+      "id": "video_frames",
+      "type": "int",
+      "bind": "video_frames",
+      "label": "Frames",
+      "help": "Use 4n + 1 frames, e.g. 17, 33 or 81.",
+      "default": 17,
+      "min": 5,
+      "max": 161,
+      "step": 4
+    },
+    {
+      "id": "fps",
+      "type": "int",
+      "bind": "fps",
+      "label": "Frames per second",
+      "default": 16,
+      "min": 1,
+      "max": 60
+    },
+    {
+      "id": "steps",
+      "type": "int",
+      "bind": "sample_steps",
+      "label": "Steps",
+      "default": 30,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "id": "cfg",
+      "type": "float",
+      "bind": "cfg_scale",
+      "label": "CFG scale",
+      "default": 6,
+      "min": 1,
+      "max": 20,
+      "step": 0.1
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "default": "832x480",
+      "options": [
+        "832x480",
+        "480x832"
+      ],
+      "multiple_of": 32
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1
+    }
+  ]
+}

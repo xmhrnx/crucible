@@ -88,7 +88,7 @@ func main() {
 	if failed {
 		os.Exit(1)
 	}
-	fmt.Printf("wrote %d models × %d tiers and %d video manifests to %s\n", len(cat.Models), len(Tiers), len(videos), *out)
+	fmt.Printf("wrote %d image and %d video models × %d tiers to %s\n", len(cat.Models), len(videos), len(Tiers), *out)
 }
 
 func writeFile(path string, b []byte) error {
@@ -121,7 +121,7 @@ type IndexPreset struct {
 	Summary  string      `json:"summary"`
 	Download int64       `json:"download"`
 	Size     string      `json:"size"`
-	Files    []IndexFile `json:"files"`
+	Files    []IndexFile `json:"files,omitempty"`
 	Options  []string    `json:"options"`
 	Notes    []fit.Note  `json:"notes"`
 }

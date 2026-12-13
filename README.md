@@ -48,7 +48,12 @@ files in the manifest wizard. These models use stable-diffusion.cpp.
 ## Video generation
 
 Select **Video** under [Find a GPU preset](https://xmhrnx.github.io/crucible/#presets/video).
-Download a manifest, import it and choose **Download** in Crucible. Wan 2.1 and HunyuanVideo 1.5 have separate
+Choose your GPU and memory size or select a cell in the [compatibility table](https://xmhrnx.github.io/crucible/#matrix).
+The fit estimate uses the preset’s resolution and frame count. Longer clips need
+more memory. All tiers for a checkpoint use the same model files.
+
+Download the manifest, import it and choose **Download** in Crucible.
+Wan 2.1 and HunyuanVideo 1.5 have separate
 text and image checkpoints. Wan 2.2 TI2V accepts either input. The manifests
 include the weight URLs, file sizes and SHA-256 checksums.
 

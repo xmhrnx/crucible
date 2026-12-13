@@ -5,7 +5,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 jq -sr '[.[] | .components | (.diffusion_model, .vae, .text_encoders[]) | .download |
-  [.url, .size, .sha256]] | unique[] | @tsv' site/presets/video/*.json > "$tmp/files"
+  [.url, .size, .sha256]] | unique[] | @tsv' site/presets/video/*.json site/presets/video/*/*.json > "$tmp/files"
 test -s "$tmp/files"
 while read -r url size sha; do
   name=${url##*/}

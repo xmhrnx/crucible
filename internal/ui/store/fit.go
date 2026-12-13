@@ -32,12 +32,19 @@ func (s *Store) Machine() hwinfo.Info {
 // rechecked at most every two seconds.
 func (s *Store) Fit(f *Form) fit.Report {
 	w, h := formSize(f)
+	frames := 0
+	for _, input := range f.Manifest.Inputs {
+		if input.Bind.First() == "video_frames" {
+			frames, _ = f.Values[input.ID].(int)
+			break
+		}
+	}
 	hw := s.Machine()
-	key := fmt.Sprintf("%s|%dx%d|%d|%s|%d", f.Path, w, h, hw.VRAM, hw.Accelerator, f.Rev)
+	key := fmt.Sprintf("%s|%dx%dx%d|%d|%s|%d", f.Path, w, h, frames, hw.VRAM, hw.Accelerator, f.Rev)
 	if c, ok := s.fits[f.Path]; ok && c.key == key && time.Since(c.at) < 2*time.Second {
 		return c.report
 	}
-	r := fit.Check(f.Manifest, filepath.Dir(f.Path), hw, w, h)
+	r := fit.CheckClip(f.Manifest, filepath.Dir(f.Path), hw, w, h, frames)
 	if s.fits == nil {
 		s.fits = map[string]fitCache{}
 	}

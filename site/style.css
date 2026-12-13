@@ -287,6 +287,7 @@ h1 { font-size: clamp(42px, 6.4vw, 82px); line-height: .98; font-weight: 700; }
 .matrix thead .vend th { font: 600 12px var(--font); text-align: left; padding: 4px 6px 0; color: var(--c); }
 .matrix thead .mem th { font: 500 11px var(--mono); padding: 2px 0 6px; }
 .matrix tbody th { text-align: right; padding-right: 10px; font: 600 13px var(--display); color: var(--text); position: sticky; left: 0; background: rgba(11, 10, 9, .96); z-index: 1; }
+.matrix tbody th small { display: block; color: var(--muted); font: 400 11px var(--font); }
 .matrix td { padding: 0; }
 .cell { display: block; width: 100%; min-width: 30px; height: 30px; border: 0; border-radius: 6px; cursor: pointer; background: var(--v); opacity: .82; transition: transform .15s, opacity .15s, box-shadow .15s; }
 .cell:hover, .cell:focus-visible { opacity: 1; transform: scale(1.18); box-shadow: 0 0 18px var(--v); outline: none; position: relative; z-index: 2; }
@@ -332,6 +333,9 @@ footer a { color: var(--muted); }
   #preset-type button { flex: 1; padding: 11px 8px; }
   .models { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .model { padding: 12px; overflow-wrap: anywhere; }
+  .matrix-wrap { scroll-padding-inline-start: 128px; }
+  .matrix tbody th { white-space: normal; min-width: 112px; max-width: 112px; font-size: 12px; }
+  .matrix .cell { height: 38px; min-width: 36px; }
   .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actions .btn { justify-content: center; padding: 11px 4px; }
   .actions .btn-primary { grid-column: 1 / -1; }

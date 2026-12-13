@@ -65,3 +65,30 @@ func TestUnmeasuredModel(t *testing.T) {
 		t.Fatalf("unexpected fit estimate: %s", titles(r))
 	}
 }
+
+func TestClipMemory(t *testing.T) {
+	hw := hwinfo.Info{Accelerator: "cuda", VRAM: 16 * gb, RAM: 32 * gb}
+	m := &manifest.Manifest{Architecture: "wan", EngineOptions: &engine.Options{FlashAttention: true},
+		Components: manifest.Components{
+			DiffusionModel: &manifest.Component{Download: dl("diffusion.safetensors", 5*gb)},
+			VAE:            manifest.One(manifest.Component{Download: dl("vae.safetensors", gb)}),
+			TextEncoders:   []manifest.TextEncoder{{Role: "t5xxl", Download: dl("te.safetensors", 4*gb)}},
+		}}
+	short := CheckClip(m, "", hw, 832, 480, 17)
+	long := CheckClip(m, "", hw, 832, 480, 33)
+	large := CheckClip(m, "", hw, 1280, 704, 33)
+	if short.Worst != OK || short.Diffusion >= long.Diffusion || long.Diffusion >= large.Diffusion || short.Weights != large.Weights {
+		t.Fatalf("unexpected memory scaling: %v, %v, %v", short, long, large)
+	}
+	if r := CheckClip(m, "", hw, 1280, 704, 161); r.Worst != Error {
+		t.Errorf("large clip should exceed budget: %v", r)
+	}
+	hw = hwinfo.Info{Unified: true, Accelerator: "metal", VRAM: 12 * gb, RAM: 16 * gb}
+	if r := CheckClip(m, "", hw, 832, 480, 33); r.Worst != Error {
+		t.Errorf("must account for shared memory: %v", r)
+	}
+	m.Components.DiffusionModel.Download.Size = 0
+	if r := CheckClip(m, "", hw, 832, 480, 33); !strings.Contains(titles(r), "Working memory unknown") {
+		t.Errorf("missing size gave a fit verdict: %v", r)
+	}
+}

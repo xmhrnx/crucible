@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "id": "hunyuan-video-1.5-t2v-amd-24gb",
+  "name": "HunyuanVideo 1.5 · Text to video · 720p · AMD 24 GB",
+  "description": "AMD 24 GB (RX 7900 XTX) with 64 GB system RAM · 33 frames · Estimated fit — Fits one model at a time. Generate a 720p MP4 from text. Requires FFmpeg with libx264 on PATH.",
+  "architecture": "hunyuan-video-1.5",
+  "backend": "sdcpp",
+  "tasks": [
+    "txt2vid"
+  ],
+  "components": {
+    "diffusion_model": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/diffusion_models/hunyuanvideo1.5_720p_t2v_fp16.safetensors",
+        "sha256": "4f05e2a31b51b7ddee3ef336d234e0932001cbdc85887da15451069fda3e1d05",
+        "size": 16653368128
+      }
+    },
+    "vae": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/vae/hunyuanvideo15_vae_fp16.safetensors",
+        "sha256": "e7c3091949c27e2d55ae6d5df917b99dadfebbf308e5a50d0ade0d16c90297ae",
+        "size": 2521292758
+      }
+    },
+    "text_encoders": [
+      {
+        "role": "llm",
+        "download": {
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b.safetensors",
+          "sha256": "cfafd739459bc86257397259f612a9aee88e5b98e85b5c0d0d1717e898b3463a",
+          "size": 16584415576
+        }
+      },
+      {
+        "role": "t5xxl",
+        "download": {
+          "url": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/byt5_small_glyphxl_fp16.safetensors",
+          "sha256": "516910bb4c9b225370290e40585d1b0e6c8cd3583690f7eec2f7fb593990fb48",
+          "size": 438643184
+        }
+      }
+    ]
+  },
+  "engine_options": {
+    "flash_attention": true
+  },
+  "fixed": {
+    "sample_method": "euler"
+  },
+  "inputs": [
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true,
+      "placeholder": "Describe the scene and motion…"
+    },
+    {
+      "id": "negative",
+      "type": "text",
+      "bind": "negative_prompt",
+      "label": "Negative prompt",
+      "advanced": true,
+      "multiline": true
+    },
+    {
+      "id": "video_frames",
+      "type": "int",
+      "bind": "video_frames",
+      "label": "Frames",
+      "help": "Use 4n + 1 frames, e.g. 17, 33 or 81.",
+      "default": 33,
+      "min": 5,
+      "max": 161,
+      "step": 4
+    },
+    {
+      "id": "fps",
+      "type": "int",
+      "bind": "fps",
+      "label": "Frames per second",
+      "default": 16,
+      "min": 1,
+      "max": 60
+    },
+    {
+      "id": "steps",
+      "type": "int",
+      "bind": "sample_steps",
+      "label": "Steps",
+      "default": 20,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "id": "cfg",
+      "type": "float",
+      "bind": "cfg_scale",
+      "label": "CFG scale",
+      "default": 6,
+      "min": 1,
+      "max": 20,
+      "step": 0.1
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "default": "1280x720",
+      "options": [
+        "1280x720",
+        "720x1280",
+        "848x480",
+        "480x848"
+      ],
+      "multiple_of": 16
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1
+    }
+  ]
+}

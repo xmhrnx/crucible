@@ -1,12 +1,15 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"crucible/internal/fit"
 	"crucible/internal/jobs"
 	"crucible/internal/manifest"
 )
@@ -70,5 +73,62 @@ func TestVideoManifests(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestVideoTiers(t *testing.T) {
+	out := t.TempDir()
+	videos, err := writeVideos(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range videos {
+		base, err := manifest.Load(filepath.Join(out, v.File))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(v.Presets) != len(Tiers) {
+			t.Fatalf("%s: got %d tiers", v.ID, len(v.Presets))
+		}
+		for _, tier := range Tiers {
+			t.Run(v.ID+"/"+tier.ID, func(t *testing.T) {
+				p := v.Presets[tier.ID]
+				if p.File != "video/"+v.ID+"/"+tier.ID+".json" || p.Download != v.Download ||
+					p.Summary == "" || p.Summary != verdictText[p.Verdict] || len(p.Notes) == 0 {
+					t.Fatalf("incomplete preset: %+v", p)
+				}
+				doc, err := manifest.Load(filepath.Join(out, p.File))
+				if err != nil {
+					t.Fatal(err)
+				}
+				m := doc.Manifest
+				if m.ID != v.ID+"-"+tier.ID || !reflect.DeepEqual(m.Components, base.Manifest.Components) ||
+					!slices.Equal(m.Tasks, base.Manifest.Tasks) {
+					t.Fatal("wrong preset identity, components or tasks")
+				}
+				var inputs []string
+				if !slices.Contains(m.Tasks, "txt2vid") {
+					inputs = []string{"start.png"}
+				}
+				job, err := jobs.Resolve(m, out, jobs.Defaults(m), inputs, 1)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Contains(p.Options, fmt.Sprintf("%d frames", job.VideoFrames)) ||
+					p.Size != fmt.Sprintf("%dx%d", job.Width, job.Height) {
+					t.Fatalf("website defaults differ from the clip: %v, %s", p.Options, p.Size)
+				}
+				r := fit.CheckClip(m, out, tier.Info(), job.Width, job.Height, job.VideoFrames)
+				if r.Unknown != 0 || verdict(r) != p.Verdict {
+					t.Errorf("fit mismatch: %+v", r)
+				}
+				if tier.ID == "nvidia-96gb" && (p.Verdict != "fits" || job.VideoFrames != 33 || m.EngineOptions.KeepTextEncoderOnCPU) {
+					t.Error("large GPU should fit the full clip")
+				}
+				if tier.ID == "nvidia-8gb" && (p.Verdict == "fits" || job.VideoFrames >= 33 || !m.EngineOptions.KeepTextEncoderOnCPU) {
+					t.Error("small GPU should use a shorter clip and CPU encoding")
+				}
+			})
+		}
 	}
 }

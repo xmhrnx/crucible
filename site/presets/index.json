@@ -9349,7 +9349,621 @@
      "size": 11366399385,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors"
     }
-   ]
+   ],
+   "presets": {
+    "amd-12gb": {
+     "file": "video/wan-2.1-t2v/amd-12gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The text encoder runs on the CPU",
+       "Detail": "Prompt encoding is slower. Diffusion needs about 6.9 GB of a 12.3 GB GPU budget."
+      }
+     ]
+    },
+    "amd-16gb": {
+     "file": "video/wan-2.1-t2v/amd-16gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-20gb": {
+     "file": "video/wan-2.1-t2v/amd-20gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 20.8 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-24gb": {
+     "file": "video/wan-2.1-t2v/amd-24gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 25.1 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-32gb": {
+     "file": "video/wan-2.1-t2v/amd-32gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 33.7 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-48gb": {
+     "file": "video/wan-2.1-t2v/amd-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-8gb": {
+     "file": "video/wan-2.1-t2v/amd-8gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The text encoder runs on the CPU",
+       "Detail": "Prompt encoding is slower. Diffusion needs about 6.1 GB of a 8.0 GB GPU budget."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 15.7 GB of 17.2 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "apple-128gb": {
+     "file": "video/wan-2.1-t2v/apple-128gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 112.7 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-16gb": {
+     "file": "video/wan-2.1-t2v/apple-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The text encoder only partly fits",
+       "Detail": "Run the text encoder on the CPU if system memory allows."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 22.1 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-192gb": {
+     "file": "video/wan-2.1-t2v/apple-192gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 169.0 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-24gb": {
+     "file": "video/wan-2.1-t2v/apple-24gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 22.5 GB of 25.8 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "apple-256gb": {
+     "file": "video/wan-2.1-t2v/apple-256gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 225.4 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-32gb": {
+     "file": "video/wan-2.1-t2v/apple-32gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 22.9 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-36gb": {
+     "file": "video/wan-2.1-t2v/apple-36gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 25.8 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-48gb": {
+     "file": "video/wan-2.1-t2v/apple-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 42.3 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-512gb": {
+     "file": "video/wan-2.1-t2v/apple-512gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 450.8 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-64gb": {
+     "file": "video/wan-2.1-t2v/apple-64gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 56.3 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-96gb": {
+     "file": "video/wan-2.1-t2v/apple-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.3 GB of 84.5 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-12gb": {
+     "file": "video/wan-2.1-t2v/intel-12gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The text encoder runs on the CPU",
+       "Detail": "Prompt encoding is slower. Diffusion needs about 6.9 GB of a 12.3 GB GPU budget."
+      }
+     ]
+    },
+    "intel-16gb": {
+     "file": "video/wan-2.1-t2v/intel-16gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "intel-24gb": {
+     "file": "video/wan-2.1-t2v/intel-24gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 25.1 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-32gb": {
+     "file": "video/wan-2.1-t2v/intel-32gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 33.7 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-8gb": {
+     "file": "video/wan-2.1-t2v/intel-8gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The text encoder runs on the CPU",
+       "Detail": "Prompt encoding is slower. Diffusion needs about 6.1 GB of a 8.0 GB GPU budget."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 15.7 GB of 17.2 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "nvidia-12gb": {
+     "file": "video/wan-2.1-t2v/nvidia-12gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The text encoder runs on the CPU",
+       "Detail": "Prompt encoding is slower. Diffusion needs about 6.9 GB of a 12.3 GB GPU budget."
+      }
+     ]
+    },
+    "nvidia-16gb": {
+     "file": "video/wan-2.1-t2v/nvidia-16gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "nvidia-24gb": {
+     "file": "video/wan-2.1-t2v/nvidia-24gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 25.1 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-32gb": {
+     "file": "video/wan-2.1-t2v/nvidia-32gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 33.7 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-48gb": {
+     "file": "video/wan-2.1-t2v/nvidia-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-8gb": {
+     "file": "video/wan-2.1-t2v/nvidia-8gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The text encoder runs on the CPU",
+       "Detail": "Prompt encoding is slower. Diffusion needs about 6.1 GB of a 8.0 GB GPU budget."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 15.7 GB of 17.2 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "nvidia-96gb": {
+     "file": "video/wan-2.1-t2v/nvidia-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 14458518263,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 18.9 GB of 102.5 GB for 33 frames."
+      }
+     ]
+    }
+   }
   },
   {
    "id": "wan-2.1-i2v",
@@ -9390,7 +10004,671 @@
      "size": 1264219396,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision_h.safetensors"
     }
-   ]
+   ],
+   "presets": {
+    "amd-12gb": {
+     "file": "video/wan-2.1-i2v/amd-12gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 40.5 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "amd-16gb": {
+     "file": "video/wan-2.1-i2v/amd-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 35.1 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "amd-20gb": {
+     "file": "video/wan-2.1-i2v/amd-20gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 36.0 GB of a 20.8 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 31.3 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "amd-24gb": {
+     "file": "video/wan-2.1-i2v/amd-24gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 36.0 GB of a 25.1 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "amd-32gb": {
+     "file": "video/wan-2.1-i2v/amd-32gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 36.0 GB of a 33.7 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "amd-48gb": {
+     "file": "video/wan-2.1-i2v/amd-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 50.1 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-8gb": {
+     "file": "video/wan-2.1-i2v/amd-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.8 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-128gb": {
+     "file": "video/wan-2.1-i2v/apple-128gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 49.5 GB of 112.7 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-16gb": {
+     "file": "video/wan-2.1-i2v/apple-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 11.5 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 53.3 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-192gb": {
+     "file": "video/wan-2.1-i2v/apple-192gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 49.5 GB of 169.0 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-24gb": {
+     "file": "video/wan-2.1-i2v/apple-24gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 17.2 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 53.3 GB of memory and the machine has 25.8 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-256gb": {
+     "file": "video/wan-2.1-i2v/apple-256gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 49.5 GB of 225.4 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-32gb": {
+     "file": "video/wan-2.1-i2v/apple-32gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 22.9 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 53.3 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-36gb": {
+     "file": "video/wan-2.1-i2v/apple-36gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 25.8 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 53.3 GB of memory and the machine has 38.7 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-48gb": {
+     "file": "video/wan-2.1-i2v/apple-48gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 53.3 GB of memory and the machine has 51.5 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-512gb": {
+     "file": "video/wan-2.1-i2v/apple-512gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 49.5 GB of 450.8 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-64gb": {
+     "file": "video/wan-2.1-i2v/apple-64gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 49.5 GB of 56.3 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-96gb": {
+     "file": "video/wan-2.1-i2v/apple-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 49.5 GB of 84.5 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-12gb": {
+     "file": "video/wan-2.1-i2v/intel-12gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 40.5 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "intel-16gb": {
+     "file": "video/wan-2.1-i2v/intel-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 35.1 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "intel-24gb": {
+     "file": "video/wan-2.1-i2v/intel-24gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 36.0 GB of a 25.1 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "intel-32gb": {
+     "file": "video/wan-2.1-i2v/intel-32gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 36.0 GB of a 33.7 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "intel-8gb": {
+     "file": "video/wan-2.1-i2v/intel-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.8 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-12gb": {
+     "file": "video/wan-2.1-i2v/nvidia-12gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 40.5 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-16gb": {
+     "file": "video/wan-2.1-i2v/nvidia-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 35.1 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-24gb": {
+     "file": "video/wan-2.1-i2v/nvidia-24gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 36.0 GB of a 25.1 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "nvidia-32gb": {
+     "file": "video/wan-2.1-i2v/nvidia-32gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 36.0 GB of a 33.7 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "nvidia-48gb": {
+     "file": "video/wan-2.1-i2v/nvidia-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 50.1 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-8gb": {
+     "file": "video/wan-2.1-i2v/nvidia-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 35.6 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.8 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-96gb": {
+     "file": "video/wan-2.1-i2v/nvidia-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 45675811603,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 50.1 GB of 102.5 GB for 33 frames."
+      }
+     ]
+    }
+   }
   },
   {
    "id": "wan-2.2-ti2v",
@@ -9424,7 +10702,626 @@
      "size": 11366399385,
      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors"
     }
-   ]
+   ],
+   "presets": {
+    "amd-12gb": {
+     "file": "video/wan-2.2-ti2v/amd-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 13.2 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "amd-16gb": {
+     "file": "video/wan-2.2-ti2v/amd-16gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-20gb": {
+     "file": "video/wan-2.2-ti2v/amd-20gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-24gb": {
+     "file": "video/wan-2.2-ti2v/amd-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-32gb": {
+     "file": "video/wan-2.2-ti2v/amd-32gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 27.2 GB of 33.7 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-48gb": {
+     "file": "video/wan-2.2-ti2v/amd-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 27.2 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-8gb": {
+     "file": "video/wan-2.2-ti2v/amd-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 12.8 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 21.9 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-128gb": {
+     "file": "video/wan-2.2-ti2v/apple-128gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 112.7 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-16gb": {
+     "file": "video/wan-2.2-ti2v/apple-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 12.8 GB of a 11.5 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 30.4 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-192gb": {
+     "file": "video/wan-2.2-ti2v/apple-192gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 169.0 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-24gb": {
+     "file": "video/wan-2.2-ti2v/apple-24gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 30.4 GB of memory and the machine has 25.8 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-256gb": {
+     "file": "video/wan-2.2-ti2v/apple-256gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 225.4 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-32gb": {
+     "file": "video/wan-2.2-ti2v/apple-32gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 30.8 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "apple-36gb": {
+     "file": "video/wan-2.2-ti2v/apple-36gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 25.8 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-48gb": {
+     "file": "video/wan-2.2-ti2v/apple-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 42.3 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-512gb": {
+     "file": "video/wan-2.2-ti2v/apple-512gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 450.8 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-64gb": {
+     "file": "video/wan-2.2-ti2v/apple-64gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 56.3 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-96gb": {
+     "file": "video/wan-2.2-ti2v/apple-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 25.4 GB of 84.5 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-12gb": {
+     "file": "video/wan-2.2-ti2v/intel-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 13.2 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "intel-16gb": {
+     "file": "video/wan-2.2-ti2v/intel-16gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "intel-24gb": {
+     "file": "video/wan-2.2-ti2v/intel-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "intel-32gb": {
+     "file": "video/wan-2.2-ti2v/intel-32gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 27.2 GB of 33.7 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-8gb": {
+     "file": "video/wan-2.2-ti2v/intel-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 12.8 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 21.9 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-12gb": {
+     "file": "video/wan-2.2-ti2v/nvidia-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 13.2 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "nvidia-16gb": {
+     "file": "video/wan-2.2-ti2v/nvidia-16gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "nvidia-24gb": {
+     "file": "video/wan-2.2-ti2v/nvidia-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "nvidia-32gb": {
+     "file": "video/wan-2.2-ti2v/nvidia-32gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 27.2 GB of 33.7 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-48gb": {
+     "file": "video/wan-2.2-ti2v/nvidia-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 27.2 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-8gb": {
+     "file": "video/wan-2.2-ti2v/nvidia-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 12.8 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 21.9 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-96gb": {
+     "file": "video/wan-2.2-ti2v/nvidia-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 22775459193,
+     "size": "832x480",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 27.2 GB of 102.5 GB for 33 frames."
+      }
+     ]
+    }
+   }
   },
   {
    "id": "hunyuan-video-1.5-t2v",
@@ -9465,7 +11362,654 @@
      "size": 438643184,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/byt5_small_glyphxl_fp16.safetensors"
     }
-   ]
+   ],
+   "presets": {
+    "amd-12gb": {
+     "file": "video/hunyuan-video-1.5-t2v/amd-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 33.3 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "amd-16gb": {
+     "file": "video/hunyuan-video-1.5-t2v/amd-16gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "amd-20gb": {
+     "file": "video/hunyuan-video-1.5-t2v/amd-20gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 20.8 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "amd-24gb": {
+     "file": "video/hunyuan-video-1.5-t2v/amd-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-32gb": {
+     "file": "video/hunyuan-video-1.5-t2v/amd-32gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-48gb": {
+     "file": "video/hunyuan-video-1.5-t2v/amd-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 45.1 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-8gb": {
+     "file": "video/hunyuan-video-1.5-t2v/amd-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 36.2 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-128gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-128gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 112.7 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-16gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 11.5 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-192gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-192gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 169.0 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-24gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-24gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 17.2 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 25.8 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-256gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-256gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 225.4 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-32gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-32gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-36gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-36gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 38.7 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-48gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-48gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 38.3 GB of 42.3 GB for 17 frames."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 46.1 GB of 51.5 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "apple-512gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-512gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 450.8 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-64gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-64gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 56.3 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-96gb": {
+     "file": "video/hunyuan-video-1.5-t2v/apple-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 84.5 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-12gb": {
+     "file": "video/hunyuan-video-1.5-t2v/intel-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 33.3 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "intel-16gb": {
+     "file": "video/hunyuan-video-1.5-t2v/intel-16gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "intel-24gb": {
+     "file": "video/hunyuan-video-1.5-t2v/intel-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "intel-32gb": {
+     "file": "video/hunyuan-video-1.5-t2v/intel-32gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "intel-8gb": {
+     "file": "video/hunyuan-video-1.5-t2v/intel-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 36.2 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-12gb": {
+     "file": "video/hunyuan-video-1.5-t2v/nvidia-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 33.3 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "nvidia-16gb": {
+     "file": "video/hunyuan-video-1.5-t2v/nvidia-16gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "nvidia-24gb": {
+     "file": "video/hunyuan-video-1.5-t2v/nvidia-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "nvidia-32gb": {
+     "file": "video/hunyuan-video-1.5-t2v/nvidia-32gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "nvidia-48gb": {
+     "file": "video/hunyuan-video-1.5-t2v/nvidia-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 45.1 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-8gb": {
+     "file": "video/hunyuan-video-1.5-t2v/nvidia-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 36.2 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-96gb": {
+     "file": "video/hunyuan-video-1.5-t2v/nvidia-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 45.1 GB of 102.5 GB for 33 frames."
+      }
+     ]
+    }
+   }
   },
   {
    "id": "hunyuan-video-1.5-i2v",
@@ -9506,7 +12050,654 @@
      "size": 438643184,
      "source": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/byt5_small_glyphxl_fp16.safetensors"
     }
-   ]
+   ],
+   "presets": {
+    "amd-12gb": {
+     "file": "video/hunyuan-video-1.5-i2v/amd-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 33.3 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "amd-16gb": {
+     "file": "video/hunyuan-video-1.5-i2v/amd-16gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "amd-20gb": {
+     "file": "video/hunyuan-video-1.5-i2v/amd-20gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 20.8 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "amd-24gb": {
+     "file": "video/hunyuan-video-1.5-i2v/amd-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-32gb": {
+     "file": "video/hunyuan-video-1.5-i2v/amd-32gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "amd-48gb": {
+     "file": "video/hunyuan-video-1.5-i2v/amd-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 45.1 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "amd-8gb": {
+     "file": "video/hunyuan-video-1.5-i2v/amd-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 36.2 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-128gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-128gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 112.7 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-16gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-16gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 11.5 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-192gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-192gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 169.0 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-24gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-24gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 17.2 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 25.8 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-256gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-256gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 225.4 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-32gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-32gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 34.4 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-36gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-36gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 44.7 GB of memory and the machine has 38.7 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "apple-48gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-48gb.json",
+     "verdict": "tight",
+     "summary": "Runs, with compromises",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 38.3 GB of 42.3 GB for 17 frames."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 46.1 GB of 51.5 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "apple-512gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-512gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 450.8 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-64gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-64gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 56.3 GB for 33 frames."
+      }
+     ]
+    },
+    "apple-96gb": {
+     "file": "video/hunyuan-video-1.5-i2v/apple-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention",
+      "VAE on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 40.3 GB of 84.5 GB for 33 frames."
+      }
+     ]
+    },
+    "intel-12gb": {
+     "file": "video/hunyuan-video-1.5-i2v/intel-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 33.3 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "intel-16gb": {
+     "file": "video/hunyuan-video-1.5-i2v/intel-16gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "intel-24gb": {
+     "file": "video/hunyuan-video-1.5-i2v/intel-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "intel-32gb": {
+     "file": "video/hunyuan-video-1.5-i2v/intel-32gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "intel-8gb": {
+     "file": "video/hunyuan-video-1.5-i2v/intel-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 36.2 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-12gb": {
+     "file": "video/hunyuan-video-1.5-i2v/nvidia-12gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 12.3 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 2,
+       "Title": "Tight on system memory",
+       "Detail": "It needs about 33.3 GB of 34.4 GB; close other apps, or it may swap and slow down a lot."
+      }
+     ]
+    },
+    "nvidia-16gb": {
+     "file": "video/hunyuan-video-1.5-i2v/nvidia-16gb.json",
+     "verdict": "partial",
+     "summary": "Partly fits: slower steps",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "17 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 21.3 GB of a 16.6 GB GPU budget. Streaming weights each step slows generation."
+      }
+     ]
+    },
+    "nvidia-24gb": {
+     "file": "video/hunyuan-video-1.5-i2v/nvidia-24gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "nvidia-32gb": {
+     "file": "video/hunyuan-video-1.5-i2v/nvidia-32gb.json",
+     "verdict": "swaps",
+     "summary": "Fits one model at a time",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 1,
+       "Title": "Fits one model at a time",
+       "Detail": "Moving weights between phases saves GPU memory and slows generation."
+      }
+     ]
+    },
+    "nvidia-48gb": {
+     "file": "video/hunyuan-video-1.5-i2v/nvidia-48gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 45.1 GB of 50.9 GB for 33 frames."
+      }
+     ]
+    },
+    "nvidia-8gb": {
+     "file": "video/hunyuan-video-1.5-i2v/nvidia-8gb.json",
+     "verdict": "no",
+     "summary": "Not recommended",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "9 frames",
+      "16 fps",
+      "flash attention",
+      "text encoder on CPU"
+     ],
+     "notes": [
+      {
+       "Level": 2,
+       "Title": "The diffusion model only partly fits",
+       "Detail": "Diffusion needs about 20.3 GB of a 8.0 GB GPU budget. Streaming weights each step slows generation."
+      },
+      {
+       "Level": 3,
+       "Title": "Not enough system memory",
+       "Detail": "It needs about 36.2 GB of memory and the machine has 17.2 GB: it can crash or be killed by the system. Use smaller quantizations."
+      }
+     ]
+    },
+    "nvidia-96gb": {
+     "file": "video/hunyuan-video-1.5-i2v/nvidia-96gb.json",
+     "verdict": "fits",
+     "summary": "Fits in GPU memory",
+     "download": 36197719646,
+     "size": "1280x720",
+     "options": [
+      "33 frames",
+      "16 fps",
+      "flash attention"
+     ],
+     "notes": [
+      {
+       "Level": 0,
+       "Title": "Fits in GPU memory",
+       "Detail": "Estimated GPU usage is 45.1 GB of 102.5 GB for 33 frames."
+      }
+     ]
+    }
+   }
   }
  ]
 }

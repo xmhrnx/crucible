@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas id="embers" aria-hidden="true"></canvas>
@@ -81,7 +81,7 @@
     <div><strong data-count="models">7</strong><span>image models</span></div>
     <div><strong data-count="tiers">30</strong><span>GPU tiers tuned</span></div>
     <div><strong data-count="presets">210</strong><span>image presets</span></div>
-    <div><strong data-count="videos">5</strong><span>video presets</span></div>
+    <div><strong data-count="videos">150</strong><span>video presets</span></div>
   </section>
 
   <section id="features" class="features">
@@ -163,7 +163,7 @@
   <section id="matrix" class="matrix-sec">
     <div class="section-head">
       <h2>What runs where</h2>
-      <p>Compare image presets across GPU memory tiers. Select a cell to open the matching setup.</p>
+      <p>Compare estimated memory use for image and video models. Select a cell to open its preset. Video estimates use each preset’s default resolution and frame count.</p>
     </div>
     <div class="legend" id="legend"></div>
     <div class="matrix-wrap"><table class="matrix" id="matrix-table"></table></div>
@@ -236,6 +236,6 @@
     </symbol>
   </defs>
 </svg>
-<script src="app.js?v=2" defer></script>
+<script src="app.js?v=3" defer></script>
 </body>
 </html>

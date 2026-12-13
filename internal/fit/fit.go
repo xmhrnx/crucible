@@ -34,7 +34,7 @@ type Note struct {
 	Detail string
 }
 
-// Report is the estimate for one manifest at one image size.
+// Report is the estimate for one manifest at one output size and clip length.
 type Report struct {
 	Notes []Note
 	// Worst is the most serious note's level.
@@ -80,6 +80,11 @@ type phase struct {
 
 // Check estimates whether m runs on hw at width×height.
 func Check(m *manifest.Manifest, base string, hw hwinfo.Info, width, height int) Report {
+	return CheckClip(m, base, hw, width, height, 0)
+}
+
+// CheckClip includes temporal buffers when the requested frame count is known.
+func CheckClip(m *manifest.Manifest, base string, hw hwinfo.Info, width, height, frames int) Report {
 	var r Report
 	if m.IsMLX() {
 		// mflux's memory use isn't modelled; a model folder's size says
@@ -111,14 +116,6 @@ func Check(m *manifest.Manifest, base string, hw hwinfo.Info, width, height int)
 	if mp <= 0 {
 		mp = 1
 	}
-	wm, estimated := workingMemory[m.Architecture]
-	ditWork := int64((wm[0] + wm[1]*mp) * gb)
-	teWork := int64(600 << 20)
-	vaeWork := int64((0.6 + 0.4*mp) * gb)
-	if !opts.VAETiling && m.Architecture != "minimax-h3-image" {
-		vaeWork = int64((0.8 + 2.2*mp) * gb)
-	}
-	r.Diffusion = dit.weights + ditWork
 	r.RAM = hw.RAM
 	if hw.Unified && m.Architecture == "minimax-h3-image" && m.Backend != "torch" {
 		vae.onCPU = true // the app runs it there (see the sdcpp backend)
@@ -141,6 +138,19 @@ func Check(m *manifest.Manifest, base string, hw hwinfo.Info, width, height int)
 		}
 	}
 	r.GPU = budget
+	if (m.Architecture == "wan" || m.Architecture == "hunyuan-video-1.5") &&
+		frames >= 5 && frames <= 161 && r.Unknown == 0 && dit.weights > 0 && opts.FlashAttention {
+		r.checkVideo(hw, opts, te, dit, vae, mp, frames)
+		return r
+	}
+	wm, estimated := workingMemory[m.Architecture]
+	ditWork := int64((wm[0] + wm[1]*mp) * gb)
+	teWork := int64(600 << 20)
+	vaeWork := int64((0.6 + 0.4*mp) * gb)
+	if !opts.VAETiling && m.Architecture != "minimax-h3-image" {
+		vaeWork = int64((0.8 + 2.2*mp) * gb)
+	}
+	r.Diffusion = dit.weights + ditWork
 	torch := m.Backend == "torch"
 	if !estimated {
 		r.add(Info, "Working memory unknown", "The model files total %s. Generation requires additional memory that has not been measured for this architecture.", gbs(r.Weights))
@@ -220,13 +230,17 @@ func checkRAM(r *Report, hw hwinfo.Info, budget int64, te, dit, vae phase, ditWo
 			need += te.weights / 2 // compute buffers on the CPU
 		}
 	}
+	checkRAMBudget(r, hw.RAM, need)
+}
+
+func checkRAMBudget(r *Report, ram, need int64) {
 	switch {
-	case need > hw.RAM:
+	case need > ram:
 		r.add(Error, "Not enough system memory",
-			"It needs about %s of memory and the machine has %s: it can crash or be killed by the system. Use smaller quantizations.", gbs(need), gbs(hw.RAM))
-	case need > hw.RAM*85/100:
+			"It needs about %s of memory and the machine has %s: it can crash or be killed by the system. Use smaller quantizations.", gbs(need), gbs(ram))
+	case need > ram*85/100:
 		r.add(Warning, "Tight on system memory",
-			"It needs about %s of %s; close other apps, or it may swap and slow down a lot.", gbs(need), gbs(hw.RAM))
+			"It needs about %s of %s; close other apps, or it may swap and slow down a lot.", gbs(need), gbs(ram))
 	}
 }
 

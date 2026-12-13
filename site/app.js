@@ -134,32 +134,38 @@ function modelById(id) { return INDEX.models.find((m) => m.id === id); }
 function videoById(id) { return INDEX.videos.find((m) => m.id === id); }
 
 function updatePreset() {
-  const key = state.type === "video" ? `video/${state.video}` : `${state.model}/${state.tier}`;
-  history.replaceState(null, "", "#presets/" + key);
+  const key = state.type === "video" ? `video/${state.video}` : state.model;
+  history.replaceState(null, "", `#presets/${key}/${state.tier}`);
   render();
 }
 
-// Image and video selections are independent, including the last image GPU.
+// Remember each model choice and share the hardware selection across modes.
 function select(model, tier, scroll) {
-  state.type = "image";
-  state.model = model;
+  if (videoById(model)) {
+    state.type = "video";
+    state.video = model;
+  } else {
+    state.type = "image";
+    state.model = model;
+  }
   state.tier = tier;
   updatePreset();
   if (scroll) $("#presets").scrollIntoView();
 }
 
 function restorePreset() {
-  const [section, model, choice] = location.hash.slice(1).split("/");
+  const [section, model, choice, videoTier] = location.hash.slice(1).split("/");
   if (section === "video" || (section === "presets" && model === "video")) {
     state.type = "video";
     if (videoById(choice)) state.video = choice;
   } else if (section === "presets" && modelById(model)) {
     state.type = "image";
     state.model = model;
-    if (INDEX.tiers.some(t => t.id === choice)) state.tier = choice;
   } else {
     return false;
   }
+  const tier = state.type === "video" ? videoTier : choice;
+  if (INDEX.tiers.some(t => t.id === tier)) state.tier = tier;
   render();
   $("#presets").scrollIntoView({ behavior: "instant" });
   return true;
@@ -177,9 +183,8 @@ function render() {
   for (const button of typeSwitch.children) {
     button.setAttribute("aria-pressed", String(button.dataset.type === state.type));
   }
-  $(".picker").hidden = video;
   $("#preset-hint").textContent = video
-    ? "Start with text or an image. Longer clips and higher resolutions need more GPU memory."
+    ? "Choose a video model, GPU and memory size. Fit estimates use the default clip length and resolution."
     : "Choose an image model, GPU and memory size to see the recommended files and estimated fit.";
 
   const models = video ? INDEX.videos : INDEX.models;
@@ -187,70 +192,53 @@ function render() {
   const focused = modelTabs.contains(document.activeElement);
   modelTabs.replaceChildren(...models.map(m => el("button", {
     class: "model", "aria-pressed": String(m.id === selected),
-    onclick: () => {
-      if (video) state.video = m.id;
-      else state.model = m.id;
-      updatePreset();
-    },
+    onclick: () => select(m.id, state.tier),
   }, el("b", {}, m.label || m.name), el("small", {}, m.blurb))));
   if (focused) $('[aria-pressed="true"]', modelTabs).focus({ preventScroll: true });
 
-  if (video) {
-    renderVideo(videoById(state.video));
-    return;
-  }
   const tier = INDEX.tiers.find(t => t.id === state.tier);
   $("#vendor-tabs").replaceChildren(...Object.entries(VENDORS).map(([k, v]) => el("button", {
     class: "vendor", role: "tab", "aria-selected": String(k === tier.vendor), style: `--c:${v.color}`,
     onclick: () => {
       const list = tiersOf(k);
       const near = list.reduce((a, b) => (Math.abs(b.vram - tier.vram) < Math.abs(a.vram - tier.vram) ? b : a), list[0]);
-      select(state.model, near.id);
+      select(selected, near.id);
     },
   }, el("i"), v.label)));
 
-  const m = modelById(state.model);
+  const m = models.find(m => m.id === selected);
   $("#tier-chips").replaceChildren(...tiersOf(tier.vendor).map((t) => el("button", {
     class: "tier", role: "tab", "aria-selected": String(t.id === state.tier), title: t.hint,
     style: `--v:${VERDICTS[m.presets[t.id].verdict].color}`,
-    onclick: () => select(state.model, t.id),
+    onclick: () => select(selected, t.id),
   }, t.vram + " GB")));
 
-  renderImage(m, tier);
+  renderPreset(m, tier);
 }
 
-function renderImage(m, t) {
+function renderPreset(m, t) {
   const p = m.presets[t.id];
   const v = VERDICTS[p.verdict];
   const ven = VENDORS[t.vendor];
   const machine = t.vendor === "apple" ? `${t.vram} GB unified memory · ${t.hint}` : `${t.hint} · ${t.vram} GB VRAM · ${t.ram} GB RAM`;
-  const notes = p.notes.filter((n) => n.Level > 0 || p.notes.length === 1).map((n) => el("li", {
+  const findings = p.notes || [];
+  const warnings = findings.filter(n => n.Level > 0);
+  const notes = (warnings.length ? warnings : findings).map(n => el("li", {
     style: `--v:${["var(--fits)", "var(--swaps)", "var(--tight)", "var(--no)"][n.Level]}`,
   }, el("b", {}, n.Title), el("span", {}, n.Detail)));
-  if (!notes.length && p.notes[0]) notes.push(el("li", { style: "--v:var(--fits)" }, el("b", {}, p.notes[0].Title), el("span", {}, p.notes[0].Detail)));
+  if (!notes.length && t.vendor === "apple") {
+    notes.push(el("li", { style: `--v:${v.color}` },
+      el("b", {}, "Unified memory"), el("span", {}, "The GPU shares memory with macOS and other apps. Close memory-intensive apps before generating.")));
+  }
 
-  renderResult(p, {
-    title: `${m.name} · ${ven.label} ${t.vram} GB`, description: `${machine} · ${ven.api}`,
-    badge: v, heading: "On this machine", notes, filename: `${m.id}-${t.id}.json`,
-  });
-}
-
-function renderVideo(model) {
-  const notes = [
-    ["Model files", "Import the manifest into Crucible and select Download to fetch the checkpoint, VAE and encoders."],
-    ["MP4 export", "Install FFmpeg with libx264 on your PATH. Reduce the frame count if memory is tight."],
-  ];
-  renderResult(model, {
-    title: model.label, description: "stable-diffusion.cpp · MP4",
-    badge: { label: model.blurb, color: "var(--steel)" },
-    heading: "Generate a clip", filename: model.id + ".json",
-    notes: notes.map(([title, text]) => el("li", { style: "--v:var(--steel)" },
-      el("b", {}, title), el("span", {}, text))),
-  });
-}
-
-function renderResult(p, { title, description, badge, heading, notes, filename }) {
-  const files = p.files.map((f) => el("div", { class: "file" },
+  if (state.type === "video") {
+    notes.push(el("li", { style: "--v:var(--steel)" },
+      el("b", {}, "MP4 export"), el("span", {}, "Install FFmpeg with libx264 on your PATH. Longer clips and higher resolutions need more memory.")));
+  }
+  const title = `${m.name} · ${ven.label} ${t.vram} GB`;
+  const description = `${machine} · ${ven.api}`;
+  const filename = `${m.id}-${t.id}.json`;
+  const files = (p.files || m.files).map((f) => el("div", { class: "file" },
     el("span", { class: "role" }, ROLES[f.role] || f.role),
     el("span", { class: "name" }, el("a", { href: f.source, target: "_blank", rel: "noopener", title: f.source }, f.name), f.quant ? el("span", { class: "q" }, f.quant) : null),
     el("span", { class: "sz" }, gb(f.size))));
@@ -276,13 +264,13 @@ function renderResult(p, { title, description, badge, heading, notes, filename }
 
   res.replaceChildren(
     el("div", { class: "main" },
-      el("span", { class: "verdict", style: `--v:${badge.color}` }, badge.label),
+      el("span", { class: "verdict", style: `--v:${v.color}` }, v.label),
       el("div", {}, el("h3", {}, title), el("p", { class: "desc" }, description)),
       el("div", { class: "files" }, files),
       el("div", { class: "total" }, el("span", { class: "dim" }, "Total download"), el("b", {}, gb(p.download))),
       el("div", { class: "chips" }, [`default ${p.size.replace("x", "×")}`, ...p.options].map((o) => el("span", { class: "chip" }, o)))),
     el("div", { class: "side" },
-      el("h3", { style: "font-size:17px" }, heading),
+      el("h3", { style: "font-size:17px" }, "Estimated fit"),
       el("ul", { class: "notes" }, notes),
       el("div", { class: "actions" },
         el("a", { class: "btn btn-primary", href: "presets/" + p.file, download: filename }, "Download manifest"),
@@ -300,8 +288,9 @@ function renderMatrix() {
     vend.append(el("th", { colspan: ts.length, style: `--c:${VENDORS[k].color}` }, VENDORS[k].label));
     ts.forEach((t) => mem.append(el("th", {}, t.vram)));
   });
-  const rows = INDEX.models.map((m) => {
-    const tr = el("tr", {}, el("th", { scope: "row" }, m.name));
+  const rows = [...INDEX.models, ...INDEX.videos].map((m) => {
+    const label = m.label ? [m.label, el("small", {}, m.blurb)] : m.name;
+    const tr = el("tr", {}, el("th", { scope: "row" }, label));
     groups.forEach(([k, ts], gi) => {
       if (gi) tr.append(el("td", { class: "gap" }));
       ts.forEach((t) => {
@@ -320,7 +309,7 @@ function renderMatrix() {
 }
 
 function countUp() {
-  const vals = { videos: INDEX.videos.length, models: INDEX.models.length, tiers: INDEX.tiers.length, presets: INDEX.models.length * INDEX.tiers.length };
+  const vals = { videos: INDEX.videos.length * INDEX.tiers.length, models: INDEX.models.length, tiers: INDEX.tiers.length, presets: INDEX.models.length * INDEX.tiers.length };
   document.querySelectorAll("[data-count]").forEach((n) => {
     const to = vals[n.dataset.count];
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { n.textContent = to; return; }
@@ -333,7 +322,7 @@ function countUp() {
   });
 }
 
-fetch("presets/index.json?v=2").then((r) => r.json()).then((idx) => {
+fetch("presets/index.json?v=3").then((r) => r.json()).then((idx) => {
   // Use the direct download labels for the interactive video cards as well.
   for (const video of idx.videos) {
     const link = $(`a[href="presets/${CSS.escape(video.file)}"]`, modelTabs);
@@ -342,6 +331,7 @@ fetch("presets/index.json?v=2").then((r) => r.json()).then((idx) => {
   }
   INDEX = idx;
   state.video = idx.videos[0].id;
+  $(".picker").hidden = false;
   typeSwitch.hidden = false;
   $("#result").hidden = false;
   if (!restorePreset()) render();
