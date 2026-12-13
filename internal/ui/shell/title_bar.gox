@@ -1,15 +1,26 @@
 package shell
 
 import (
-	"runtime"
-
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/elements"
 
 	"crucible/internal/appinfo"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
+
+// WindowFrame keeps the Windows caption fully outside the client area.
+// Extending content under it splits drawing and hit testing between Giode
+// and Windows, whose top frame inset changes when maximized.
+func WindowFrame(goos string) giode.NativeFrame {
+	return giode.NativeFrame{
+		Appearance:           giode.FrameAppearanceTheme,
+		TitleBar:             theme.Surface,
+		TitleText:            theme.Muted,
+		Border:               theme.Border,
+		Corners:              giode.FrameCornersRound,
+		ContentUnderTitleBar: goos == "darwin",
+	}
+}
 
 // TitleBar keeps the system title and the in-window caption in sync.
 type TitleBar struct {
@@ -20,17 +31,14 @@ type TitleBar struct {
 
 // NewTitleBar creates the bar.
 func NewTitleBar(s *store.Store) *TitleBar {
-	// Leave Height unset so Giode uses the actual caption button height
-	// in client pixels, including after DPI changes and maximization.
+	if !s.App.NativeFrame().ContentUnderTitleBar {
+		return &TitleBar{s: s}
+	}
 	bar := <giode.TitleBar props={s.App, appinfo.Name} style={{
 		       Background: theme.Surface, Color: theme.Muted, FontSize: theme.SizeSM,
 		       BorderWidth: 1, BorderColor: theme.Border,
 	       }} nativeButtons={} titleMaxWidth={560} />
-	if runtime.GOOS == "darwin" {
-		bar.Variant(giode.TitleBarMac).TitlePlacement(giode.TitleBarTitleCenter)
-	} else {
-		bar.Variant(giode.TitleBarWindows).TitlePlacement(giode.TitleBarTitleStart)
-	}
+	bar.Variant(giode.TitleBarMac).TitlePlacement(giode.TitleBarTitleCenter)
 	return &TitleBar{s: s, bar: bar}
 }
 
@@ -68,10 +76,11 @@ func (t *TitleBar) View() giode.Element {
 	if title := t.title(); title != t.last {
 		t.last = title
 		t.s.App.SetTitle(title + " — " + appinfo.Name)
-		t.bar.Title(title)
+		if t.bar != nil {
+			t.bar.Title(title)
+		}
 	}
-	// Linux and older Windows already show a complete system title bar.
-	if runtime.GOOS != "darwin" && elements.CaptionButtons().Empty() {
+	if t.bar == nil {
 		return <box />
 	}
 	return t.bar

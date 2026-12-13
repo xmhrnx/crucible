@@ -6,6 +6,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -52,20 +53,11 @@ func Launch() error {
 		}
 	}
 	app := giode.New(giode.Config{
-		Title:     appinfo.Name,
-		Size:      image.Pt(1440, 900),
-		MinSize:   image.Pt(1040, 640),
-		Resizable: true,
-		// Keep native controls. On macOS and recent Windows, Giode
-		// lets the title row share the caption with those controls.
-		NativeFrame: giode.NativeFrame{
-			Appearance:           giode.FrameAppearanceTheme,
-			TitleBar:             theme.Surface,
-			TitleText:            theme.Muted,
-			Border:               theme.Border,
-			Corners:              giode.FrameCornersRound,
-			ContentUnderTitleBar: true,
-		},
+		Title:           appinfo.Name,
+		Size:            image.Pt(1440, 900),
+		MinSize:         image.Pt(1040, 640),
+		Resizable:       true,
+		NativeFrame:     shell.WindowFrame(runtime.GOOS),
 		Center:          true,
 		Font:            theme.FontUI,
 		Background:      "theme.background",

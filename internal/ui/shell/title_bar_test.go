@@ -2,7 +2,6 @@ package shell
 
 import (
 	"image"
-	"runtime"
 	"testing"
 
 	"gioui.org/layout"
@@ -11,23 +10,32 @@ import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/elements"
 
+	"crucible/internal/appinfo"
 	"crucible/internal/ui/store"
 )
 
-func TestTitleBarFollowsNativeCaption(t *testing.T) {
-	giode.UseGofont()
-	app := giode.New(giode.Config{NativeFrame: giode.NativeFrame{ContentUnderTitleBar: true}})
-	bar := NewTitleBar(&store.Store{App: app, Screen: store.ScreenRun})
+func TestWindowsOwnsEntireCaption(t *testing.T) {
+	frame := WindowFrame("windows")
+	if frame.ContentUnderTitleBar {
+		t.Fatal("Windows must own the caption and button hit tests")
+	}
+	app := giode.New(giode.Config{NativeFrame: frame})
+	s := &store.Store{App: app, Screen: store.ScreenRun}
+	bar := NewTitleBar(s)
 	defer elements.SetCaptionButtons(elements.CaptionButtons())
 
-	// Keep the same bar as the window moves across monitors and maximizes.
+	// Even stale button bounds during maximize, DPI changes and restore
+	// must never cause a second title row in the client area.
 	for _, tc := range []struct {
-		scale  float32
-		height int
+		scale   float32
+		buttons image.Rectangle
 	}{
-		{1, 32}, {1.25, 39}, {1.5, 47}, {2, 60},
+		{1, image.Rect(654, 0, 800, 29)},
+		{1, image.Rect(656, 0, 800, 22)},
+		{1.5, image.Rect(584, 0, 800, 33)},
+		{1, image.Rectangle{}},
 	} {
-		elements.SetCaptionButtons(image.Rect(630, 0, 800, tc.height))
+		elements.SetCaptionButtons(tc.buttons)
 		elements.BeginFrame()
 		gtx := layout.Context{
 			Ops:         new(op.Ops),
@@ -36,12 +44,24 @@ func TestTitleBarFollowsNativeCaption(t *testing.T) {
 		}
 		got := bar.View().Layout(gtx).Size.Y
 		elements.EndFrame()
-		if got != tc.height {
-			t.Errorf("scale %g: title height %dpx, want %dpx", tc.scale, got, tc.height)
+		if got != 0 {
+			t.Errorf("buttons %v: unexpected %dpx client caption", tc.buttons, got)
 		}
 	}
-	elements.SetCaptionButtons(image.Rectangle{})
-	if runtime.GOOS != "darwin" && bar.View() == bar.bar {
-		t.Error("duplicate caption when the system draws the full title bar")
+	if got := app.Title(); got != "Create — "+appinfo.Name {
+		t.Errorf("native title = %q", got)
+	}
+	s.Screen = store.ScreenSettings
+	bar.View()
+	if got := app.Title(); got != "Settings — "+appinfo.Name {
+		t.Errorf("native title after navigation = %q", got)
+	}
+}
+
+func TestMacKeepsInWindowTitle(t *testing.T) {
+	app := giode.New(giode.Config{NativeFrame: WindowFrame("darwin")})
+	bar := NewTitleBar(&store.Store{App: app, Screen: store.ScreenRun})
+	if bar.bar == nil || bar.View() != bar.bar {
+		t.Fatal("missing title beside macOS traffic lights")
 	}
 }
