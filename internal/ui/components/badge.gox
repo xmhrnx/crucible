@@ -9,11 +9,5 @@ import (
 
 // Badge is a small tinted pill with text in the given color.
 func Badge(text string, color giode.Color) giode.Element {
-	return <box style={{
-		       Padding:      giode.SymmetricInset(7, 2),
-		       Background:   giode.Mix(color, theme.Surface, 0.16),
-		       BorderRadius: 99,
-	       }}>
-		       <text props={text} style={{FontSize: theme.SizeXS, FontWeight: giode.FontWeightSemiBold, Color: color}} />
-	       </box>
+	return <giode.Badge props={text} style={{Background: giode.Mix(color, theme.Surface, 0.16), Color: color, FontSize: theme.SizeXS}} />
 }

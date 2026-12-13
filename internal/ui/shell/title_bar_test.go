@@ -15,7 +15,7 @@ import (
 )
 
 func TestWindowsOwnsEntireCaption(t *testing.T) {
-	frame := WindowFrame("windows")
+	frame := WindowFrame(giode.PlatformWindows)
 	if frame.ContentUnderTitleBar {
 		t.Fatal("Windows must own the caption and button hit tests")
 	}
@@ -59,7 +59,7 @@ func TestWindowsOwnsEntireCaption(t *testing.T) {
 }
 
 func TestMacKeepsInWindowTitle(t *testing.T) {
-	app := giode.New(giode.Config{NativeFrame: WindowFrame("darwin")})
+	app := giode.New(giode.Config{NativeFrame: WindowFrame(giode.PlatformMacOS)})
 	bar := NewTitleBar(&store.Store{App: app, Screen: store.ScreenRun})
 	if bar.bar == nil || bar.View() != bar.bar {
 		t.Fatal("missing title beside macOS traffic lights")

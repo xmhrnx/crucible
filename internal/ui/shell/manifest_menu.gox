@@ -39,7 +39,7 @@ func NewManifestMenu(s *store.Store) *ManifestMenu {
 				m.OnRename(m.target)
 			}
 		}).
-		Item(store.RevealLabel(), func() { m.s.Error(store.Reveal(m.target.Doc.Path)) }).
+		Item(store.OpenContainingFolderLabel, func() { m.s.OpenContainingFolder(m.target.Doc.Path) }).
 		Separator().
 		Item("Move to trash", func() {
 			if m.OnDelete != nil {

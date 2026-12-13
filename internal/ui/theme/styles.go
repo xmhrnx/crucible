@@ -1,8 +1,8 @@
 package theme
 
 import (
-	"gioui.org/unit"
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // Card is a raised panel with a hairline border.
@@ -37,7 +37,7 @@ func Caption() giode.Styles { return giode.Styles{FontSize: SizeSM, Color: Muted
 
 // Mono is monospaced text for paths, JSON and logs.
 func Mono(size float32) giode.Styles {
-	return giode.Styles{FontFamily: FontMono, FontSize: unit.Sp(size), Color: Text}
+	return giode.Styles{FontFamily: FontMono, FontSize: properties.FontSize(size), Color: Text}
 }
 
 // Title is a screen title.

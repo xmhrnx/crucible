@@ -86,7 +86,7 @@ Needs Go 1.26.11 or newer and a C compiler for cgo (Xcode Command Line Tools on 
 on Windows a MinGW GCC, which `scripts\get-sdcpp.ps1` sets up when `gcc` isn't on PATH).
 
 ```bash
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.17-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
 giode run
 giode test -vet=all ./...
 ```

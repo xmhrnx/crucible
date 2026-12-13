@@ -41,7 +41,7 @@ func currentJobCard(s *store.Store, cancel *giode.ButtonElement) giode.Element {
 					{components.ArchBadge(j.Manifest.Architecture)}
 				</row>
 				<text props={prompt(j)} style={{FontSize: theme.SizeSM, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
-				{components.ProgressBar(j.Fraction(), 6)}
+				{components.ProgressBar(j.Manifest.Name, j.Fraction(), 6)}
 				<row style={{Width: -1, Gap: theme.Gap3}}>
 					<text props={phase} style={{FontSize: theme.SizeXS, Color: theme.Text}} />
 					{components.Spacer()}

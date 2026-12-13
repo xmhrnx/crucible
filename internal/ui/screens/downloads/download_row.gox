@@ -31,7 +31,7 @@ func newDownloadRow(s *store.Store, t *download.Task) *downloadRow {
 		}
 	})
 	r.cancel = components.NewIconAction("x", "Cancel and delete the partial file", func() { s.Downloads.Cancel(r.t) }).Danger()
-	r.reveal = components.NewIconAction("external", store.RevealLabel(), func() { s.Error(store.Reveal(r.t.Dest)) })
+	r.reveal = components.NewIconAction("external", store.OpenContainingFolderLabel, func() { s.OpenContainingFolder(r.t.Dest) })
 	return r
 }
 
@@ -68,7 +68,7 @@ func (r *downloadRow) View() giode.Element {
 	        </row>
 	kids := []giode.Element{head}
 	if t.State != download.Done {
-		kids = append(kids, components.ProgressBar(frac, 4))
+		kids = append(kids, components.ProgressBar(filepath.Base(t.Dest), frac, 4))
 	}
 	if t.Err != nil {
 		kids = append(kids, <text props={t.Err.Error()} style={{FontSize: theme.SizeXS, Color: theme.Danger}} />)

@@ -1,8 +1,6 @@
 package settings
 
 import (
-	"os"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/ui/components"
@@ -50,11 +48,7 @@ func (d *downloadsSection) View() giode.Element {
 		settingRow("Models folder", s.Settings.ModelsFolder+" — files from download links go here, in ComfyUI's folder layout",
 			<row style={{Gap: 8}}>
 				{components.TextLink("settings", "openmodels", "Open", func() {
-					if err := os.MkdirAll(s.Settings.ModelsFolder, 0o755); err != nil {
-						s.Error(err)
-						return
-					}
-					s.Error(store.OpenFolder(s.Settings.ModelsFolder))
+					s.OpenOrCreateFolder(s.Settings.ModelsFolder)
 				})}
 				{d.folder}
 			</row>),

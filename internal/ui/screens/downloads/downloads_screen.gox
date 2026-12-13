@@ -3,7 +3,6 @@ package downloads
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/xmhrnx/giode/v2"
 
@@ -26,11 +25,7 @@ func New(s *store.Store) *Screen {
 	sc := &Screen{s: s}
 	sc.clear = components.NewButton(components.ButtonGhost, "Clear finished", "trash", func() { giode.AfterLayout(s.Downloads.ClearFinished) })
 	sc.folder = components.NewButton(components.ButtonSecondary, "Models folder", "folder-open", func() {
-		if err := os.MkdirAll(s.Settings.ModelsFolder, 0o755); err != nil {
-			s.Error(err)
-			return
-		}
-		s.Error(store.OpenFolder(s.Settings.ModelsFolder))
+		s.OpenOrCreateFolder(s.Settings.ModelsFolder)
 	})
 	sc.scroll = giode.Scroll(sc.content, giode.Styles{ScrollBar: theme.ScrollBar()})
 	return sc

@@ -36,7 +36,7 @@ func newStageToolbar(s *store.Store) *stageToolbar {
 	t.useIn = components.NewIconAction("rotate", "Use as input (chain another edit)", func() { useAsInput(s, t.entry.Path) })
 	t.play = components.NewIconAction("play", "Play video", func() { s.PlayVideo(t.entry.Path) })
 	t.params = components.NewIconAction("sliders", "Send parameters to the form", func() { s.Error(s.RestoreRecord(t.entry.Record)) })
-	t.reveal = components.NewIconAction("external", store.RevealLabel(), func() { s.Error(store.Reveal(t.entry.Path)) })
+	t.reveal = components.NewIconAction("external", store.OpenContainingFolderLabel, func() { s.OpenContainingFolder(t.entry.Path) })
 	t.copy = components.NewIconAction("hash", "Copy seed", func() {
 		s.App.SetClipboard(strconv.FormatInt(t.entry.Record.Seed, 10))
 		s.Toast(giode.ToastSuccess, "Seed copied")

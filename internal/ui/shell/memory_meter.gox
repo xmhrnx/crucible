@@ -23,12 +23,9 @@ func MemoryMeter(m engine.Memory) giode.Element {
 	}
 	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       {theme.Icon("cpu", 12, theme.Subtle)}
-		       <canvas style={{Width: 64, Height: 6}} draw={func(p *giode.Painter) {
-			       p.Rect(0, 0, 64, 6, 3, theme.Border)
-			       if f > 0 {
-				       p.Rect(0, 0, max(64*f, 6), 6, 3, color)
-			       }
-		       }} />
+		       <box style={{Width: 64, Height: 6}}>
+			       <giode.Progress props={f} style={{Height: 6, Color: color, Background: theme.Border}} label={"Memory used"} />
+		       </box>
 		       <text props={fmt.Sprintf("%s / %s", Bytes(m.Used), Bytes(m.Total))} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
 	       </row>
 }

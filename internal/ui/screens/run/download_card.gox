@@ -91,7 +91,7 @@ func (c *downloadCard) View(e *library.Entry) giode.Element {
 			       </box>
 			       {c.open}
 		       </row>
-		       {components.ProgressBar(frac, 6)}
+		       {components.ProgressBar("Model download", frac, 6)}
 		       <text props={line} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
 	       </stack>
 }

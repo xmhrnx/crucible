@@ -12,7 +12,7 @@ func progressLine(label string, frac float64, right string) giode.Element {
 		       <box style={{Width: 40}}>
 			       <text props={label} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
 		       </box>
-		       <box style={{FlexGrow: 1}}>{components.ProgressBar(frac, 4)}</box>
+		       <box style={{FlexGrow: 1}}>{components.ProgressBar(label, frac, 4)}</box>
 		       <box style={{Width: 96}}>
 			       <text props={right} style={{FontSize: theme.SizeXS, Color: theme.Muted, TextAlign: giode.TextAlignEnd}} />
 		       </box>

@@ -63,7 +63,7 @@ func New(s *store.Store, onNew func()) *Screen {
 			}
 		}).
 		Item("Export with relative paths…", sc.export).
-		Item(store.RevealLabel(), func() { s.Error(store.Reveal(sc.cur.Path)) })
+		Item(store.OpenContainingFolderLabel, func() { s.OpenContainingFolder(sc.cur.Path) })
 	sc.moreEl = sc.more.Trigger(components.NewIconAction("grip", "More", func() {}).View(false))
 	sc.create = components.NewButton(components.ButtonPrimary, "New manifest", "file-plus", onNew)
 	sc.imp = components.NewButton(components.ButtonSecondary, "Import…", "upload", s.PickManifests)

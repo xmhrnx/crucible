@@ -104,7 +104,7 @@ func installProgress(t *store.InstallTask) giode.Element {
 	}
 	kids := []giode.Element{
 		<text props={step} style={{FontSize: theme.SizeXS, Color: theme.Text}} />,
-		components.ProgressBar(frac, 4),
+		components.ProgressBar(t.Step, frac, 4),
 	}
 	if n := len(t.Lines); n > 0 {
 		kids = append(kids, <text props={t.Lines[n-1]} style={theme.Mono(11).With(giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />)

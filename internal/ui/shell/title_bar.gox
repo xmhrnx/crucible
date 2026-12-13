@@ -11,14 +11,14 @@ import (
 // WindowFrame keeps the Windows caption fully outside the client area.
 // Extending content under it splits drawing and hit testing between Giode
 // and Windows, whose top frame inset changes when maximized.
-func WindowFrame(goos string) giode.NativeFrame {
+func WindowFrame(platform giode.Platform) giode.NativeFrame {
 	return giode.NativeFrame{
 		Appearance:           giode.FrameAppearanceTheme,
 		TitleBar:             theme.Surface,
 		TitleText:            theme.Muted,
 		Border:               theme.Border,
 		Corners:              giode.FrameCornersRound,
-		ContentUnderTitleBar: goos == "darwin",
+		ContentUnderTitleBar: platform == giode.PlatformMacOS,
 	}
 }
 

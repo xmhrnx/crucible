@@ -47,7 +47,7 @@ func progressCard(r *jobs.Runner) giode.Element {
 			</box>
 			<text props={right} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
 		</row>,
-		components.ProgressBar(stepFrac, 6),
+		components.ProgressBar(phaseLabel(j), stepFrac, 6),
 	}
 	if j.Activity != "" {
 		rows = append(rows, <text props={j.Activity} style={theme.Mono(11).With(giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />)

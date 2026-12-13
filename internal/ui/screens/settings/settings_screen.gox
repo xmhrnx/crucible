@@ -1,8 +1,6 @@
 package settings
 
 import (
-	"os"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/engine/mlxenv"
@@ -90,11 +88,7 @@ func New(s *store.Store) *Screen {
 		sc.engines = append(sc.engines, newEngineRow(s, store.EngineMLX))
 	}
 	sc.enginesAt = components.NewButton(components.ButtonGhost, "Open folder", "folder-open", func() {
-		if err := os.MkdirAll(enginedir.Root(), 0o755); err != nil {
-			s.Error(err)
-			return
-		}
-		s.Error(store.OpenFolder(enginedir.Root()))
+		s.OpenOrCreateFolder(enginedir.Root())
 	})
 	sc.scroll = giode.Scroll(sc.content, giode.Styles{ScrollBar: theme.ScrollBar()})
 	return sc

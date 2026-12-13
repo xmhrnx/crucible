@@ -33,7 +33,7 @@ type imageField struct {
 	importJSON *components.IconAction
 	// thumbs shows every image of a long list, scrolling, building only
 	// the rows in view.
-	thumbs *components.LazyGrid
+	thumbs giode.Element
 }
 
 func newImageField(c Ctx) Field {
@@ -149,7 +149,7 @@ func (f *imageField) View() giode.Element {
 			       {components.If(len(v.Paths) > components.MaxVisibleImages, func() giode.Element {
 				       // Every image, scrolling: about three rows show at a time.
 				       return <stack style={{Width: -1, Gap: 4}}>
-					              <box style={{Width: -1, Height: 3*thumbRowHeight + 2*theme.Gap2 + 30}}>{f.thumbs.View()}</box>
+					              <box style={{Width: -1, Height: 3*thumbRowHeight + 2*theme.Gap2 + 30}}>{f.thumbs}</box>
 					              <text props={fmt.Sprintf("%d images · scroll for the rest", len(v.Paths))} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
 				              </stack>
 			       })}

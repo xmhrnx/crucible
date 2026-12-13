@@ -54,7 +54,7 @@ func newDetailDialog(s *store.Store, rerun func()) *detailDialog {
 			f.Rev++
 		}
 	})
-	d.reveal = components.NewIconAction("external", store.RevealLabel(), func() { s.Error(store.Reveal(d.entry.Path)) })
+	d.reveal = components.NewIconAction("external", store.OpenContainingFolderLabel, func() { s.OpenContainingFolder(d.entry.Path) })
 	d.remove = components.NewIconAction("trash", "Delete the file", func() {
 		d.open = false
 		path := d.entry.Path

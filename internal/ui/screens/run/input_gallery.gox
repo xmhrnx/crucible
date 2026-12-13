@@ -14,7 +14,7 @@ const galleryRow = 260
 // gallery keeps the input gallery's grid between frames.
 type gallery struct {
 	paths []string
-	grid  *components.LazyGrid
+	grid  giode.Element
 }
 
 // inputGallery shows the input images before a run: one large, or a
@@ -38,5 +38,5 @@ func inputGallery(s *store.Store, paths []string) giode.Element {
 		return g
 	})
 	g.paths = paths
-	return <box style={{Width: -1, Height: -1}}>{g.grid.View()}</box>
+	return <box style={{Width: -1, Height: -1}}>{g.grid}</box>
 }

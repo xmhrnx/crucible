@@ -6,7 +6,6 @@ import (
 	"image"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -57,7 +56,7 @@ func Launch() error {
 		Size:            image.Pt(1440, 900),
 		MinSize:         image.Pt(1040, 640),
 		Resizable:       true,
-		NativeFrame:     shell.WindowFrame(runtime.GOOS),
+		NativeFrame:     shell.WindowFrame(giode.CurrentPlatform),
 		Center:          true,
 		Font:            theme.FontUI,
 		Background:      "theme.background",
