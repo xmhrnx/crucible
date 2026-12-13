@@ -21,17 +21,25 @@ func TestVideoManifests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(videos) != 5 || strings.Count(string(page), `href="presets/video/`) != len(videos) {
+	_, picker, found := strings.Cut(string(page), `<section id="presets"`)
+	picker, _, _ = strings.Cut(picker, "</section>")
+	if !found || !strings.Contains(picker, `data-type="image"`) || !strings.Contains(picker, `data-type="video"`) {
+		t.Fatal("missing image/video switch in preset picker")
+	}
+	if len(videos) != 5 || strings.Count(picker, `href="presets/video/`) != len(videos) {
 		t.Fatal("video catalog and website links differ")
 	}
 	for _, video := range videos {
 		t.Run(video.ID, func(t *testing.T) {
-			if !strings.Contains(string(page), `href="presets/`+video.File+`" download`) {
+			if !strings.Contains(picker, `href="presets/`+video.File+`" download`) {
 				t.Errorf("missing link to %s", video.File)
 			}
 			doc, err := manifest.Load(filepath.Join(out, video.File))
 			if err != nil {
 				t.Fatal(err)
+			}
+			if video.Size == "" || !slices.Equal(video.Options, []string{"33 frames", "16 fps"}) {
+				t.Errorf("missing clip defaults for %s: %s %v", video.ID, video.Size, video.Options)
 			}
 			m := doc.Manifest
 			if issues := manifest.Validate(doc, false); issues.HasErrors() {

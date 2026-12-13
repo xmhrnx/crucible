@@ -21,6 +21,8 @@ type IndexVideo struct {
 	Name     string      `json:"name"`
 	File     string      `json:"file"`
 	Download int64       `json:"download"`
+	Size     string      `json:"size"`
+	Options  []string    `json:"options"`
 	Files    []IndexFile `json:"files"`
 }
 
@@ -55,6 +57,16 @@ func writeVideos(out string) ([]IndexVideo, error) {
 			return nil, err
 		}
 		entry := IndexVideo{ID: m.ID, Name: m.Name, File: "video/" + model.id + ".json"}
+		for _, input := range m.Inputs {
+			switch input.Bind.First() {
+			case "width":
+				entry.Size = fmt.Sprint(input.Default)
+			case "video_frames":
+				entry.Options = append(entry.Options, fmt.Sprintf("%v frames", input.Default))
+			case "fps":
+				entry.Options = append(entry.Options, fmt.Sprintf("%v fps", input.Default))
+			}
+		}
 		dest := filepath.Join(out, entry.File)
 		doc := &manifest.Doc{Path: dest, Raw: raw, Manifest: m}
 		if issues := manifest.Validate(doc, false); issues.HasErrors() {

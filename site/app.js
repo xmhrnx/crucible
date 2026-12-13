@@ -13,7 +13,7 @@ const VENDORS = {
   intel: { label: "Intel Arc", color: "var(--intel)", api: "Vulkan" },
   apple: { label: "Apple M-series", color: "var(--apple)", api: "Metal" },
 };
-const ROLES = { model: "checkpoint", diffusion_model: "diffusion", llm: "text encoder", llm_vision: "vision", t5xxl: "T5 encoder", clip_l: "CLIP-L", vae: "VAE" };
+const ROLES = { model: "checkpoint", diffusion_model: "diffusion", llm: "text encoder", llm_vision: "vision", t5xxl: "T5 encoder", clip_l: "CLIP-L", clip_vision: "CLIP Vision", vae: "VAE" };
 
 const $ = (s, el = document) => el.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -112,101 +112,159 @@ function highlight(json) {
 const sample = $("#schema-sample code");
 if (sample) sample.innerHTML = highlight(sample.textContent);
 
-/* ---------- local model templates ---------- */
-const templates = document.querySelectorAll("#templates [data-kind]");
-const filters = $("#template-filters");
-filters.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-filter]");
-  if (!button) return;
-  const kind = button.dataset.filter;
-  for (const option of filters.children) option.setAttribute("aria-pressed", String(option === button));
-  for (const card of templates) card.hidden = kind !== "all" && card.dataset.kind !== kind;
-});
-filters.hidden = false;
-
-// The manifest links work even if the preset index cannot be loaded.
-function renderVideoFiles(videos) {
-  for (const model of videos) {
-    const link = document.querySelector(`#video a[href="presets/${CSS.escape(model.file)}"]`);
-    if (!link) continue;
-    const files = model.files.map(f => el("li", {},
-      el("a", { href: f.source }, f.name), f.size ? " · " + gb(f.size) : ""));
-    const total = model.download ? " · " + gb(model.download) : "";
-    link.after(el("details", {}, el("summary", {}, "Model files" + total), el("ul", {}, files)));
-  }
-}
-
 /* ---------- presets ---------- */
-const state = { model: null, vendor: "nvidia", tier: null };
+const state = { type: "image", model: "qwen-image-2.1", tier: "nvidia-16gb", video: null };
+const typeSwitch = $("#preset-type");
+const modelTabs = $("#model-tabs");
 let INDEX = null;
 const cache = new Map();
 
-async function presetText(file) {
-  if (!cache.has(file)) cache.set(file, fetch("presets/" + file).then((r) => r.text()));
+function presetText(file) {
+  if (!cache.has(file)) {
+    cache.set(file, fetch("presets/" + file).then((r) => {
+      if (!r.ok) throw new Error(r.statusText);
+      return r.text();
+    }).catch((err) => { cache.delete(file); throw err; }));
+  }
   return cache.get(file);
 }
 
 function tiersOf(vendor) { return INDEX.tiers.filter((t) => t.vendor === vendor); }
 function modelById(id) { return INDEX.models.find((m) => m.id === id); }
+function videoById(id) { return INDEX.videos.find((m) => m.id === id); }
 
-function setHash() {
-  history.replaceState(null, "", `#presets/${state.model}/${state.tier}`);
-}
-
-function select(model, tier, scroll) {
-  const t = INDEX.tiers.find((x) => x.id === tier) || tiersOf(state.vendor)[1];
-  state.model = model; state.tier = t.id; state.vendor = t.vendor;
+function updatePreset() {
+  const key = state.type === "video" ? `video/${state.video}` : `${state.model}/${state.tier}`;
+  history.replaceState(null, "", "#presets/" + key);
   render();
-  setHash();
-  if (scroll) $("#presets").scrollIntoView({ behavior: "smooth" });
 }
+
+// Image and video selections are independent, including the last image GPU.
+function select(model, tier, scroll) {
+  state.type = "image";
+  state.model = model;
+  state.tier = tier;
+  updatePreset();
+  if (scroll) $("#presets").scrollIntoView();
+}
+
+function restorePreset() {
+  const [section, model, choice] = location.hash.slice(1).split("/");
+  if (section === "video" || (section === "presets" && model === "video")) {
+    state.type = "video";
+    if (videoById(choice)) state.video = choice;
+  } else if (section === "presets" && modelById(model)) {
+    state.type = "image";
+    state.model = model;
+    if (INDEX.tiers.some(t => t.id === choice)) state.tier = choice;
+  } else {
+    return false;
+  }
+  render();
+  $("#presets").scrollIntoView({ behavior: "instant" });
+  return true;
+}
+
+typeSwitch.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-type]");
+  if (!button || button.dataset.type === state.type) return;
+  state.type = button.dataset.type;
+  updatePreset();
+});
 
 function render() {
-  const mtabs = $("#model-tabs");
-  mtabs.replaceChildren(...INDEX.models.map((m) => el("button", {
-    class: "model", role: "tab", "aria-selected": String(m.id === state.model),
-    onclick: () => select(m.id, state.tier),
-  }, el("b", {}, m.name), el("small", {}, m.blurb))));
+  const video = state.type === "video";
+  for (const button of typeSwitch.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.type === state.type));
+  }
+  $(".picker").hidden = video;
+  $("#preset-hint").textContent = video
+    ? "Start with text or an image. Longer clips and higher resolutions need more GPU memory."
+    : "Choose an image model, GPU and memory size to see the recommended files and estimated fit.";
 
-  $("#vendor-tabs").replaceChildren(...Object.entries(VENDORS).map(([k, v]) => el("button", {
-    class: "vendor", role: "tab", "aria-selected": String(k === state.vendor), style: `--c:${v.color}`,
+  const models = video ? INDEX.videos : INDEX.models;
+  const selected = video ? state.video : state.model;
+  const focused = modelTabs.contains(document.activeElement);
+  modelTabs.replaceChildren(...models.map(m => el("button", {
+    class: "model", "aria-pressed": String(m.id === selected),
     onclick: () => {
-      const cur = INDEX.tiers.find((t) => t.id === state.tier);
+      if (video) state.video = m.id;
+      else state.model = m.id;
+      updatePreset();
+    },
+  }, el("b", {}, m.label || m.name), el("small", {}, m.blurb))));
+  if (focused) $('[aria-pressed="true"]', modelTabs).focus({ preventScroll: true });
+
+  if (video) {
+    renderVideo(videoById(state.video));
+    return;
+  }
+  const tier = INDEX.tiers.find(t => t.id === state.tier);
+  $("#vendor-tabs").replaceChildren(...Object.entries(VENDORS).map(([k, v]) => el("button", {
+    class: "vendor", role: "tab", "aria-selected": String(k === tier.vendor), style: `--c:${v.color}`,
+    onclick: () => {
       const list = tiersOf(k);
-      const near = list.reduce((a, b) => (Math.abs(b.vram - cur.vram) < Math.abs(a.vram - cur.vram) ? b : a), list[0]);
+      const near = list.reduce((a, b) => (Math.abs(b.vram - tier.vram) < Math.abs(a.vram - tier.vram) ? b : a), list[0]);
       select(state.model, near.id);
     },
   }, el("i"), v.label)));
 
   const m = modelById(state.model);
-  $("#tier-chips").replaceChildren(...tiersOf(state.vendor).map((t) => el("button", {
+  $("#tier-chips").replaceChildren(...tiersOf(tier.vendor).map((t) => el("button", {
     class: "tier", role: "tab", "aria-selected": String(t.id === state.tier), title: t.hint,
     style: `--v:${VERDICTS[m.presets[t.id].verdict].color}`,
     onclick: () => select(state.model, t.id),
   }, t.vram + " GB")));
 
-  renderResult(m, INDEX.tiers.find((t) => t.id === state.tier));
+  renderImage(m, tier);
 }
 
-function renderResult(m, t) {
+function renderImage(m, t) {
   const p = m.presets[t.id];
   const v = VERDICTS[p.verdict];
   const ven = VENDORS[t.vendor];
   const machine = t.vendor === "apple" ? `${t.vram} GB unified memory · ${t.hint}` : `${t.hint} · ${t.vram} GB VRAM · ${t.ram} GB RAM`;
-  const files = p.files.map((f) => el("div", { class: "file" },
-    el("span", { class: "role" }, ROLES[f.role] || f.role),
-    el("span", { class: "name" }, el("a", { href: f.source, target: "_blank", rel: "noopener", title: f.source }, f.name), el("span", { class: "q" }, f.quant)),
-    el("span", { class: "sz" }, gb(f.size))));
   const notes = p.notes.filter((n) => n.Level > 0 || p.notes.length === 1).map((n) => el("li", {
     style: `--v:${["var(--fits)", "var(--swaps)", "var(--tight)", "var(--no)"][n.Level]}`,
   }, el("b", {}, n.Title), el("span", {}, n.Detail)));
   if (!notes.length && p.notes[0]) notes.push(el("li", { style: "--v:var(--fits)" }, el("b", {}, p.notes[0].Title), el("span", {}, p.notes[0].Detail)));
 
+  renderResult(p, {
+    title: `${m.name} · ${ven.label} ${t.vram} GB`, description: `${machine} · ${ven.api}`,
+    badge: v, heading: "On this machine", notes, filename: `${m.id}-${t.id}.json`,
+  });
+}
+
+function renderVideo(model) {
+  const notes = [
+    ["Model files", "Import the manifest into Crucible and select Download to fetch the checkpoint, VAE and encoders."],
+    ["MP4 export", "Install FFmpeg with libx264 on your PATH. Reduce the frame count if memory is tight."],
+  ];
+  renderResult(model, {
+    title: model.label, description: "stable-diffusion.cpp · MP4",
+    badge: { label: model.blurb, color: "var(--steel)" },
+    heading: "Generate a clip", filename: model.id + ".json",
+    notes: notes.map(([title, text]) => el("li", { style: "--v:var(--steel)" },
+      el("b", {}, title), el("span", {}, text))),
+  });
+}
+
+function renderResult(p, { title, description, badge, heading, notes, filename }) {
+  const files = p.files.map((f) => el("div", { class: "file" },
+    el("span", { class: "role" }, ROLES[f.role] || f.role),
+    el("span", { class: "name" }, el("a", { href: f.source, target: "_blank", rel: "noopener", title: f.source }, f.name), f.quant ? el("span", { class: "q" }, f.quant) : null),
+    el("span", { class: "sz" }, gb(f.size))));
   const pre = el("pre", { class: "json" });
   const res = $("#result");
   res.classList.remove("open");
   const viewBtn = el("button", { class: "btn btn-ghost", onclick: async () => {
-    if (!pre.innerHTML) pre.innerHTML = highlight(await presetText(p.file));
+    try {
+      if (!pre.innerHTML) pre.innerHTML = highlight(await presetText(p.file));
+    } catch {
+      viewBtn.textContent = "Retry preview";
+      return;
+    }
+    if (!pre.isConnected) return;
     res.classList.toggle("open");
     viewBtn.textContent = res.classList.contains("open") ? "Hide JSON" : "View JSON";
   } }, "View JSON");
@@ -218,16 +276,16 @@ function renderResult(m, t) {
 
   res.replaceChildren(
     el("div", { class: "main" },
-      el("span", { class: "verdict", style: `--v:${v.color}` }, v.label),
-      el("div", {}, el("h3", {}, `${m.name} · ${ven.label} ${t.vram} GB`), el("p", { class: "desc" }, `${machine} · ${ven.api}`)),
+      el("span", { class: "verdict", style: `--v:${badge.color}` }, badge.label),
+      el("div", {}, el("h3", {}, title), el("p", { class: "desc" }, description)),
       el("div", { class: "files" }, files),
       el("div", { class: "total" }, el("span", { class: "dim" }, "Total download"), el("b", {}, gb(p.download))),
       el("div", { class: "chips" }, [`default ${p.size.replace("x", "×")}`, ...p.options].map((o) => el("span", { class: "chip" }, o)))),
     el("div", { class: "side" },
-      el("h3", { style: "font-size:17px" }, "On this machine"),
+      el("h3", { style: "font-size:17px" }, heading),
       el("ul", { class: "notes" }, notes),
       el("div", { class: "actions" },
-        el("a", { class: "btn btn-primary", href: "presets/" + p.file, download: `${m.id}-${t.id}.json` }, "Download manifest"),
+        el("a", { class: "btn btn-primary", href: "presets/" + p.file, download: filename }, "Download manifest"),
         copyBtn, viewBtn)),
     pre);
 }
@@ -262,7 +320,7 @@ function renderMatrix() {
 }
 
 function countUp() {
-  const vals = { templates: templates.length, models: INDEX.models.length, tiers: INDEX.tiers.length, presets: INDEX.models.length * INDEX.tiers.length };
+  const vals = { videos: INDEX.videos.length, models: INDEX.models.length, tiers: INDEX.tiers.length, presets: INDEX.models.length * INDEX.tiers.length };
   document.querySelectorAll("[data-count]").forEach((n) => {
     const to = vals[n.dataset.count];
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { n.textContent = to; return; }
@@ -275,16 +333,22 @@ function countUp() {
   });
 }
 
-fetch("presets/index.json").then((r) => r.json()).then((idx) => {
+fetch("presets/index.json?v=2").then((r) => r.json()).then((idx) => {
+  // Use the direct download labels for the interactive video cards as well.
+  for (const video of idx.videos) {
+    const link = $(`a[href="presets/${CSS.escape(video.file)}"]`, modelTabs);
+    video.label = link?.querySelector("b")?.textContent || video.name;
+    video.blurb = link?.querySelector("small")?.textContent || "Video";
+  }
   INDEX = idx;
-  const [, model, tier] = (location.hash.match(/^#presets\/([^/]+)\/([^/]+)$/) || []);
-  state.model = modelById(model) ? model : "qwen-image-2.1";
-  const t = INDEX.tiers.find((x) => x.id === tier) || INDEX.tiers.find((x) => x.id === "nvidia-16gb");
-  state.tier = t.id; state.vendor = t.vendor;
-  render();
+  state.video = idx.videos[0].id;
+  typeSwitch.hidden = false;
+  $("#result").hidden = false;
+  if (!restorePreset()) render();
   renderMatrix();
   countUp();
-  renderVideoFiles(idx.videos || []);
+  window.addEventListener("hashchange", restorePreset);
 }).catch((e) => {
-  $("#result").textContent = "Couldn't load the presets: " + e.message;
+  $("#preset-hint").textContent = "Couldn’t load the interactive presets. Direct video downloads are available below.";
+  console.error(e);
 });
