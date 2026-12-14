@@ -24,28 +24,46 @@ func fixedSection(d *Draft, add *giode.ButtonElement) giode.Element {
 	for _, b := range engine.Binds {
 		binds = append(binds, b.Name)
 	}
-	rows := []giode.Element{<text props={"Forced values the form never shows, e.g. flow_shift or cfg_scale for distilled models."} style={theme.Caption()} />}
+	var rows []giode.Element
 	for _, k := range keys {
 		key := k
 		ptr := "/fixed/" + key
 		rows = append(rows, <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
 			                    <box style={{FlexGrow: 1}}>
-				                    {props.Select(d.Key(ptr+"/k"), "Parameter", d.Issues.At(ptr), binds, nil,
-					                    func() string { return key }, func(v string) {
+				                    <props.Select
+					                    key={d.Key(ptr + "/k")}
+					                    label="Parameter"
+					                    issues={d.Issues.At(ptr)}
+					                    values={binds}
+					                    labels={nil}
+					                    get={func() string { return key }}
+					                    set={func(v string) {
 						                    val := d.M.Fixed[key]
 						                    delete(d.M.Fixed, key)
 						                    d.M.Fixed[v] = val
 						                    d.Structural()
-					                    })}
+					                    }}
+				                    />
 			                    </box>
 			                    <box style={{FlexGrow: 1}}>
-				                    {props.Mono(d.Key(ptr+"/v"), "Value", "", nil,
-					                    func() string { return fmt.Sprint(d.M.Fixed[key]) }, func(v string) { d.M.Fixed[key] = parseScalar(v); d.Changed() })}
+				                    <props.Mono
+					                    key={d.Key(ptr + "/v")}
+					                    label="Value"
+					                    placeholder=""
+					                    issues={nil}
+					                    get={func() string { return fmt.Sprint(d.M.Fixed[key]) }}
+					                    set={func(v string) { d.M.Fixed[key] = parseScalar(v); d.Changed() }}
+				                    />
 			                    </box>
-			                    <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>{actionsFor(d.Key(ptr)).View(nil, func() { delete(d.M.Fixed, key); d.Structural() }, 0, 1)}</box>
+			                    <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>
+				                    <rowButtons key={d.Key(ptr)} move={nil} del={func() { delete(d.M.Fixed, key); d.Structural() }} index={0} count={1} />
+			                    </box>
 		                    </row>)
 	}
-	return components.Section("Fixed parameters", add, rows...)
+	return <components.Section title="Fixed parameters" trailing={add}>
+		       <text style={theme.Caption()}>Forced values the form never shows, e.g. flow_shift or cfg_scale for distilled models.</text>
+		       {...rows}
+	       </components.Section>
 }
 
 // addFixed adds the first useful parameter not fixed yet.

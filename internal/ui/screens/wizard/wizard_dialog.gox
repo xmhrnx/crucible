@@ -32,14 +32,18 @@ type Dialog struct {
 // New builds the wizard.
 func New(s *store.Store) *Dialog {
 	w := &Dialog{s: s, files: map[string]string{}}
-	w.name = giode.Input.Text("e.g. Flux dev Q8", theme.Field())
-	w.next = components.NewButton(components.ButtonPrimary, "Continue", "", w.advance)
-	w.back = components.NewButton(components.ButtonGhost, "Back", "", func() { w.step = 0 })
-	w.cancel = components.NewButton(components.ButtonGhost, "Cancel", "", func() { w.open = false })
-	w.scan = components.NewButton(components.ButtonSecondary, "Scan folder", "search", w.scanFolder)
-	w.scroll = giode.Scroll(w.body, giode.Styles{ScrollBar: theme.ScrollBar()})
-	w.dialog = giode.Dialog(&w.open, w.content, giode.Styles{Background: theme.Surface, BorderRadius: theme.RadiusXL,
-		BorderColor: theme.Border, BorderWidth: 1, Width: 760, Height: 620})
+	w.name = <giode.Input.Text placeholder="e.g. Flux dev Q8" style={theme.Field()} />
+	w.next = <components.NewButton kind={components.ButtonPrimary} label="Continue" icon="" onClick={w.advance} />
+	w.back = <components.NewButton kind={components.ButtonGhost} label="Back" icon="" onClick={func() { w.step = 0 }} />
+	w.cancel = <components.NewButton kind={components.ButtonGhost} label="Cancel" icon="" onClick={func() { w.open = false }} />
+	w.scan = <components.NewButton kind={components.ButtonSecondary} label="Scan folder" icon="search" onClick={w.scanFolder} />
+	w.scroll = <giode.Scroll content={w.body} style={{ScrollBar: theme.ScrollBar()}} />
+	w.dialog = <giode.Dialog
+		           open={&w.open}
+		           content={w.content}
+		           style={{Background: theme.Surface, BorderRadius: theme.RadiusXL,
+			           BorderColor: theme.Border, BorderWidth: 1, Width: 760, Height: 620}}
+	           />
 	return w
 }
 
@@ -105,49 +109,62 @@ func (w *Dialog) scanFolder() {
 
 func (w *Dialog) body() giode.Element {
 	if w.step == 0 {
-		cards := []giode.Element{}
+		var cards []giode.Element
 		for _, c := range engine.Capabilities() {
 			key := c.Key
-			cards = append(cards, archCard(c, w.arch == key, func() { w.arch = key }))
+			cards = append(cards, <archCard c={c} selected={w.arch == key} pick={func() { w.arch = key }} />)
 		}
 		return <grid style={{Width: -1, GridColumns: "1fr 1fr", Gap: theme.Gap3}}>{...cards}</grid>
 	}
 	c, _ := engine.Lookup(w.arch)
-	rows := []giode.Element{components.FieldRow("Name", "", nil, w.name, nil)}
+	var rows []giode.Element
 	for _, sl := range slotsFor(c) {
 		role := sl.role
-		rows = append(rows, fileSlotRow(w.s, role, sl.label, sl.optional, w.files[role], func(p string) { w.files[role] = p }))
+		rows = append(rows, <fileSlotRow
+			                    s={w.s}
+			                    role={role}
+			                    label={sl.label}
+			                    optional={sl.optional}
+			                    path={w.files[role]}
+			                    set={func(p string) { w.files[role] = p }}
+		                    />)
 	}
-	if w.note != "" {
-		rows = append(rows, components.Banner(components.BannerInfo, "Folder scanned", w.note))
-	}
-	return <stack style={{Width: -1, Gap: theme.Gap3}}>{...rows}</stack>
+	return <stack style={{Width: -1, Gap: theme.Gap3}}>
+		       <components.FieldRow label="Name" help="" trailing={nil} control={w.name} issues={nil} />
+		       {...rows}
+		       <visible if={w.note != ""}>
+			       <components.Banner kind={components.BannerInfo} title="Folder scanned" body={w.note} />
+		       </visible>
+	       </stack>
 }
 
 func (w *Dialog) content() giode.Element {
 	title, sub := "New manifest", "Which kind of model is it?"
-	var footer []giode.Element
 	if w.step == 1 {
 		c, _ := engine.Lookup(w.arch)
 		title, sub = c.Label, "Point at the files. Missing ones can be added later in the editor."
 		w.next.Label("Create manifest")
-		footer = append(footer, w.back, w.scan)
+		w.next.Disabled(false)
 	} else {
 		w.next.Label("Continue")
 		w.next.Disabled(w.arch == "")
 	}
-	if w.step == 1 {
-		w.next.Disabled(false)
-	}
-	footer = append(footer, components.Spacer(), w.cancel, w.next)
 	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap4}}>
 		       <stack style={{Gap: 4}}>
-			       <text props={fmt.Sprintf("Step %d of 2", w.step+1)} style={theme.Overline()} />
-			       <text props={title} style={theme.Title()} />
-			       <text props={sub} style={theme.Caption()} />
+			       <text style={theme.Overline()}>{fmt.Sprintf("Step %d of 2", w.step+1)}</text>
+			       <text style={theme.Title()}>{title}</text>
+			       <text style={theme.Caption()}>{sub}</text>
 		       </stack>
 		       <box style={{FlexGrow: 1, Width: -1}}>{w.scroll}</box>
-		       <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...footer}</row>
+		       <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <visible if={w.step == 1}>
+				       {w.back}
+				       {w.scan}
+			       </visible>
+			       <components.Spacer />
+			       {w.cancel}
+			       {w.next}
+		       </row>
 	       </stack>
 }
 

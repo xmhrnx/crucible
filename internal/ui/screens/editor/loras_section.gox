@@ -16,14 +16,16 @@ import (
 // lorasSection edits the LoRAs that ship with the manifest.
 func lorasSection(s *store.Store, d *Draft, add *giode.ButtonElement) giode.Element {
 	c := &d.M.Components
-	rows := []giode.Element{}
+	var rows []giode.Element
 	for i := range c.LoRAs {
-		rows = append(rows, loraEditorRow(s, d, i))
+		rows = append(rows, <loraEditorRow s={s} d={d} i={i} />)
 	}
-	if len(rows) == 0 {
-		rows = append(rows, <text props={"No LoRAs ship with this manifest. Users can still add LoRA files when the form allows it."} style={theme.Caption()} />)
-	}
-	return components.Section("LoRAs", add, rows...)
+	return <components.Section title="LoRAs" trailing={add}>
+		       {...rows}
+		       <visible if={len(rows) == 0}>
+			       <text style={theme.Caption()}>No LoRAs ship with this manifest. Users can still add LoRA files when the form allows it.</text>
+		       </visible>
+	       </components.Section>
 }
 
 // addLoRA appends a LoRA picked from disk.

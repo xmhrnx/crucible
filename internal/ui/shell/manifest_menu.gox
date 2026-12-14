@@ -21,31 +21,32 @@ type ManifestMenu struct {
 // NewManifestMenu builds the menu once.
 func NewManifestMenu(s *store.Store) *ManifestMenu {
 	m := &ManifestMenu{s: s}
-	m.menu = <giode.Menu />.
-		Item("Run", func() { m.s.Select(m.target.Doc.Path); m.s.Go(store.ScreenRun) }).
-		Item("Edit", func() { m.s.Select(m.target.Doc.Path); m.s.Editing = m.target.Doc.Path; m.s.Go(store.ScreenEditor) }).
-		Separator().
-		Item("Duplicate", func() {
-			p, err := library.Duplicate(m.target.Doc)
-			if err != nil {
-				m.s.Error(err)
-				return
-			}
-			m.s.RefreshEntry(p)
-			m.s.Toast(giode.ToastSuccess, "Duplicated")
-		}).
-		Item("Rename…", func() {
-			if m.OnRename != nil {
-				m.OnRename(m.target)
-			}
-		}).
-		Item(store.OpenContainingFolderLabel, func() { m.s.OpenContainingFolder(m.target.Doc.Path) }).
-		Separator().
-		Item("Move to trash", func() {
-			if m.OnDelete != nil {
-				m.OnDelete(m.target)
-			}
-		})
+	m.menu = <giode.Menu>
+		         <item label="Run" onClick={func() { m.s.Select(m.target.Doc.Path); m.s.Go(store.ScreenRun) }} />
+		         <item label="Edit" onClick={func() { m.s.Select(m.target.Doc.Path); m.s.Editing = m.target.Doc.Path; m.s.Go(store.ScreenEditor) }} />
+		         <separator />
+		         <item label="Duplicate" onClick={func() {
+			         p, err := library.Duplicate(m.target.Doc)
+			         if err != nil {
+				         m.s.Error(err)
+				         return
+			         }
+			         m.s.RefreshEntry(p)
+			         m.s.Toast(giode.ToastSuccess, "Duplicated")
+		         }} />
+		         <item label="Rename…" onClick={func() {
+			         if m.OnRename != nil {
+				         m.OnRename(m.target)
+			         }
+		         }} />
+		         <item label={store.RevealLabel()} onClick={func() { m.s.Reveal(m.target.Doc.Path) }} />
+		         <separator />
+		         <item label="Move to trash" onClick={func() {
+			         if m.OnDelete != nil {
+				         m.OnDelete(m.target)
+			         }
+		         }} />
+	         </giode.Menu>
 	return m
 }
 

@@ -29,12 +29,21 @@ type Screen struct {
 // New builds the screen.
 func New(s *store.Store) *Screen {
 	sc := &Screen{s: s}
-	sc.level = giode.Input.Segmented("All", "Warnings", "Errors")
-	sc.level.Styles(giode.Styles{Width: 280, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM})
-	sc.copy = giode.CopyButton(sc.text)
-	sc.clear = components.NewButton(components.ButtonGhost, "Clear", "trash", s.Runner.Client.Logs.Clear)
-	sc.list = giode.VirtualList(func() int { return len(sc.shown) }, lineHeight,
-		func(i int) giode.Element { return logLine(sc.shown[i]) }, giode.Styles{}).Overscan(10)
+	sc.level = <giode.Input.Segmented
+		           styles={{Width: 280, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM}}
+	           >
+		           <option value="All" />
+		           <option value="Warnings" />
+		           <option value="Errors" />
+	           </giode.Input.Segmented>
+	sc.copy = <giode.CopyButton text={sc.text} />
+	sc.clear = <components.NewButton kind={components.ButtonGhost} label="Clear" icon="trash" onClick={s.Runner.Client.Logs.Clear} />
+	sc.list = <giode.VirtualList
+		          count={func() int { return len(sc.shown) }}
+		          itemHeight={lineHeight}
+		          item={func(i int) giode.Element { return <logLine l={sc.shown[i]} /> }}
+		          overscan={10}
+	          />
 	sc.version = ^uint64(0)
 	return sc
 }
@@ -93,11 +102,15 @@ func (sc *Screen) View() giode.Element {
 	var body giode.Element = sc.list
 	if len(sc.shown) == 0 {
 		body = <box style={{Padding: giode.UniformInset(14)}}>
-			       <text props={"No log lines yet."} style={theme.Caption()} />
+			       <text style={theme.Caption()}>No log lines yet.</text>
 		       </box>
 	}
 	return <stack style={{Width: -1, Height: -1}}>
-		       {components.ScreenHeader("Logs", sub, sc.level, sc.clear, sc.copy)}
+		       <components.ScreenHeader title="Logs" subtitle={sub}>
+			       {sc.level}
+			       {sc.clear}
+			       {sc.copy}
+		       </components.ScreenHeader>
 		       <box style={{FlexGrow: 1, Width: -1, Margin: giode.Inset{Right: 24, Bottom: 24, Left: 24}, Background: theme.Sunken,
 			       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1, Padding: giode.SymmetricInset(0, 8)}}>
 			       {body}

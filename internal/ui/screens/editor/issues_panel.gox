@@ -18,20 +18,20 @@ type issuesPanel struct {
 
 func newIssuesPanel(show func(string)) *issuesPanel {
 	p := &issuesPanel{show: show}
-	p.scroll = giode.Scroll(p.content, giode.Styles{ScrollBar: theme.ScrollBar()})
+	p.scroll = <giode.Scroll content={p.content} style={{ScrollBar: theme.ScrollBar()}} />
 	return p
 }
 
 func (p *issuesPanel) content() giode.Element {
-	rows := []giode.Element{}
+	var rows []giode.Element
 	for i, is := range p.draft.AllIssues().Sorted() {
 		path := is.Path
 		if path == "" {
 			path = "/"
 		}
 		rows = append(rows, <stack style={{Width: -1, Gap: 4, Padding: giode.SymmetricInset(0, 6)}}>
-			                    {components.TextLink("editor-issue", i, path, func() { p.show(is.Path) })}
-			                    {components.IssueLine(is)}
+			                    <components.TextLink scope="editor-issue" key={i} label={path} onClick={func() { p.show(is.Path) }} />
+			                    <components.IssueLine is={is} />
 		                    </stack>)
 	}
 	return <stack style={{Width: -1, Gap: 2}}>{...rows}</stack>
@@ -46,18 +46,22 @@ func (p *issuesPanel) View(d *Draft) giode.Element {
 	var body giode.Element = p.scroll
 	if errs+warns == 0 {
 		body = <stack style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Padding: giode.Inset{Top: 24}}}>
-			       {theme.Icon("check", 22, theme.Success)}
-			       <text props={"Valid"} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />
-			       <text props={"Schema and rules pass. Files are checked on save."} style={{FontSize: theme.SizeXS, Color: theme.Muted, TextAlign: giode.TextAlignCenter}} />
+			       <theme.Icon name="check" size={22} color={theme.Success} />
+			       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>Valid</text>
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, TextAlign: giode.TextAlignCenter}}>Schema and rules pass. Files are checked on save.</text>
 		       </stack>
 	}
 	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap3, Padding: giode.UniformInset(16), Background: theme.Surface,
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Gap: 6, Align: giode.AlignCenter}}>
-			       <text props={"Validation"} style={theme.Overline()} />
-			       {components.Spacer()}
-			       {components.If(errs > 0, func() giode.Element { return components.Badge(issueCount(errs, "error"), theme.Danger) })}
-			       {components.If(warns > 0, func() giode.Element { return components.Badge(issueCount(warns, "warning"), theme.Warning) })}
+			       <text style={theme.Overline()}>Validation</text>
+			       <components.Spacer />
+			       <visible if={errs > 0}>
+				       <components.Badge text={issueCount(errs, "error")} color={theme.Danger} />
+			       </visible>
+			       <visible if={warns > 0}>
+				       <components.Badge text={issueCount(warns, "warning")} color={theme.Warning} />
+			       </visible>
 		       </row>
 		       <box style={{FlexGrow: 1, Width: -1}}>{body}</box>
 	       </stack>

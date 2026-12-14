@@ -20,7 +20,7 @@ type runBar struct {
 }
 
 func newRunBar(s *store.Store) *runBar {
-	b := &runBar{s: s, engine: newEngineControls(s)}
+	b := &runBar{s: s, engine: <newEngineControls s={s} />}
 	submitAction := func(now bool) func() {
 		return func() {
 			f := s.ActiveForm()
@@ -32,11 +32,11 @@ func newRunBar(s *store.Store) *runBar {
 			}
 		}
 	}
-	b.run = <button props={"Generate"} style={theme.PrimaryButton().With(giode.Styles{
+	b.run = <button style={theme.PrimaryButton(giode.Styles{
 		        BackgroundGradient: giode.Linear(90, "theme.primary", "theme.accent"), Padding: giode.SymmetricInset(18, 10), FontSize: theme.SizeMD, Width: -1,
-	        })} />.Icon(theme.Icon("flame", 16, theme.OnPrimary)).OnClick(submitAction(true))
-	b.queue = components.NewButton(components.ButtonSecondary, "Queue", "plus", submitAction(false))
-	b.cancel = components.NewButton(components.ButtonOutline, "Cancel", "stop", s.Runner.Cancel)
+	        })} icon={<theme.Icon name="flame" size={16} color={theme.OnPrimary} />} onClick={submitAction(true)}>Generate</button>
+	b.queue = <components.NewButton kind={components.ButtonSecondary} label="Queue" icon="plus" onClick={submitAction(false)} />
+	b.cancel = <components.NewButton kind={components.ButtonOutline} label="Cancel" icon="stop" onClick={s.Runner.Cancel} />
 	return b
 }
 
@@ -55,40 +55,47 @@ func (b *runBar) View(f *store.Form) giode.Element {
 		label = "Run next"
 	}
 	b.run.Label(label)
-	buttons := []giode.Element{<box style={{FlexGrow: 1}}>{b.run}</box>, b.queue}
 	if r.Busy() || r.Starting() {
 		if r.Busy() && r.Current.Cancelling {
-			b.cancel.Label("Cancelling…").Disabled(true)
+			b.cancel.Label("Cancelling…")
+			b.cancel.Disabled(true)
 		} else {
-			b.cancel.Label("Cancel").Disabled(false)
+			b.cancel.Label("Cancel")
+			b.cancel.Disabled(false)
 		}
-		buttons = append(buttons, b.cancel)
 	}
-	status := progressCard(r)
-	switch {
-	case r.Starting():
-		status = startingCard(r)
-	case !r.Busy():
-		status = failureNote(r, f.Path)
-	}
-	kids := []giode.Element{status, b.engine.View(f),
-		<row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...buttons}</row>}
-	switch {
-	case hint != "":
-		kids = append(kids, <text props={hint} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />)
-	case r.Busy() && !r.CanCancel:
-		kids = append(kids, <text props={"This backend can't stop mid-run: cancel restarts the worker and unloads the model."} style={{FontSize: theme.SizeXS, Color: theme.Warning}} />)
-	default:
-		kids = append(kids, <row style={{Gap: 6, Align: giode.AlignCenter}}>
-			                    {components.Kbd("Mod+Enter")}
-			                    <text props={"generate"} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
-			                    {components.Kbd("Mod+Shift+Enter")}
-			                    <text props={"queue"} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
-		                    </row>)
-	}
+	warn := r.Busy() && !r.CanCancel
 	return <stack style={{Width: -1, Gap: 10, Padding: giode.UniformInset(16), Background: theme.Surface,
 		       BorderColor: theme.Border}}>
-		       {...kids}
+		       <visible if={r.Starting()}>
+			       <startingCard r={r} />
+		       </visible>
+		       <visible if={!r.Starting() && r.Busy()}>
+			       <progressCard r={r} />
+		       </visible>
+		       <visible if={!r.Starting() && !r.Busy()}>
+			       <failureNote r={r} path={f.Path} />
+		       </visible>
+		       <b.engine.View props={f} />
+		       <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>{b.run}</box>
+			       {b.queue}
+			       <visible if={r.Busy() || r.Starting()}>{b.cancel}</visible>
+		       </row>
+		       <visible if={hint != ""}>
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Muted}}>{hint}</text>
+		       </visible>
+		       <visible if={hint == "" && warn}>
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Warning}}>This backend can't stop mid-run: cancel restarts the worker and unloads the model.</text>
+		       </visible>
+		       <visible if={hint == "" && !warn}>
+			       <row style={{Gap: 6, Align: giode.AlignCenter}}>
+				       <components.Kbd spec="Mod+Enter" />
+				       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>generate</text>
+				       <components.Kbd spec="Mod+Shift+Enter" />
+				       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>queue</text>
+			       </row>
+		       </visible>
 	       </stack>
 }
 

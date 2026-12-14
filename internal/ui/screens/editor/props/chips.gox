@@ -13,7 +13,8 @@ func Chips(key string, values []string, get func() []string, set func([]string))
 	chips := make([]giode.Element, 0, len(values))
 	for _, v := range values {
 		on := cur[v]
-		chips = append(chips, giode.Keyed("prop-chip", key+"/"+v, func() *chip { return newChip(v) }).View(on, func() {
+		c := giode.Keyed("prop-chip", key+"/"+v, func() *chip { return <newChip label={v} /> })
+		toggle := func() {
 			var out []string
 			for _, x := range values {
 				if (x == v) != cur[x] {
@@ -21,7 +22,8 @@ func Chips(key string, values []string, get func() []string, set func([]string))
 				}
 			}
 			set(out)
-		}))
+		}
+		chips = append(chips, <c.View props={on, toggle} />)
 	}
 	return <row style={{Gap: 6}}>{...chips}</row>
 }

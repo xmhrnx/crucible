@@ -24,11 +24,16 @@ type convertButton struct {
 func convertFor(s *store.Store, key string) *convertButton {
 	return giode.Keyed("convertgguf", key, func() *convertButton {
 		c := &convertButton{}
-		c.btn = <components.NewButton props={components.ButtonSecondary, "Convert for stable-diffusion.cpp", "wand", func() {
-			        if c.run != nil && !c.running {
-				        c.run()
-			        }
-		        }} />
+		c.btn = <components.NewButton
+			        kind={components.ButtonSecondary}
+			        label="Convert for stable-diffusion.cpp"
+			        icon="wand"
+			        onClick={func() {
+				        if c.run != nil && !c.running {
+					        c.run()
+				        }
+			        }}
+		        />
 		return c
 	})
 }
@@ -55,9 +60,11 @@ func (c *convertButton) View(s *store.Store, src string, done func(path string))
 		}()
 	}
 	if c.running {
-		c.btn.Label(fmt.Sprintf("Converting… %d%%", c.pct)).Loading(true)
+		c.btn.Label(fmt.Sprintf("Converting… %d%%", c.pct))
+		c.btn.Loading(true)
 	} else {
-		c.btn.Label("Convert for stable-diffusion.cpp").Loading(false)
+		c.btn.Label("Convert for stable-diffusion.cpp")
+		c.btn.Loading(false)
 	}
 	return c.btn
 }

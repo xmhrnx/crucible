@@ -13,16 +13,23 @@ import (
 // hovered would vanish under the pointer before the click landed. An
 // undrawn badge can't be clicked unseen; pointing at it draws it.
 func DeleteBadge(key string, tileHovered bool, onDelete func()) giode.Element {
-	btn := Clickable("deletebadge", key, func(giode.ClickEvent) { giode.AfterLayout(onDelete) }, func(ps giode.PressState) giode.Element {
-		if !tileHovered && !ps.Hovered && !ps.Pressed {
-			return <box style={{Width: 26, Height: 26}} />
-		}
-		bg := giode.Color("#000000b0")
-		if ps.Hovered || ps.Pressed {
-			bg = theme.Danger
-		}
-		return <box style={{Width: 26, Height: 26, BorderRadius: 99, Background: bg, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>{theme.Icon("trash", 14, "#ffffff")}</box>
-	})
+	btn := <Clickable
+		       scope="deletebadge"
+		       key={key}
+		       onClick={func(giode.ClickEvent) { giode.AfterLayout(onDelete) }}
+		       render={func(ps giode.PressState) giode.Element {
+			       if !tileHovered && !ps.Hovered && !ps.Pressed {
+				       return <box style={{Width: 26, Height: 26}} />
+			       }
+			       bg := giode.Color("#000000b0")
+			       if ps.Hovered || ps.Pressed {
+				       bg = theme.Danger
+			       }
+			       return <box style={{Width: 26, Height: 26, BorderRadius: 99, Background: bg, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+				              <theme.Icon name="trash" size={14} color="#ffffff" />
+			              </box>
+		       }}
+	       />
 	btn.Label("Delete image")
 	return <box style={{Position: giode.PositionAbsolute, Top: 6, Right: 6, ZIndex: 2}}>{btn}</box>
 }

@@ -15,16 +15,15 @@ import (
 
 // addScreens registers the pages besides Create and the wizard.
 func addScreens(r *Root) {
-	r.wizard = wizard.New(r.s)
-	r.dialogs = append(r.dialogs, r.wizard.View())
-	r.report = shell.NewImportReport(r.s)
-	r.screens[store.ScreenQueue] = queue.New(r.s)
-	r.screens[store.ScreenHistory] = history.New(r.s, func() { r.run.Submit(true) })
-	r.screens[store.ScreenEditor] = editor.New(r.s, r.newManifest)
-	r.screens[store.ScreenSettings] = settings.New(r.s)
-	r.screens[store.ScreenLogs] = logs.New(r.s)
-	r.screens[store.ScreenDownloads] = downloads.New(r.s)
-	r.screens[store.ScreenPrompts] = prompts.New(r.s)
+	r.wizard = <wizard.New s={r.s} />
+	r.report = <shell.NewImportReport s={r.s} />
+	r.screens[store.ScreenQueue] = <queue.New s={r.s} />
+	r.screens[store.ScreenHistory] = <history.New s={r.s} rerun={func() { r.run.Submit(true) }} />
+	r.screens[store.ScreenEditor] = <editor.New s={r.s} onNew={r.newManifest} />
+	r.screens[store.ScreenSettings] = <settings.New s={r.s} />
+	r.screens[store.ScreenLogs] = <logs.New s={r.s} />
+	r.screens[store.ScreenDownloads] = <downloads.New s={r.s} />
+	r.screens[store.ScreenPrompts] = <prompts.New s={r.s} />
 }
 
 // newManifest opens the new-manifest wizard.

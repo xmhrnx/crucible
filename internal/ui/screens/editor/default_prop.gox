@@ -14,14 +14,18 @@ import (
 func defaultProp(d *Draft, i int) giode.Element {
 	in := &d.M.Inputs[i]
 	ptr := fmt.Sprintf("/inputs/%d/default", i)
-	return <props.Mono props={d.Key(ptr), "Default", "", d.Issues.At(ptr),
-		       func() string {
+	return <props.Mono
+		       key={d.Key(ptr)}
+		       label="Default"
+		       placeholder=""
+		       issues={d.Issues.At(ptr)}
+		       get={func() string {
 			       if in.Default == nil {
 				       return ""
 			       }
 			       return fmt.Sprint(in.Default)
-		       },
-		       func(v string) {
+		       }}
+		       set={func(v string) {
 			       switch {
 			       case v == "" || (strings.TrimSpace(v) == "" && in.Type != manifest.TypeText):
 				       // A text default may be only spaces: a negative prompt of " "
@@ -33,5 +37,6 @@ func defaultProp(d *Draft, i int) giode.Element {
 				       in.Default = parseScalar(v)
 			       }
 			       d.Changed()
-		       }} />
+		       }}
+	       />
 }

@@ -20,15 +20,24 @@ type ConfirmDialog struct {
 // NewConfirmDialog builds the dialog.
 func NewConfirmDialog() *ConfirmDialog {
 	d := &ConfirmDialog{}
-	d.ok = NewButton(ButtonDanger, "Confirm", "", func() {
-		d.open = false
-		if d.onConfirm != nil {
-			d.onConfirm()
-		}
-	})
-	d.cancel = NewButton(ButtonSecondary, "Cancel", "", func() { d.open = false })
-	d.dialog = giode.Dialog(&d.open, d.content, giode.Styles{Background: theme.Surface, BorderRadius: theme.RadiusXL,
-		BorderColor: theme.Border, BorderWidth: 1, Width: 420})
+	d.ok = <NewButton
+		       kind={ButtonDanger}
+		       label="Confirm"
+		       icon=""
+		       onClick={func() {
+			       d.open = false
+			       if d.onConfirm != nil {
+				       d.onConfirm()
+			       }
+		       }}
+	       />
+	d.cancel = <NewButton kind={ButtonSecondary} label="Cancel" icon="" onClick={func() { d.open = false }} />
+	d.dialog = <giode.Dialog
+		           open={&d.open}
+		           content={d.content}
+		           style={{Background: theme.Surface, BorderRadius: theme.RadiusXL,
+			           BorderColor: theme.Border, BorderWidth: 1, Width: 420}}
+	           />
 	return d
 }
 
@@ -41,8 +50,8 @@ func (d *ConfirmDialog) Ask(title, body, confirmLabel string, confirm func()) {
 
 func (d *ConfirmDialog) content() giode.Element {
 	return <stack style={{Gap: theme.Gap4, Width: -1}}>
-		       <text props={d.title} style={{FontSize: theme.SizeLG, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />
-		       <text props={d.body} style={{FontSize: theme.SizeBase, Color: theme.Muted}} />
+		       <text style={{FontSize: theme.SizeLG, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>{d.title}</text>
+		       <text style={{FontSize: theme.SizeBase, Color: theme.Muted}}>{d.body}</text>
 		       <row style={{Gap: theme.Gap2, Justify: giode.JustifyEnd, Width: -1}}>
 			       {d.cancel}
 			       {d.ok}

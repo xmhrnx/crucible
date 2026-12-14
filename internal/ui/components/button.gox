@@ -32,9 +32,9 @@ func NewButton(kind ButtonKind, label, icon string, onClick func()) *giode.Butto
 	case ButtonGhost:
 		st, variant = theme.GhostButton(), giode.VariantGhost
 	}
-	b := <button props={label} style={st} />.Variant(variant).OnClick(onClick)
+	var glyph giode.Element
 	if icon != "" {
-		b.Icon(theme.Icon(icon, 15, color))
+		glyph = <theme.Icon name={icon} size={15} color={color} />
 	}
-	return b
+	return <button style={st} variant={variant} icon={glyph} onClick={onClick}>{label}</button>
 }

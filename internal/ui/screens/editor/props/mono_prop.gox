@@ -12,11 +12,10 @@ import (
 func Mono(key, label, placeholder string, issues manifest.Issues, get func() string, set func(string)) giode.Element {
 	p := giode.Keyed("prop-mono", key, func() *textProp {
 		p := &textProp{}
-		p.input = <giode.Input.Text props={placeholder, theme.Field().With(theme.Mono(12))} />.OnChange(p.changed)
 		p.last = get()
-		p.input.SetText(p.last)
+		p.input = <giode.Input.Text placeholder={placeholder} style={theme.Field(theme.Mono(12))} onChange={p.changed} setText={p.last} />
 		return p
 	})
 	p.set = set
-	return components.FieldRow(label, "", nil, p.input, issues)
+	return <components.FieldRow label={label} help="" trailing={nil} control={p.input} issues={issues} />
 }

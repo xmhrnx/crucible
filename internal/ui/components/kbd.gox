@@ -9,6 +9,6 @@ import (
 // Kbd shows a keyboard shortcut in the platform's notation.
 func Kbd(spec string) giode.Element {
 	return <box style={{Padding: giode.SymmetricInset(5, 1), BorderRadius: 4, BorderColor: theme.Border, BorderWidth: 1}}>
-		       <text props={giode.FormatShortcut(spec)} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{giode.FormatShortcut(spec)}</text>
 	       </box>
 }

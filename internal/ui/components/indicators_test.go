@@ -46,7 +46,7 @@ func TestProgressIndicator(t *testing.T) {
 func TestLazyGridResizesWithoutBuildingEntireBatch(t *testing.T) {
 	items := 10000
 	built := 0
-	grid := NewLazyGrid(func() int { return items }, func(i int) any { return i }, func(i int) giode.Element {
+	grid := NewLazyGrid(func() int { return items }, func(i int) giode.Element {
 		if i >= items {
 			t.Fatalf("requested item %d of %d", i, items)
 		}

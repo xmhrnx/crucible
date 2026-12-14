@@ -31,29 +31,29 @@ type fieldKey struct {
 // it rebuilds when values are replaced (preset, reset, restore).
 func For(c Ctx) Field {
 	k := fieldKey{c.F.Path, c.In.ID, c.In.Type, c.F.Rev}
-	return giode.Keyed("field", k, func() Field { return build(c) })
+	return giode.Keyed("field", k, func() Field { return <build c={c} /> })
 }
 
 func build(c Ctx) Field {
 	switch c.In.Type {
 	case manifest.TypeText:
-		return newTextField(c)
+		return <newTextField c={c} />
 	case manifest.TypeInt, manifest.TypeFloat:
-		return newNumberField(c)
+		return <newNumberField c={c} />
 	case manifest.TypeBool:
-		return newBoolField(c)
+		return <newBoolField c={c} />
 	case manifest.TypeEnum:
-		return newEnumField(c)
+		return <newEnumField c={c} />
 	case manifest.TypeSeed:
-		return newSeedField(c)
+		return <newSeedField c={c} />
 	case manifest.TypeSize:
-		return newSizeField(c)
+		return <newSizeField c={c} />
 	case manifest.TypeImage:
-		return newImageField(c)
+		return <newImageField c={c} />
 	case manifest.TypeMask:
-		return newMaskField(c)
+		return <newMaskField c={c} />
 	case manifest.TypeLoRAStack:
-		return newLoRAStackField(c)
+		return <newLoRAStackField c={c} />
 	}
 	return unknownField{c}
 }
@@ -61,14 +61,16 @@ func build(c Ctx) Field {
 // frame wraps a control with the label, help, reset link and issues.
 func frame(c Ctx, control giode.Element, extra ...giode.Element) giode.Element {
 	var trailing giode.Element
-	row := extra
-	if !c.F.IsDefault(c.In.ID) {
-		row = append(row, components.TextLink("reset", c.F.Path+"/"+c.In.ID, "Reset", func() {
-			giode.AfterLayout(func() { c.F.Reset(c.In.ID) })
-		}))
+	reset := !c.F.IsDefault(c.In.ID)
+	if reset || len(extra) > 0 {
+		trailing = <row style={{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			           {...extra}
+			           <visible if={reset}>
+				           <components.TextLink scope="reset" key={c.F.Path + "/" + c.In.ID} label="Reset" onClick={func() {
+					           giode.AfterLayout(func() { c.F.Reset(c.In.ID) })
+				           }} />
+			           </visible>
+		           </row>
 	}
-	if len(row) > 0 {
-		trailing = <row style={{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...row}</row>
-	}
-	return components.FieldRow(c.In.DisplayLabel(), c.In.Help, trailing, control, nil)
+	return <components.FieldRow label={c.In.DisplayLabel()} help={c.In.Help} trailing={trailing} control={control} issues={nil} />
 }

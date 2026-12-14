@@ -6,7 +6,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/jobs"
-
 	"crucible/internal/ui/theme"
 )
 
@@ -17,37 +16,36 @@ type textField struct {
 
 func newTextField(c Ctx) Field {
 	f := &textField{c: c}
-	f.input = giode.Input.Text(c.In.Placeholder, theme.Field()).OnChange(func(s string) { c.F.Set(c.In.ID, s) })
+	value, _ := c.F.Values[c.In.ID].(string)
+	changed := func(s string) { c.F.Set(c.In.ID, s) }
+	// Restored text opens at the start. A fixed height keeps the first
+	// lines of multiline prompts visible after a preset changes.
 	if c.In.Multiline {
-		// A fixed height: a field that grows keeps the scroll offset it
-		// took before growing and hides its first lines.
 		lines := 3
 		if c.In.Bind.First() == "prompt" {
 			lines = 6
 		}
-		f.input.Lines(lines, lines)
+		f.input = <giode.Input.Text placeholder={c.In.Placeholder} style={theme.Field()} onChange={changed} lines={lines, lines} setText={value} setCaret={0} />
+	} else {
+		f.input = <giode.Input.Text placeholder={c.In.Placeholder} style={theme.Field()} onChange={changed} setText={value} setCaret={0} />
 	}
-	s, _ := c.F.Values[c.In.ID].(string)
-	f.input.SetText(s)
-	// Text the app puts in (a preset, a restore) opens at its start.
-	f.input.SetCaret(0)
 	return f
 }
 
 func (f *textField) View() giode.Element {
-	var extra []giode.Element
 	s, _ := f.c.F.Values[f.c.In.ID].(string)
-	if len(s) > 0 && f.c.In.Multiline {
-		extra = append(extra, <text props={itoa(len([]rune(s))) + " chars"} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />)
-	}
 	control := giode.Element(f.input)
-	if note := f.ownPromptsNote(s); note != nil {
+	if note := <f.ownPromptsNote props={s} />; note != nil {
 		control = <stack style={{Width: -1, Gap: 6}}>
 			          {f.input}
 			          {note}
 		          </stack>
 	}
-	return frame(f.c, control, extra...)
+	return <frame c={f.c} control={control}>
+		       <visible if={len(s) > 0 && f.c.In.Multiline}>
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{itoa(len([]rune(s))) + " chars"}</text>
+		       </visible>
+	       </frame>
 }
 
 // ownPromptsNote explains the prompt box when batch images have their own
@@ -57,7 +55,7 @@ func (f *textField) ownPromptsNote(value string) giode.Element {
 		return nil
 	}
 	if strings.TrimSpace(value) != "" {
-		return <text props={"Used for the batch images that have no prompt of their own."} style={theme.Caption()} />
+		return <text style={theme.Caption()}>Used for the batch images that have no prompt of their own.</text>
 	}
-	return <text props={"Optional: the batch images have their own prompts. Images without one are skipped; write a prompt here to run them with it."} style={{FontSize: theme.SizeSM, Color: theme.Warning}} />
+	return <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>Optional: the batch images have their own prompts. Images without one are skipped; write a prompt here to run them with it.</text>
 }

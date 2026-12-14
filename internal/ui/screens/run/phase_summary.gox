@@ -21,5 +21,5 @@ func phaseSummary(j *jobs.Job) giode.Element {
 	if len(parts) > 0 {
 		text = strings.Join(parts, "  ·  ")
 	}
-	return <text props={text} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+	return <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{text}</text>
 }

@@ -12,11 +12,14 @@ import (
 
 // presetsSection edits named value sets; values are JSON keyed by input id.
 func presetsSection(d *Draft, add *giode.ButtonElement) giode.Element {
-	rows := []giode.Element{<text props={"Buttons above the form that set several inputs at once."} style={theme.Caption()} />}
+	var rows []giode.Element
 	for i := range d.M.Presets {
-		rows = append(rows, presetRow(d, i))
+		rows = append(rows, <presetRow d={d} i={i} />)
 	}
-	return components.Section(fmt.Sprintf("Presets · %d", len(d.M.Presets)), add, rows...)
+	return <components.Section title={fmt.Sprintf("Presets · %d", len(d.M.Presets))} trailing={add}>
+		       <text style={theme.Caption()}>Buttons above the form that set several inputs at once.</text>
+		       {...rows}
+	       </components.Section>
 }
 
 // addPreset adds a preset holding the current defaults of the first

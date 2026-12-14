@@ -33,26 +33,45 @@ type Screen struct {
 // New builds the screen.
 func New(s *store.Store) *Screen {
 	sc := &Screen{s: s}
-	sc.back = components.NewButton(components.ButtonGhost, "Back to Create", "chevron-left", func() { s.Go(store.ScreenRun) })
-	sc.imports = components.NewButton(components.ButtonSecondary, "Import JSON", "upload", func() {
-		if t := s.Prompts; t.Form != nil {
-			s.ImportPrompts(t.Form, t.InputID)
-		}
-	})
-	sc.exports = components.NewButton(components.ButtonSecondary, "Export JSON", "download", func() { s.ExportPrompts(s.Prompts.Image()) })
-	sc.clear = components.NewButton(components.ButtonGhost, "Clear prompts", "trash", func() {
-		t := s.Prompts
-		if t.Form == nil {
-			return
-		}
-		iv := t.Image()
-		iv.PerImage = nil
-		t.Form.Set(t.InputID, iv)
-		s.Prompts.Rev++
-	})
+	sc.back = <components.NewButton kind={components.ButtonGhost} label="Back to Create" icon="chevron-left" onClick={func() { s.Go(store.ScreenRun) }} />
+	sc.imports = <components.NewButton
+		             kind={components.ButtonSecondary}
+		             label="Import JSON"
+		             icon="upload"
+		             onClick={func() {
+			             if t := s.Prompts; t.Form != nil {
+				             s.ImportPrompts(t.Form, t.InputID)
+			             }
+		             }}
+	             />
+	sc.exports = <components.NewButton
+		             kind={components.ButtonSecondary}
+		             label="Export JSON"
+		             icon="download"
+		             onClick={func() { s.ExportPrompts(s.Prompts.Image()) }}
+	             />
+	sc.clear = <components.NewButton
+		           kind={components.ButtonGhost}
+		           label="Clear prompts"
+		           icon="trash"
+		           onClick={func() {
+			           t := s.Prompts
+			           if t.Form == nil {
+				           return
+			           }
+			           iv := t.Image()
+			           iv.PerImage = nil
+			           t.Form.Set(t.InputID, iv)
+			           s.Prompts.Rev++
+		           }}
+	           />
 	// Only the rows on screen are built, so only their thumbnails load.
-	sc.list = giode.LazyList(func() int { return len(sc.images) }, func(i int) any { return sc.images[i] }, sc.row,
-		giode.Styles{Gap: theme.Gap2, ScrollBar: theme.ScrollBar()})
+	sc.list = <giode.LazyList
+		          count={func() int { return len(sc.images) }}
+		          key={func(i int) any { return sc.images[i] }}
+		          item={sc.row}
+		          style={{Gap: theme.Gap2, ScrollBar: theme.ScrollBar()}}
+	          />
 	return sc
 }
 
@@ -71,9 +90,11 @@ func (sc *Screen) row(i int) giode.Element {
 	t := sc.s.Prompts
 	p := sc.images[i]
 	r := giode.Keyed("promptrow", fmt.Sprintf("%s|%s|%d|%s", t.Form.Path, t.InputID, t.Rev, p), func() *promptRow {
-		return newPromptRow(sc.s, p, hasInput(t.Form, "negative_prompt"))
+		return <newPromptRow s={sc.s} path={p} withNegative={hasInput(t.Form, "negative_prompt")} />
 	})
-	return <box style={theme.Card().With(giode.Styles{Width: -1, MaxWidth: 980, Padding: giode.UniformInset(12)})}>{r.View(i, formText(t.Form, "prompt"), formText(t.Form, "negative_prompt"))}</box>
+	return <box style={theme.Card(giode.Styles{Width: -1, MaxWidth: 980, Padding: giode.UniformInset(12)})}>
+		       <r.View props={i, formText(t.Form, "prompt"), formText(t.Form, "negative_prompt")} />
+	       </box>
 }
 
 // View lays the screen out.
@@ -99,27 +120,32 @@ func (sc *Screen) View() giode.Element {
 	var body giode.Element
 	switch {
 	case t.Form == nil:
-		body = empty("Open this from a batch image input on the Create screen.")
+		body = <empty msg="Open this from a batch image input on the Create screen." />
 	case sc.err != nil || len(sc.images) == 0:
-		body = empty("Add images to the batch first: pick files or a folder in the image input, or import a prompts JSON.")
+		body = <empty msg="Add images to the batch first: pick files or a folder in the image input, or import a prompts JSON." />
 	default:
 		body = <stack style={{Width: -1, Height: -1, Gap: theme.Gap3}}>
 			       <box style={{Width: -1, Padding: giode.Inset{Right: 24, Left: 24}}}>
-				       <text props={"Each image runs as its own job with the prompt written here; an empty box uses the form's. " +
-					       "Export saves this list as JSON (paths relative to the file) to edit elsewhere; Import reads one back."} style={theme.Caption()} />
+				       <text style={theme.Caption()}>{"Each image runs as its own job with the prompt written here; an empty box uses the form's. " +
+					       "Export saves this list as JSON (paths relative to the file) to edit elsewhere; Import reads one back."}</text>
 			       </box>
 			       <box style={{FlexGrow: 1, Width: -1, Padding: giode.Inset{Left: 24, Right: 12}}}>{sc.list}</box>
 		       </stack>
 	}
 	return <stack style={{Width: -1, Height: -1}}>
-		       {components.ScreenHeader("Prompts per image", sub, sc.back, sc.clear, sc.imports, sc.exports)}
+		       <components.ScreenHeader title="Prompts per image" subtitle={sub}>
+			       {sc.back}
+			       {sc.clear}
+			       {sc.imports}
+			       {sc.exports}
+		       </components.ScreenHeader>
 		       <box style={{FlexGrow: 1, Width: -1}}>{body}</box>
 	       </stack>
 }
 
 func empty(msg string) giode.Element {
 	return <box style={{Width: -1, Padding: giode.UniformInset(24)}}>
-		       <text props={msg} style={theme.Caption()} />
+		       <text style={theme.Caption()}>{msg}</text>
 	       </box>
 }
 

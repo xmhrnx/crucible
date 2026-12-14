@@ -19,11 +19,12 @@ func ImageFrame(img image.Image, loading bool) giode.Element {
 			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
 		       </box>
 	}
-	return <canvas style={{Width: -1, Height: -1}} draw={func(p *giode.Painter) {
-		       r := FitRect(img.Bounds().Dx(), img.Bounds().Dy(), p.Width(), p.Height())
-		       Checker(p, r)
-		       p.Image(img, r.X, r.Y, r.W, r.H)
-	       }} />
+	draw := func(p *giode.Painter) {
+		r := FitRect(img.Bounds().Dx(), img.Bounds().Dy(), p.Width(), p.Height())
+		Checker(p, r)
+		p.Image(img, r.X, r.Y, r.W, r.H)
+	}
+	return <canvas style={{Width: -1, Height: -1}} draw={draw} />
 }
 
 // Rect is a rectangle in dp.

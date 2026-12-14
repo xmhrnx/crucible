@@ -26,8 +26,8 @@ type engineRow struct {
 
 func newEngineRow(s *store.Store, engine string) *engineRow {
 	return &engineRow{s: s, engine: engine,
-		install: components.NewButton(components.ButtonSecondary, "Install", "download", func() { s.Install(engine) }),
-		cancel:  components.NewButton(components.ButtonOutline, "Cancel", "stop", func() { s.CancelInstall(engine) }),
+		install: <components.NewButton kind={components.ButtonSecondary} label="Install" icon="download" onClick={func() { s.Install(engine) }} />,
+		cancel:  <components.NewButton kind={components.ButtonOutline} label="Cancel" icon="stop" onClick={func() { s.CancelInstall(engine) }} />,
 	}
 }
 
@@ -79,20 +79,21 @@ func (e *engineRow) View() giode.Element {
 	if t != nil && t.Running {
 		control = e.cancel
 	}
-	rows := []giode.Element{settingRow(store.EngineName(e.engine), desc, control)}
-	if t != nil {
-		rows = append(rows, installProgress(t))
-	}
-	return <stack style={{Width: -1, Gap: 6}}>{...rows}</stack>
+	return <stack style={{Width: -1, Gap: 6}}>
+		       <settingRow title={store.EngineName(e.engine)} desc={desc} control={control} />
+		       <visible if={t != nil}>
+			       <installProgress t={t} />
+		       </visible>
+	       </stack>
 }
 
 // installProgress shows an install's step, bytes and latest output.
 func installProgress(t *store.InstallTask) giode.Element {
 	if !t.Running {
 		if t.Err != nil {
-			return <text props={"Install failed: " + t.Err.Error()} style={{FontSize: theme.SizeXS, Color: theme.Danger}} />
+			return <text style={{FontSize: theme.SizeXS, Color: theme.Danger}}>{"Install failed: " + t.Err.Error()}</text>
 		}
-		return <text props={t.Step} style={{FontSize: theme.SizeXS, Color: theme.Success}} />
+		return <text style={{FontSize: theme.SizeXS, Color: theme.Success}}>{t.Step}</text>
 	}
 	step := t.Step
 	frac := 0.0
@@ -102,14 +103,14 @@ func installProgress(t *store.InstallTask) giode.Element {
 	} else if t.Done > 0 {
 		step += " · " + mib(t.Done)
 	}
-	kids := []giode.Element{
-		<text props={step} style={{FontSize: theme.SizeXS, Color: theme.Text}} />,
-		components.ProgressBar(t.Step, frac, 4),
-	}
-	if n := len(t.Lines); n > 0 {
-		kids = append(kids, <text props={t.Lines[n-1]} style={theme.Mono(11).With(giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />)
-	}
-	return <stack style={{Width: -1, Gap: 6, Padding: giode.UniformInset(10), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>{...kids}</stack>
+	n := len(t.Lines)
+	return <stack style={{Width: -1, Gap: 6, Padding: giode.UniformInset(10), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Text}}>{step}</text>
+		       <components.ProgressBar label={t.Step} fraction={frac} height={4} />
+		       <visible if={n > 0}>
+			       <text style={theme.Mono(11, giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})}>{t.Lines[n-1]}</text>
+		       </visible>
+	       </stack>
 }
 
 func mib(n int64) string {

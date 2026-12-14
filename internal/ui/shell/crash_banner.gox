@@ -23,8 +23,8 @@ type CrashBanner struct {
 // NewCrashBanner builds the banner.
 func NewCrashBanner(s *store.Store) *CrashBanner {
 	return &CrashBanner{s: s,
-		restart: components.NewButton(components.ButtonDanger, "Restart worker", "refresh", s.Runner.RestartWorker),
-		logs:    components.NewButton(components.ButtonSecondary, "Open logs", "terminal", func() { s.Go(store.ScreenLogs) }),
+		restart: <components.NewButton kind={components.ButtonDanger} label="Restart worker" icon="refresh" onClick={s.Runner.RestartWorker} />,
+		logs:    <components.NewButton kind={components.ButtonSecondary} label="Open logs" icon="terminal" onClick={func() { s.Go(store.ScreenLogs) }} />,
 	}
 }
 
@@ -32,7 +32,7 @@ func NewCrashBanner(s *store.Store) *CrashBanner {
 func (c *CrashBanner) View() giode.Element {
 	r := c.s.Runner
 	if r.State != jobs.WorkerCrashed {
-		return components.Hidden()
+		return <components.Hidden />
 	}
 	tail := r.Client.Causes()
 	if len(tail) == 0 {
@@ -49,13 +49,15 @@ func (c *CrashBanner) View() giode.Element {
 	}
 	return <stack style={{Width: -1, Padding: giode.Inset{Top: 12, Right: 16, Left: 16}}}>
 		       <stack style={{Width: -1, Gap: 8}}>
-			       {components.Banner(components.BannerDanger, "The engine worker stopped",
-				       msg, c.logs, c.restart)}
-			       {components.If(len(tail) > 0, func() giode.Element {
-				       return <box style={{Width: -1, Padding: giode.SymmetricInset(12, 8), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
-					              <text props={strings.Join(tail, "\n")} style={theme.Mono(11).With(giode.Styles{Color: theme.Muted})} />
-				              </box>
-			       })}
+			       <components.Banner kind={components.BannerDanger} title="The engine worker stopped" body={msg}>
+				       {c.logs}
+				       {c.restart}
+			       </components.Banner>
+			       <visible if={len(tail) > 0}>
+				       <box style={{Width: -1, Padding: giode.SymmetricInset(12, 8), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
+					       <text style={theme.Mono(11, giode.Styles{Color: theme.Muted})}>{strings.Join(tail, "\n")}</text>
+				       </box>
+			       </visible>
 		       </stack>
 	       </stack>
 }

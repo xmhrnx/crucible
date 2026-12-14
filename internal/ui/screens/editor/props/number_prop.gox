@@ -21,26 +21,33 @@ type numberProp struct {
 func Number(key, label string, issues manifest.Issues, get func() *float64, set func(*float64)) giode.Element {
 	p := giode.Keyed("prop-num", key, func() *numberProp {
 		p := &numberProp{}
-		p.input = <giode.Input.Text props={"unset", theme.Field()} />.Keyboard(giode.KeyboardNumeric).OnChange(func(s string) {
-			if s == p.last {
-				return
-			}
-			p.last = s
-			s = strings.TrimSpace(strings.ReplaceAll(s, ",", "."))
-			if s == "" {
-				p.set(nil)
-				return
-			}
-			if v, err := strconv.ParseFloat(s, 64); err == nil {
-				p.set(&v)
-			}
-		})
 		if v := get(); v != nil {
 			p.last = strconv.FormatFloat(*v, 'f', -1, 64)
-			p.input.SetText(p.last)
 		}
+		p.input = <giode.Input.Text
+			          placeholder="unset"
+			          style={theme.Field()}
+			          keyboard={giode.KeyboardNumeric}
+			          onChange={p.changed}
+			          setText={p.last}
+		          />
 		return p
 	})
 	p.set = set
-	return components.FieldRow(label, "", nil, p.input, issues)
+	return <components.FieldRow label={label} help="" trailing={nil} control={p.input} issues={issues} />
+}
+
+func (p *numberProp) changed(s string) {
+	if s == p.last {
+		return
+	}
+	p.last = s
+	s = strings.TrimSpace(strings.ReplaceAll(s, ",", "."))
+	if s == "" {
+		p.set(nil)
+		return
+	}
+	if v, err := strconv.ParseFloat(s, 64); err == nil {
+		p.set(&v)
+	}
 }

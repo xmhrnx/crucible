@@ -27,9 +27,13 @@ const reportLines = 12
 // NewImportReport builds the dialog.
 func NewImportReport(s *store.Store) *ImportReport {
 	r := &ImportReport{s: s}
-	r.ok = components.NewButton(components.ButtonPrimary, "OK", "", r.close)
-	r.dialog = giode.Dialog(&r.open, r.content, giode.Styles{Background: theme.Surface, BorderRadius: theme.RadiusXL,
-		BorderColor: theme.Border, BorderWidth: 1, Width: 560})
+	r.ok = <components.NewButton kind={components.ButtonPrimary} label="OK" icon="" onClick={r.close} />
+	r.dialog = <giode.Dialog
+		           open={&r.open}
+		           content={r.content}
+		           style={{Background: theme.Surface, BorderRadius: theme.RadiusXL,
+			           BorderColor: theme.Border, BorderWidth: 1, Width: 560}}
+	           />
 	return r
 }
 
@@ -53,12 +57,12 @@ func (r *ImportReport) View() giode.Element {
 func (r *ImportReport) content() giode.Element {
 	rep := r.shown
 	if rep == nil {
-		return components.Hidden()
+		return <components.Hidden />
 	}
 	return <stack style={{Gap: theme.Gap4, Width: -1}}>
-		       <text props={"Imported " + rep.Name} style={{FontSize: theme.SizeLG, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />
-		       <text props={"The manifest is open in the editor. Check these before running it:"} style={{FontSize: theme.SizeBase, Color: theme.Muted}} />
-		       {r.list()}
+		       <text style={{FontSize: theme.SizeLG, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>{"Imported " + rep.Name}</text>
+		       <text style={{FontSize: theme.SizeBase, Color: theme.Muted}}>The manifest is open in the editor. Check these before running it:</text>
+		       <r.list />
 		       <row style={{Gap: theme.Gap2, Justify: giode.JustifyEnd, Width: -1}}>{r.ok}</row>
 	       </stack>
 }
@@ -76,7 +80,7 @@ func (r *ImportReport) list() giode.Element {
 	}
 	rows := make([]giode.Element, len(lines))
 	for i, l := range lines {
-		rows[i] = <text props={"•  " + l} style={{FontSize: theme.SizeSM, Color: theme.Text, Width: -1}} />
+		rows[i] = <text style={{FontSize: theme.SizeSM, Color: theme.Text, Width: -1}}>{"•  " + l}</text>
 	}
 	return <stack style={{Gap: theme.Gap2, Width: -1}}>{...rows}</stack>
 }

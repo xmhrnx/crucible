@@ -19,8 +19,8 @@ func failureNote(r *jobs.Runner, path string) giode.Element {
 			break
 		}
 		return <box style={{Width: -1, Padding: giode.UniformInset(10), Background: theme.DangerSoft, BorderRadius: theme.RadiusMD}}>
-			       <text props={"Last run failed: " + j.Err} style={{FontSize: theme.SizeXS, Color: theme.Danger, MaxLines: 4, TextOverflow: giode.TextOverflowEllipsis}} />
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Danger, MaxLines: 4, TextOverflow: giode.TextOverflowEllipsis}}>{"Last run failed: " + j.Err}</text>
 		       </box>
 	}
-	return components.Hidden()
+	return <components.Hidden />
 }

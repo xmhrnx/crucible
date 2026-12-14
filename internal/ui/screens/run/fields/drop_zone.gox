@@ -9,13 +9,15 @@ import (
 func dropZone(key string, onFiles func(paths []string), content func(over bool) giode.Element) giode.Element {
 	t := giode.Keyed("dropzone", key, func() *dropTarget {
 		d := &dropTarget{}
-		d.el = <giode.DropTarget props={func(st giode.DropState) giode.Element { return d.content(st.Over) }} />.
-			Accept(giode.DragAccept[giode.DroppedFiles]()).
-			OnDrop(func(e giode.DropEvent) {
-				if files, ok := giode.DragPayload[giode.DroppedFiles](e.Payload); ok && d.onFiles != nil {
-					d.onFiles(files.Paths)
-				}
-			})
+		d.el = <giode.DropTarget
+			       content={func(st giode.DropState) giode.Element { return <d.content props={st.Over} /> }}
+			       accept={giode.DragAccept[giode.DroppedFiles]()}
+			       onDrop={func(e giode.DropEvent) {
+				       if files, ok := giode.DragPayload[giode.DroppedFiles](e.Payload); ok && d.onFiles != nil {
+					       d.onFiles(files.Paths)
+				       }
+			       }}
+		       />
 		return d
 	})
 	t.onFiles, t.content = onFiles, content

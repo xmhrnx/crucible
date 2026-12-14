@@ -25,57 +25,72 @@ func inputRow(d *Draft, i int) giode.Element {
 	key := d.Key(ptr)
 	open := d.openInputs()
 	expanded := open[i]
-	errDot := components.Hidden()
-	if issues.HasErrors() {
-		errDot = components.Badge(issueCount(len(issues), "issue"), theme.Danger)
-	}
-	head := components.Clickable("inputhead", key, func(giode.ClickEvent) { open[i] = !open[i] }, func(ps giode.PressState) giode.Element {
-		chev := "chevron-right"
-		if expanded {
-			chev = "chevron-down"
-		}
-		tags := []giode.Element{components.Badge(in.Type, theme.Primary)}
-		if in.Advanced {
-			tags = append(tags, components.Badge("advanced", theme.Subtle))
-		}
-		return <row style={{FlexGrow: 1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {theme.Icon(chev, 14, theme.Subtle)}
-			       <box style={{Width: 30, Height: 30, BorderRadius: theme.RadiusMD, Background: theme.PrimarySoft, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>{theme.Icon(typeIcons[in.Type], 15, theme.Primary)}</box>
-			       <stack style={{FlexGrow: 1, Gap: 3}}>
-				       <row style={{Gap: 6, Align: giode.AlignCenter}}>{...append([]giode.Element{<text props={in.DisplayLabel()} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />}, tags...)}</row>
-				       <text props={in.ID + "  →  " + bindText(in.Bind)} style={theme.Mono(11).With(giode.Styles{Color: theme.Muted})} />
-			       </stack>
-			       {errDot}
-		       </row>
-	})
-	actions := actionsFor(key).View(func(delta int) {
-		if moveItem(d.M.Inputs, i, delta) {
-			moveItem(open, i, delta)
-			d.Structural()
-		}
-	}, func() {
-		d.expanded = append(open[:i], open[i+1:]...)
-		d.M.Inputs = append(d.M.Inputs[:i], d.M.Inputs[i+1:]...)
-		d.Structural()
-	}, i, len(d.M.Inputs))
+	head := <components.Clickable
+		        scope="inputhead"
+		        key={key}
+		        onClick={func(giode.ClickEvent) { open[i] = !open[i] }}
+		        render={func(ps giode.PressState) giode.Element {
+			        chev := "chevron-right"
+			        if expanded {
+				        chev = "chevron-down"
+			        }
+			        return <row style={{FlexGrow: 1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				               <theme.Icon name={chev} size={14} color={theme.Subtle} />
+				               <box style={{Width: 30, Height: 30, BorderRadius: theme.RadiusMD, Background: theme.PrimarySoft, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+					               <theme.Icon name={typeIcons[in.Type]} size={15} color={theme.Primary} />
+				               </box>
+				               <stack style={{FlexGrow: 1, Gap: 3}}>
+					               <row style={{Gap: 6, Align: giode.AlignCenter}}>
+						               <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>{in.DisplayLabel()}</text>
+						               <components.Badge text={in.Type} color={theme.Primary} />
+						               <visible if={in.Advanced}>
+							               <components.Badge text="advanced" color={theme.Subtle} />
+						               </visible>
+					               </row>
+					               <text style={theme.Mono(11, giode.Styles{Color: theme.Muted})}>{in.ID + "  →  " + bindText(in.Bind)}</text>
+				               </stack>
+				               <visible if={issues.HasErrors()}>
+					               <components.Badge text={issueCount(len(issues), "issue")} color={theme.Danger} />
+				               </visible>
+			               </row>
+		        }}
+	        />
+	actions := <rowButtons
+		           key={key}
+		           move={func(delta int) {
+			           if moveItem(d.M.Inputs, i, delta) {
+				           moveItem(open, i, delta)
+				           d.Structural()
+			           }
+		           }}
+		           del={func() {
+			           d.expanded = append(open[:i], open[i+1:]...)
+			           d.M.Inputs = append(d.M.Inputs[:i], d.M.Inputs[i+1:]...)
+			           d.Structural()
+		           }}
+		           index={i}
+		           count={len(d.M.Inputs)}
+	           />
 	// The header grows into the space the actions leave; laid out on its
 	// own, the clickable takes the whole row and squeezes them out.
-	kids := []giode.Element{<row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		                        <box style={{FlexGrow: 1}}>{head}</box>
-		                        {actions}
-	                        </row>}
-	if expanded {
-		kids = append(kids, <box style={{Height: 1, Width: -1, Background: theme.Border}} />, inputCommon(d, i), inputDetails(d, i))
-	} else if len(issues) > 0 {
-		kids = append(kids, components.IssueList(issues))
-	}
 	border := theme.Border
 	if issues.HasErrors() {
 		border = theme.Danger
 	}
 	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: border, BorderWidth: 1}}>
-		       {...kids}
+		       <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>{head}</box>
+			       {actions}
+		       </row>
+		       <visible if={expanded}>
+			       <box style={{Height: 1, Width: -1, Background: theme.Border}} />
+			       <inputCommon d={d} i={i} />
+			       <inputDetails d={d} i={i} />
+		       </visible>
+		       <visible if={!expanded && len(issues) > 0}>
+			       <components.IssueList issues={issues} />
+		       </visible>
 	       </stack>
 }
 

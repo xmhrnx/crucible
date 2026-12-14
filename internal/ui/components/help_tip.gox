@@ -12,6 +12,8 @@ func HelpTip(text string) giode.Element {
 		return <box style={{Display: giode.DisplayNone}} />
 	}
 	return giode.Keyed("helptip", text, func() *giode.TooltipElement {
-		return giode.Tooltip(<box style={{Cursor: giode.CursorPointer}}>{theme.Icon("info", 13, theme.Subtle)}</box>, text)
+		return <giode.Tooltip trigger={<box style={{Cursor: giode.CursorPointer}}>
+			                               <theme.Icon name="info" size={13} color={theme.Subtle} />
+		                               </box>} content={text} />
 	})
 }

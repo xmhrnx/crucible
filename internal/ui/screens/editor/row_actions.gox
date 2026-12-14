@@ -19,37 +19,34 @@ func actionsFor(key string) *rowActions {
 	return giode.Keyed("rowactions", key, func() *rowActions {
 		a := &rowActions{}
 		later := func(fn func()) func() { return func() { giode.AfterLayout(fn) } }
-		a.top = components.NewIconAction("arrow-up-to-line", "Move to top", later(func() { a.move(-a.index) }))
-		a.up = components.NewIconAction("arrow-up", "Move up", later(func() { a.move(-1) }))
-		a.down = components.NewIconAction("arrow-down", "Move down", later(func() { a.move(1) }))
-		a.bottom = components.NewIconAction("arrow-down-to-line", "Move to bottom", later(func() { a.move(a.count - 1 - a.index) }))
-		a.remove = components.NewIconAction("trash", "Remove", later(func() { a.del() })).Danger()
+		a.top = <components.NewIconAction icon="arrow-up-to-line" tip="Move to top" onClick={later(func() { a.move(-a.index) })} />
+		a.up = <components.NewIconAction icon="arrow-up" tip="Move up" onClick={later(func() { a.move(-1) })} />
+		a.down = <components.NewIconAction icon="arrow-down" tip="Move down" onClick={later(func() { a.move(1) })} />
+		a.bottom = <components.NewIconAction icon="arrow-down-to-line" tip="Move to bottom" onClick={later(func() { a.move(a.count - 1 - a.index) })} />
+		a.remove = <components.NewIconAction icon="trash" tip="Remove" onClick={later(func() { a.del() })} danger={} />
 		return a
 	})
 }
 
-// View lays the buttons out for row index of count; move is nil for a
-// list that can't be reordered. To top and to bottom show when they'd go
-// further than one place.
-func (a *rowActions) View(move func(int), del func(), index, count int) giode.Element {
+// rowButtons hides moves that cannot change the row's position.
+func rowButtons(key string, move func(int), del func(), index, count int) giode.Element {
+	a := actionsFor(key)
 	a.move, a.del, a.index, a.count = move, del, index, count
-	kids := []giode.Element{}
-	if move != nil {
-		if index > 1 {
-			kids = append(kids, a.top.View(false))
-		}
-		if index > 0 {
-			kids = append(kids, a.up.View(false))
-		}
-		if index < count-1 {
-			kids = append(kids, a.down.View(false))
-		}
-		if index < count-2 {
-			kids = append(kids, a.bottom.View(false))
-		}
-	}
-	kids = append(kids, a.remove.View(false))
-	return <row style={{Gap: 4, Wrap: giode.WrapNoWrap}}>{...kids}</row>
+	return <row style={{Gap: 4, Wrap: giode.WrapNoWrap}}>
+		       <visible if={move != nil && index > 1}>
+			       <a.top.View props={false} />
+		       </visible>
+		       <visible if={move != nil && index > 0}>
+			       <a.up.View props={false} />
+		       </visible>
+		       <visible if={move != nil && index < count-1}>
+			       <a.down.View props={false} />
+		       </visible>
+		       <visible if={move != nil && index < count-2}>
+			       <a.bottom.View props={false} />
+		       </visible>
+		       <a.remove.View props={false} />
+	       </row>
 }
 
 // moveItem moves s[i] by delta places, shifting the items in between, and

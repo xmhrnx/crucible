@@ -23,8 +23,8 @@ type downloadCard struct {
 
 func newDownloadCard(s *store.Store) *downloadCard {
 	c := &downloadCard{s: s}
-	c.start = components.NewButton(components.ButtonPrimary, "Download", "download", func() { s.DownloadMissing(c.entry) })
-	c.open = components.NewButton(components.ButtonGhost, "Downloads", "external", func() { s.Go(store.ScreenDownloads) })
+	c.start = <components.NewButton kind={components.ButtonPrimary} label="Download" icon="download" onClick={func() { s.DownloadMissing(c.entry) }} />
+	c.open = <components.NewButton kind={components.ButtonGhost} label="Downloads" icon="external" onClick={func() { s.Go(store.ScreenDownloads) }} />
 	return c
 }
 
@@ -33,7 +33,7 @@ func (c *downloadCard) View(e *library.Entry) giode.Element {
 	c.entry = e
 	items := c.s.Missing(e)
 	if len(items) == 0 {
-		return components.Hidden()
+		return <components.Hidden />
 	}
 	var size, done, total int64
 	var speed float64
@@ -72,7 +72,9 @@ func (c *downloadCard) View(e *library.Entry) giode.Element {
 		if failed > 0 {
 			kind = components.BannerDanger
 		}
-		return components.Banner(kind, title, body, c.start)
+		return <components.Banner kind={kind} title={title} body={body}>
+			       {c.start}
+		       </components.Banner>
 	}
 	frac := 0.0
 	if total > 0 {
@@ -87,11 +89,11 @@ func (c *downloadCard) View(e *library.Entry) giode.Element {
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <box style={{FlexGrow: 1}}>
-				       <text props={fmt.Sprintf("Downloading %d file%s · %s", len(items), plural(len(items)), store.FormatBytes(total))} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
+				       <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}}>{fmt.Sprintf("Downloading %d file%s · %s", len(items), plural(len(items)), store.FormatBytes(total))}</text>
 			       </box>
 			       {c.open}
 		       </row>
-		       {components.ProgressBar("Model download", frac, 6)}
-		       <text props={line} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
+		       <components.ProgressBar label="Model download" fraction={frac} height={6} />
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Muted}}>{line}</text>
 	       </stack>
 }

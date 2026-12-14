@@ -25,60 +25,72 @@ type formTab struct {
 
 func newFormTab(s *store.Store) *formTab {
 	t := &formTab{s: s}
-	t.sections = giode.Input.Segmented(sectionLabels...).Styles(giode.Styles{
-		Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeBase,
-	}).OnChange(func(i int) {
-		t.draft.section = i
-		t.scroll.ScrollTo(0)
-	})
-	t.addLoRA = components.NewButton(components.ButtonGhost, "Add LoRA", "plus", func() { addLoRA(s, t.draft) })
-	t.addFixed = components.NewButton(components.ButtonGhost, "Add", "plus", func() { addFixed(t.draft) })
-	t.addPreset = components.NewButton(components.ButtonGhost, "Add preset", "plus", func() { addPreset(t.draft) })
-	t.addInput = components.NewButton(components.ButtonGhost, "Add input", "plus", func() {})
-	t.inputMenu = giode.Menu()
+	t.sections = <giode.Input.Segmented
+		             options={sectionLabels}
+		             styles={{
+			             Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeBase,
+		             }}
+		             onChange={func(i int) {
+			             t.draft.section = i
+			             t.scroll.ScrollTo(0)
+		             }}
+	             />
+	t.addLoRA = <components.NewButton kind={components.ButtonGhost} label="Add LoRA" icon="plus" onClick={func() { addLoRA(s, t.draft) }} />
+	t.addFixed = <components.NewButton kind={components.ButtonGhost} label="Add" icon="plus" onClick={func() { addFixed(t.draft) }} />
+	t.addPreset = <components.NewButton kind={components.ButtonGhost} label="Add preset" icon="plus" onClick={func() { addPreset(t.draft) }} />
+	t.addInput = <components.NewButton kind={components.ButtonGhost} label="Add input" icon="plus" onClick={func() {}} />
+	t.inputMenu = <giode.Menu />
 	for _, typ := range manifest.InputTypes {
-		t.inputMenu.Item(typ, func() {
-			in := newInput(t.draft, typ)
-			t.draft.expanded = append(t.draft.openInputs(), true)
-			t.draft.M.Inputs = append(t.draft.M.Inputs, in)
-			t.draft.Structural()
-		})
+		<t.inputMenu.Item
+			props={typ, func() {
+				in := newInput(t.draft, typ)
+				t.draft.expanded = append(t.draft.openInputs(), true)
+				t.draft.M.Inputs = append(t.draft.M.Inputs, in)
+				t.draft.Structural()
+			}}
+		/>
 	}
-	t.addTrig = t.inputMenu.Trigger(t.addInput)
-	t.scroll = giode.Scroll(t.content, giode.Styles{ScrollBar: theme.ScrollBar()})
+	t.addTrig = <t.inputMenu.Trigger props={t.addInput} />
+	t.scroll = <giode.Scroll content={t.content} style={{ScrollBar: theme.ScrollBar()}} />
 	return t
 }
 
 func (t *formTab) content() giode.Element {
 	d := t.draft
 	if d == nil || d.M == nil {
-		return components.Hidden()
+		return <components.Hidden />
 	}
-	// Construct just the active section. Hidden controls have no layout or
-	// input handlers in the current frame.
-	var body giode.Element
-	switch d.section {
-	case files:
-		body = componentsSection(t.s, d)
-	case loras:
-		body = lorasSection(t.s, d, t.addLoRA)
-	case engineOptions:
-		body = engineSection(d)
-	case inputs:
-		body = inputsSection(d, <row>
-			                        {t.addTrig}
-			                        {t.inputMenu}
-		                        </row>)
-	case fixed:
-		body = fixedSection(d, t.addFixed)
-	case presets:
-		body = presetsSection(d, t.addPreset)
-	case output:
-		body = outputSection(d)
-	default:
-		body = generalSection(d)
-	}
-	return <box style={{Width: -1, Padding: giode.Inset{Right: 8, Bottom: 24}}}>{body}</box>
+	return <box style={{Width: -1, Padding: giode.Inset{Right: 8, Bottom: 24}}}>
+		       <visible if={d.section == general}>
+			       <generalSection d={d} />
+		       </visible>
+		       <visible if={d.section == files}>
+			       <componentsSection s={t.s} d={d} />
+		       </visible>
+		       <visible if={d.section == loras}>
+			       <lorasSection s={t.s} d={d} add={t.addLoRA} />
+		       </visible>
+		       <visible if={d.section == engineOptions}>
+			       <engineSection d={d} />
+		       </visible>
+		       <visible if={d.section == inputs}>
+			       <inputsSection d={d}>
+				       <row>
+					       {t.addTrig}
+					       {t.inputMenu}
+				       </row>
+			       </inputsSection>
+		       </visible>
+		       <visible if={d.section == fixed}>
+			       <fixedSection d={d} add={t.addFixed} />
+		       </visible>
+		       <visible if={d.section == presets}>
+			       <presetsSection d={d} add={t.addPreset} />
+		       </visible>
+		       <visible if={d.section == output}>
+			       <outputSection d={d} />
+		       </visible>
+	       </box>
 }
 
 func (t *formTab) View(d *Draft) giode.Element {
@@ -88,7 +100,7 @@ func (t *formTab) View(d *Draft) giode.Element {
 		t.scroll.ScrollTo(0)
 	}
 	if d.M == nil || d.ParseErr != nil {
-		return components.EmptyState("code", "The JSON doesn't parse", "Fix the JSON to continue editing the form.", nil)
+		return <components.EmptyState icon="code" title="The JSON doesn't parse" body="Fix the JSON to continue editing the form." action={nil} />
 	}
 	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap3}}>
 		       {t.sections}

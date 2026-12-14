@@ -72,19 +72,13 @@ func newSizeField(c Ctx) Field {
 	if !ok {
 		w, h = 1024, 1024
 	}
-	f.sel = giode.Input.Select(theme.Field(), labels...).HoverColor(theme.Hover).OnChange(func(i int) {
-		f.custom = i >= len(f.options)
-		if f.custom {
-			f.setWH()
-			return
-		}
-		c.F.Set(c.In.ID, f.options[i])
-		if w, h, ok := jobs.ParseSize(f.options[i]); ok {
-			f.w.SetValue(float64(w))
-			f.h.SetValue(float64(h))
-		}
-	})
-	f.sel.SetSelected(idx)
+	f.sel = <giode.Input.Select
+		        style={theme.Field()}
+		        options={labels}
+		        hoverColor={theme.Hover}
+		        onChange={f.chooseSize}
+		        setSelected={idx}
+	        />
 	lo, hi := 64.0, 4096.0
 	if c.In.Min != nil {
 		lo = *c.In.Min
@@ -93,16 +87,21 @@ func newSizeField(c Ctx) Field {
 		hi = *c.In.Max
 	}
 	mk := func(v int) *giode.NumberInputElement {
-		return giode.Input.Number(float64(v), theme.Field().With(giode.Styles{Width: -1})).Range(lo, hi).Step(float64(mult)).Decimals(0).
-			OnChange(func(float64) { f.setWH() })
+		return <giode.Input.Number
+			       value={float64(v)}
+			       style={theme.Field(giode.Styles{Width: -1})}
+			       range={lo, hi}
+			       step={float64(mult)}
+			       decimals={0}
+			       onChange={func(float64) { f.setWH() }}
+		       />
 	}
-	f.w, f.h = mk(w), mk(h)
-	f.swap = components.NewIconAction("rotate", "Swap width and height", func() {
-		a, b := f.w.Value(), f.h.Value()
-		f.w.SetValue(b)
-		f.h.SetValue(a)
-		f.setWH()
-	})
+	f.w, f.h = <mk props={w} />, <mk props={h} />
+	f.swap = <components.NewIconAction
+		         icon="rotate"
+		         tip="Swap width and height"
+		         onClick={f.swapDimensions}
+	         />
 	return f
 }
 
@@ -111,14 +110,39 @@ func (f *sizeField) setWH() {
 }
 
 func (f *sizeField) View() giode.Element {
-	kids := []giode.Element{f.sel}
+	return <frame
+		       c={f.c}
+		       control={<stack style={{Gap: theme.Gap2, Width: -1}}>
+			                {f.sel}
+			                <visible if={f.custom}>
+				                <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
+					                <box style={{FlexGrow: 1}}>{f.w}</box>
+					                <text style={theme.Caption()}>×</text>
+					                <box style={{FlexGrow: 1}}>{f.h}</box>
+					                <f.swap.View props={false} />
+				                </row>
+			                </visible>
+		                </stack>}
+	       />
+}
+
+func (f *sizeField) chooseSize(i int) {
+	c := f.c
+	f.custom = i >= len(f.options)
 	if f.custom {
-		kids = append(kids, <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
-			                    <box style={{FlexGrow: 1}}>{f.w}</box>
-			                    <text props={"×"} style={theme.Caption()} />
-			                    <box style={{FlexGrow: 1}}>{f.h}</box>
-			                    {f.swap.View(false)}
-		                    </row>)
+		f.setWH()
+		return
 	}
-	return frame(f.c, <stack style={{Gap: theme.Gap2, Width: -1}}>{...kids}</stack>)
+	c.F.Set(c.In.ID, f.options[i])
+	if w, h, ok := jobs.ParseSize(f.options[i]); ok {
+		f.w.SetValue(float64(w))
+		f.h.SetValue(float64(h))
+	}
+}
+
+func (f *sizeField) swapDimensions() {
+	a, b := f.w.Value(), f.h.Value()
+	f.w.SetValue(b)
+	f.h.SetValue(a)
+	f.setWH()
 }

@@ -29,18 +29,27 @@ type stageToolbar struct {
 
 func newStageToolbar(s *store.Store) *stageToolbar {
 	t := &stageToolbar{s: s}
-	t.compare = <giode.Input.Segmented props={"Slider", "Side by side", "Result"} />.
-		Icons(theme.Icon("compare", 13, ""), theme.Icon("columns", 13, ""), theme.Icon("images", 13, "")).
-		OnChange(func(i int) { s.Compare = store.CompareMode(i) })
-	t.compare.Styles(giode.Styles{Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM})
-	t.useIn = components.NewIconAction("rotate", "Use as input (chain another edit)", func() { useAsInput(s, t.entry.Path) })
-	t.play = components.NewIconAction("play", "Play video", func() { s.PlayVideo(t.entry.Path) })
-	t.params = components.NewIconAction("sliders", "Send parameters to the form", func() { s.Error(s.RestoreRecord(t.entry.Record)) })
-	t.reveal = components.NewIconAction("external", store.OpenContainingFolderLabel, func() { s.OpenContainingFolder(t.entry.Path) })
-	t.copy = components.NewIconAction("hash", "Copy seed", func() {
-		s.App.SetClipboard(strconv.FormatInt(t.entry.Record.Seed, 10))
-		s.Toast(giode.ToastSuccess, "Seed copied")
-	})
+	t.compare = <giode.Input.Segmented
+		            styles={{Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM}}
+		            icons={<theme.Icon name="compare" size={13} color="" />, <theme.Icon name="columns" size={13} color="" />, <theme.Icon name="images" size={13} color="" />}
+		            onChange={func(i int) { s.Compare = store.CompareMode(i) }}
+	            >
+		            <option value="Slider" />
+		            <option value="Side by side" />
+		            <option value="Result" />
+	            </giode.Input.Segmented>
+	t.useIn = <components.NewIconAction icon="rotate" tip="Use as input (chain another edit)" onClick={func() { useAsInput(s, t.entry.Path) }} />
+	t.play = <components.NewIconAction icon="play" tip="Play video" onClick={func() { s.PlayVideo(t.entry.Path) }} />
+	t.params = <components.NewIconAction icon="sliders" tip="Send parameters to the form" onClick={func() { s.Error(s.RestoreRecord(t.entry.Record)) }} />
+	t.reveal = <components.NewIconAction icon="external" tip={store.RevealLabel()} onClick={func() { s.Reveal(t.entry.Path) }} />
+	t.copy = <components.NewIconAction
+		         icon="hash"
+		         tip="Copy seed"
+		         onClick={func() {
+			         s.App.SetClipboard(strconv.FormatInt(t.entry.Record.Seed, 10))
+			         s.Toast(giode.ToastSuccess, "Seed copied")
+		         }}
+	         />
 	return t
 }
 
@@ -73,23 +82,25 @@ func (t *stageToolbar) View(title, meta string, entry jobs.HistoryEntry, canComp
 	if int(t.s.Compare) != t.compare.Selected() {
 		t.compare.SetSelected(int(t.s.Compare))
 	}
-	kids := []giode.Element{
-		<stack style={{FlexGrow: 1, Gap: 2}}>
-			<text props={title} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
-			<text props={meta} style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
-		</stack>,
+	action := t.useIn
+	if store.IsVideo(entry.Path) {
+		action = t.play
 	}
-	if canCompare {
-		kids = append(kids, t.compare)
-	}
-	if entry.Path != "" {
-		action := t.useIn
-		if store.IsVideo(entry.Path) {
-			action = t.play
-		}
-		kids = append(kids, t.copy.View(false), t.params.View(false), action.View(false), t.reveal.View(false))
-	}
-	return <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, MinHeight: 36}}>{...kids}</row>
+	return <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, MinHeight: 36}}>
+		       <stack style={{FlexGrow: 1, Gap: 2}}>
+			       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{title}</text>
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{meta}</text>
+		       </stack>
+		       <visible if={canCompare}>
+			       {t.compare}
+		       </visible>
+		       <visible if={entry.Path != ""}>
+			       <t.copy.View props={false} />
+			       <t.params.View props={false} />
+			       <action.View props={false} />
+			       <t.reveal.View props={false} />
+		       </visible>
+	       </row>
 }
 
 // outputMeta describes an output: seed, size, steps, time.

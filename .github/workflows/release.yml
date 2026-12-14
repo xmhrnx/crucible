@@ -32,7 +32,7 @@ jobs:
       - name: Test (giode.toml ci.test)
         run: |
           sudo apt-get install -y python3-numpy ffmpeg
-          go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
+          go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
           giode fmt -check internal/ui
           giode test -vet=all ./...
 
@@ -55,7 +55,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev nsis osslsigncode
-          go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
+          go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
       - name: Signing keys
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
+      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
       - name: Signing certificate
         if: env.MACOS_CERT_BASE64 != ''
         env:
@@ -178,7 +178,7 @@ jobs:
         shell: pwsh
         run: |
           choco install nsis -y; "C:\Program Files (x86)\NSIS" | Out-File -Append $env:GITHUB_PATH
-      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
+      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
       - name: Signing certificate
         env:
           WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}

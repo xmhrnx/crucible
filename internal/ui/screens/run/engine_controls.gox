@@ -23,20 +23,18 @@ type engineControls struct {
 
 func newEngineControls(s *store.Store) *engineControls {
 	c := &engineControls{s: s}
-	c.load = components.NewButton(components.ButtonSecondary, "Load", "zap", func() {
-		if f := s.ActiveForm(); f != nil {
-			if err := preload(s, f); err != nil {
-				s.Error(err)
-			}
-		}
-	})
-	c.stop = components.NewButton(components.ButtonGhost, "Shut down", "power", func() {
-		if !s.Runner.ShutDown() {
-			s.Toast(giode.ToastWarning, "Wait for the running job to finish (or cancel it), then shut down.")
-			return
-		}
-		s.Toast(giode.ToastInfo, "Engine shut down: its memory is free. The next job starts it again.")
-	})
+	c.load = <components.NewButton
+		         kind={components.ButtonSecondary}
+		         label="Load"
+		         icon="zap"
+		         onClick={c.loadModel}
+	         />
+	c.stop = <components.NewButton
+		         kind={components.ButtonGhost}
+		         label="Shut down"
+		         icon="power"
+		         onClick={c.shutdown}
+	         />
 	return c
 }
 
@@ -70,8 +68,8 @@ func (c *engineControls) View(f *store.Form) giode.Element {
 	return <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       <box style={{Width: 8, Height: 8, BorderRadius: 4, Background: color}} />
 		       <box style={{FlexGrow: 1}}>
-			       <text props={text} style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1,
-				       TextOverflow: giode.TextOverflowEllipsis}} />
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1,
+				       TextOverflow: giode.TextOverflowEllipsis}}>{text}</text>
 		       </box>
 		       {c.load}
 		       {c.stop}
@@ -106,4 +104,22 @@ func (c *engineControls) warming(path string) bool {
 		}
 	}
 	return false
+}
+
+func (c *engineControls) loadModel() {
+	s := c.s
+	if f := s.ActiveForm(); f != nil {
+		if err := preload(s, f); err != nil {
+			s.Error(err)
+		}
+	}
+}
+
+func (c *engineControls) shutdown() {
+	s := c.s
+	if !s.Runner.ShutDown() {
+		s.Toast(giode.ToastWarning, "Wait for the running job to finish (or cancel it), then shut down.")
+		return
+	}
+	s.Toast(giode.ToastInfo, "Engine shut down: its memory is free. The next job starts it again.")
 }

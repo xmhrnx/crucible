@@ -32,8 +32,8 @@ func fitCard(s *store.Store, f *store.Form) giode.Element {
 			line = r.Notes[0].Title + " · " + r.Notes[0].Detail
 		}
 		return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {theme.Icon("check", 13, theme.Success)}
-			       <text props={line} style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+			       <theme.Icon name="check" size={13} color={theme.Success} />
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}}>{line}</text>
 		       </row>
 	}
 	var lines []giode.Element
@@ -49,8 +49,8 @@ func fitCard(s *store.Store, f *store.Form) giode.Element {
 			color = theme.Danger
 		}
 		lines = append(lines, <stack style={{Gap: 2}}>
-			                      <text props={n.Title} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: color}} />
-			                      <text props={n.Detail} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
+			                      <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: color}}>{n.Title}</text>
+			                      <text style={{FontSize: theme.SizeXS, Color: theme.Muted}}>{n.Detail}</text>
 		                      </stack>)
 	}
 	title := fmt.Sprintf("On this machine (%s, %s RAM)", gpu, store.FormatBytes(hw.RAM))
@@ -63,6 +63,7 @@ func fitCard(s *store.Store, f *store.Form) giode.Element {
 	}
 	return <stack style={{Width: -1, Gap: 10, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: border, BorderWidth: 1}}>
-		       {...append([]giode.Element{<text props={title} style={theme.Overline()} />}, lines...)}
+		       <text style={theme.Overline()}>{title}</text>
+		       {...lines}
 	       </stack>
 }

@@ -24,15 +24,17 @@ func livePreview(s *store.Store, j *jobs.Job) giode.Element {
 	}
 	badge := <row style={{Position: giode.PositionAbsolute, Top: 14, Left: 14, Gap: 8, Align: giode.AlignCenter,
 		         Padding: giode.SymmetricInset(12, 6), BorderRadius: 99, Background: "#000000b0"}}>
-		         {giode.Spinner(giode.Styles{Width: 12, Height: 12, Color: "#ffffff"})}
-		         <text props={label} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightSemiBold, Color: "#ffffff"}} />
+		         <giode.Spinner style={{Width: 12, Height: 12, Color: "#ffffff"}} />
+		         <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightSemiBold, Color: "#ffffff"}}>{label}</text>
 	         </row>
 	opacity := properties.Opacity(1)
 	if j.Preview == "" {
 		opacity = 0.35
 	}
 	return <box style={{Width: -1, Height: -1}}>
-		       <box style={{Width: -1, Height: -1, Opacity: opacity}}>{components.ImageFrame(img, img == nil)}</box>
+		       <box style={{Width: -1, Height: -1, Opacity: opacity}}>
+			       <components.ImageFrame img={img} loading={img == nil} />
+		       </box>
 		       {badge}
 	       </box>
 }

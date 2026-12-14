@@ -24,18 +24,26 @@ type batchFolder struct {
 func newBatchFolder(f *imageField) *batchFolder {
 	b := &batchFolder{f: f}
 	v := f.value()
-	b.glob = giode.Input.Text("*", theme.Field().With(giode.Styles{Width: 110, FontSize: theme.SizeSM})).OnChange(func(s string) {
-		v := f.value()
-		v.Glob = s
-		f.set(v)
-	})
-	b.glob.SetText(v.Glob)
-	b.recursive = giode.Input.Switch("Subfolders", giode.Styles{Color: theme.Muted, FontSize: theme.SizeSM}).OnChange(func(on bool) {
-		v := f.value()
-		v.Recursive = on
-		f.set(v)
-	})
-	b.recursive.SetChecked(v.Recursive)
+	b.glob = <giode.Input.Text
+		         placeholder="*"
+		         style={theme.Field(giode.Styles{Width: 110, FontSize: theme.SizeSM})}
+		         onChange={func(s string) {
+			         v := f.value()
+			         v.Glob = s
+			         f.set(v)
+		         }}
+		         setText={v.Glob}
+	         />
+	b.recursive = <giode.Input.Switch
+		              label="Subfolders"
+		              style={{Color: theme.Muted, FontSize: theme.SizeSM}}
+		              onChange={func(on bool) {
+			              v := f.value()
+			              v.Recursive = on
+			              f.set(v)
+		              }}
+		              setChecked={v.Recursive}
+	              />
 	return b
 }
 
@@ -54,15 +62,15 @@ func (b *batchFolder) View() giode.Element {
 	}
 	return <stack style={{Width: -1, Gap: 8, Padding: giode.UniformInset(10), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
 		       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
-			       {theme.Icon("folder", 15, theme.Primary)}
+			       <theme.Icon name="folder" size={15} color={theme.Primary} />
 			       <box style={{FlexGrow: 1}}>
-				       <text props={v.Folder} style={theme.Mono(11).With(giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />
+				       <text style={theme.Mono(11, giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})}>{v.Folder}</text>
 			       </box>
 		       </row>
 		       <row style={{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
 			       {b.glob}
 			       <box style={{FlexGrow: 1}}>{b.recursive}</box>
 		       </row>
-		       <text props={count} style={{FontSize: theme.SizeXS, Color: color}} />
+		       <text style={{FontSize: theme.SizeXS, Color: color}}>{count}</text>
 	       </stack>
 }

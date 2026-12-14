@@ -25,10 +25,10 @@ func logLine(l worker.LogLine) giode.Element {
 	return <row style={{Width: -1, Height: lineHeight, Gap: 10, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter,
 		       Padding: giode.SymmetricInset(14, 0)}}>
 		       <box style={{Width: 56}}>
-			       <text props={l.Level} style={theme.Mono(11).With(giode.Styles{Color: color, MaxLines: 1})} />
+			       <text style={theme.Mono(11, giode.Styles{Color: color, MaxLines: 1})}>{l.Level}</text>
 		       </box>
 		       <box style={{FlexGrow: 1}}>
-			       <text props={l.Msg} style={theme.Mono(12).With(giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />
+			       <text style={theme.Mono(12, giode.Styles{MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})}>{l.Msg}</text>
 		       </box>
 	       </row>
 }

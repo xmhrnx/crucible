@@ -28,14 +28,18 @@ type formPanel struct {
 }
 
 func newFormPanel(s *store.Store) *formPanel {
-	p := &formPanel{s: s, bar: newRunBar(s), download: newDownloadCard(s), advanced: map[string]*advancedSection{},
-		preset: components.NewPromptDialog()}
-	p.torch = components.NewButton(components.ButtonPrimary, "Use PyTorch", "zap", func() { s.SwitchToTorch(s.ActiveEntry()) })
-	p.edit = components.NewIconAction("pencil", "Edit manifest", func() {
-		s.Editing = s.Active
-		s.Go(store.ScreenEditor)
-	})
-	p.scroll = giode.Scroll(p.content, giode.Styles{ScrollBar: theme.ScrollBar()})
+	p := &formPanel{s: s, bar: <newRunBar s={s} />, download: <newDownloadCard s={s} />, advanced: map[string]*advancedSection{},
+		preset: <components.NewPromptDialog />}
+	p.torch = <components.NewButton kind={components.ButtonPrimary} label="Use PyTorch" icon="zap" onClick={func() { s.SwitchToTorch(s.ActiveEntry()) }} />
+	p.edit = <components.NewIconAction
+		         icon="pencil"
+		         tip="Edit manifest"
+		         onClick={func() {
+			         s.Editing = s.Active
+			         s.Go(store.ScreenEditor)
+		         }}
+	         />
+	p.scroll = <giode.Scroll content={p.content} style={{ScrollBar: theme.ScrollBar()}} />
 	return p
 }
 
@@ -43,51 +47,76 @@ func (p *formPanel) content() giode.Element {
 	e := p.s.ActiveEntry()
 	f := p.s.Form(e)
 	if f == nil {
-		return components.Hidden()
+		return <components.Hidden />
 	}
-	kids := []giode.Element{manifestHeader(e, p.edit), p.download.View(e), fitCard(p.s, f)}
-	if errs := e.Issues; store.NeedsTorch(e) {
-		kids = append(kids, components.Banner(components.BannerDanger, "stable-diffusion.cpp can't load this model's files",
-			torchIssue(errs)+". Switch the manifest to the PyTorch backend (ComfyUI's engine), which loads them; it's installed the first time it runs.", p.torch))
-	} else if errs.HasErrors() && !store.OnlyDownloadIssues(e) {
-		kids = append(kids, components.Banner(components.BannerDanger, "This manifest has errors",
-			"Open it in the editor to see each one next to its field."))
-	} else if warns := errs.Without(manifest.FixDownload); len(warns) > 0 && e.Checked && !warns.HasErrors() {
-		kids = append(kids, components.IssueList(warns))
-	}
-	kids = append(kids, presetBar(p.s, f, func() {
-		p.preset.Ask("Save current settings as a preset", "", "Save", func(name string) { p.s.SavePreset(f, name) })
-	}), p.preset.View())
 	var basic, adv []giode.Element
 	group := ""
 	for _, in := range f.Manifest.Inputs {
 		if !jobs.Visible(in, f.Values) {
 			continue
 		}
-		el := fields.For(fields.Ctx{S: p.s, F: f, In: in}).View()
+		field := <fields.For c={fields.Ctx{S: p.s, F: f, In: in}} />
+		el := <field.View />
 		if in.Advanced {
 			adv = append(adv, el)
 			continue
 		}
 		if in.Group != "" && in.Group != group {
-			basic = append(basic, <text props={in.Group} style={theme.Overline()} />)
+			basic = append(basic, <text style={theme.Overline()}>{in.Group}</text>)
 		}
 		group = in.Group
 		basic = append(basic, el)
 	}
-	kids = append(kids, <stack style={{Width: -1, Gap: 18}}>{...basic}</stack>)
+	var sec *advancedSection
 	if len(adv) > 0 {
-		sec := p.advanced[f.Path]
+		sec = p.advanced[f.Path]
 		if sec == nil {
 			sec = &advancedSection{}
 			p.advanced[f.Path] = sec
 		}
-		kids = append(kids, <box style={{Height: 1, Width: -1, Background: theme.Border}} />,
-			sec.View(f.Path, "Advanced", len(adv), func() giode.Element {
-				return <stack style={{Width: -1, Gap: 18}}>{...adv}</stack>
-			}))
 	}
-	return <stack style={{Width: -1, Gap: theme.Gap5, Padding: giode.Inset{Top: 18, Right: 18, Bottom: 24, Left: 18}}}>{...kids}</stack>
+	needsTorch := store.NeedsTorch(e)
+	hasErrors := e.Issues.HasErrors() && !store.OnlyDownloadIssues(e)
+	warns := e.Issues.Without(manifest.FixDownload)
+	return <stack style={{Width: -1, Gap: theme.Gap5, Padding: giode.Inset{Top: 18, Right: 18, Bottom: 24, Left: 18}}}>
+		       <manifestHeader e={e} edit={p.edit} />
+		       <p.download.View props={e} />
+		       <fitCard s={p.s} f={f} />
+		       <visible if={needsTorch}>
+			       <components.Banner
+				       kind={components.BannerDanger}
+				       title="stable-diffusion.cpp can't load this model's files"
+				       body={torchIssue(e.Issues) + ". Switch the manifest to the PyTorch backend (ComfyUI's engine), which loads them; it's installed the first time it runs."}
+			       >
+				       {p.torch}
+			       </components.Banner>
+		       </visible>
+		       <visible if={!needsTorch && hasErrors}>
+			       <components.Banner
+				       kind={components.BannerDanger}
+				       title="This manifest has errors"
+				       body="Open it in the editor to see each one next to its field."
+			       />
+		       </visible>
+		       <visible if={!needsTorch && !hasErrors && e.Checked && len(warns) > 0 && !warns.HasErrors()}>
+			       <components.IssueList issues={warns} />
+		       </visible>
+		       <presetBar
+			       s={p.s}
+			       f={f}
+			       save={func() {
+				       p.preset.Ask("Save current settings as a preset", "", "Save", func(name string) { p.s.SavePreset(f, name) })
+			       }}
+		       />
+		       <p.preset.View />
+		       <stack style={{Width: -1, Gap: 18}}>{...basic}</stack>
+		       <visible if={sec != nil}>
+			       <box style={{Height: 1, Width: -1, Background: theme.Border}} />
+			       <sec.View props={f.Path, "Advanced", len(adv), func() giode.Element {
+				       return <stack style={{Width: -1, Gap: 18}}>{...adv}</stack>
+			       }} />
+		       </visible>
+	       </stack>
 }
 
 // View lays the panel out.
@@ -99,12 +128,14 @@ func (p *formPanel) View() giode.Element {
 		if e != nil {
 			msg = "This manifest doesn't parse. Fix it in the editor."
 		}
-		return <box style={{Width: -1, Height: -1, Background: theme.Surface}}>{components.EmptyState("box", "No model selected", msg, nil)}</box>
+		return <box style={{Width: -1, Height: -1, Background: theme.Surface}}>
+			       <components.EmptyState icon="box" title="No model selected" body={msg} action={nil} />
+		       </box>
 	}
 	return <stack style={{Width: -1, Height: -1, Background: theme.Surface}}>
 		       <box style={{FlexGrow: 1, Width: -1}}>{p.scroll}</box>
 		       <box style={{Height: 1, Width: -1, Background: theme.Border}} />
-		       {p.bar.View(f)}
+		       <p.bar.View props={f} />
 	       </stack>
 }
 

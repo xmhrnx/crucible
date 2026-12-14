@@ -23,18 +23,23 @@ type gallery struct {
 func inputGallery(s *store.Store, paths []string) giode.Element {
 	if len(paths) == 1 {
 		img := s.Images.Thumb(paths[0], store.DisplaySide)
-		return components.ImageFrame(img, img == nil)
+		return <components.ImageFrame img={img} loading={img == nil} />
 	}
 	g := giode.Keyed("inputgallery", "grid", func() *gallery {
 		g := &gallery{}
-		g.grid = components.NewLazyGrid(func() int { return len(g.paths) }, func(i int) any { return g.paths[i] },
-			func(i int) giode.Element {
-				img := s.Images.Thumb(g.paths[i], 768)
-				return <box style={{Width: -1, Height: galleryRow, BorderRadius: theme.RadiusLG, Overflow: giode.OverflowHidden,
-					       Background: theme.Sunken}}>
-					       {components.ImageFrame(img, img == nil)}
-				       </box>
-			}, 220, galleryRow, theme.Gap3)
+		g.grid = <components.NewLazyGrid
+			         count={func() int { return len(g.paths) }}
+			         cell={func(i int) giode.Element {
+				         img := s.Images.Thumb(g.paths[i], 768)
+				         return <box style={{Width: -1, Height: galleryRow, BorderRadius: theme.RadiusLG, Overflow: giode.OverflowHidden,
+					                Background: theme.Sunken}}>
+					                <components.ImageFrame img={img} loading={img == nil} />
+				                </box>
+			         }}
+			         minCell={220}
+			         rowHeight={galleryRow}
+			         gap={theme.Gap3}
+		         />
 		return g
 	})
 	g.paths = paths

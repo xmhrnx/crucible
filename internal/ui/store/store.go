@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync/atomic"
-	"time"
 
 	"github.com/xmhrnx/giode/v2"
 
@@ -80,11 +79,11 @@ const (
 )
 
 // New creates the store.
-func New(app *giode.App, r *jobs.Runner, s *settings.Settings) *Store {
+func New(app *giode.App, r *jobs.Runner, s *settings.Settings, toasts *giode.ToasterElement) *Store {
 	st := &Store{
 		App: app, Runner: r, Settings: s,
 		Images: NewImageCache(app.Post, 300),
-		Toasts: giode.Toaster().Placement(giode.ToastBottomEnd).Duration(4 * time.Second).Max(3),
+		Toasts: toasts,
 		Active: s.LastManifest,
 		forms:  map[string]*Form{},
 	}

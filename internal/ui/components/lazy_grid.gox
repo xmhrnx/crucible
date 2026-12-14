@@ -1,52 +1,19 @@
 package components
 
 import (
-	"fmt"
-
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
 	"crucible/internal/ui/theme"
 )
 
-// NewLazyGrid shares a single Giode list across breakpoints so resizing
-// preserves scroll state and only visible rows request thumbnails.
-func NewLazyGrid(count func() int, key func(int) any, cell func(int) giode.Element, minCell, rowHeight, gap int) giode.Element {
-	cols := 1
-	rows := func() int { return (count() + cols - 1) / cols }
-	rowKey := func(r int) any {
-		return struct {
-			Columns int
-			First   any
-		}{cols, key(r * cols)}
-	}
-	row := func(r int) giode.Element {
-		start := r * cols
-		end := min(start+cols, count())
-		cells := make([]giode.Element, 0, cols)
-		for i := start; i < end; i++ {
-			cells = append(cells, cell(i))
-		}
-		return <grid style={{Width: -1, Height: properties.Height(rowHeight), Gap: properties.Gap(gap),
-			       GridColumns: properties.GridTracks(fmt.Sprintf("repeat(%d, 1fr)", cols))}}>
-			       {...cells}
-		       </grid>
-	}
-	list := giode.LazyList(rows, rowKey, row, giode.Styles{Gap: properties.Gap(gap), ScrollBar: theme.ScrollBar()})
-
-	// Breakpoints use the grid's available width in dp. Reserve one gap
-	// between cells and switch as soon as the next whole cell fits.
-	const maxColumns = 64
-	breakpoints := make([]giode.Breakpoint, maxColumns)
-	for i := range breakpoints {
-		n := i + 1
-		if n < maxColumns {
-			breakpoints[i].MaxWidth = (n+1)*minCell + n*gap - 1
-		}
-		breakpoints[i].View = func() giode.Element {
-			cols = n
-			return list
-		}
-	}
-	return giode.Responsive(breakpoints...)
+// NewLazyGrid applies the gallery's spacing and scrollbar to Giode's virtualized grid.
+func NewLazyGrid(count func() int, cell func(int) giode.Element, minCell, rowHeight, gap int) *giode.LazyGridElement {
+	return <giode.LazyGrid
+		       count={count}
+		       minCellWidth={minCell}
+		       item={cell}
+		       cellHeight={rowHeight}
+		       style={{Gap: properties.Gap(gap), ScrollBar: theme.ScrollBar()}}
+	       />
 }

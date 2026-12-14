@@ -14,8 +14,8 @@ func dropSurface(over bool, title, hint string) giode.Element {
 	}
 	return <stack style={{Width: -1, Height: 110, Align: giode.AlignCenter, Justify: giode.JustifyCenter, Gap: 6,
 		       Background: bg, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusLG}}>
-		       {theme.Icon("upload", 20, theme.Muted)}
-		       <text props={title} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
-		       <text props={hint} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+		       <theme.Icon name="upload" size={20} color={theme.Muted} />
+		       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text}}>{title}</text>
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{hint}</text>
 	       </stack>
 }

@@ -14,18 +14,19 @@ import (
 	"crucible/internal/ui/store"
 )
 
-func TestWindowsOwnsEntireCaption(t *testing.T) {
+func TestWindowsTitleMatchesNativeButtons(t *testing.T) {
+	giode.UseGofont()
 	frame := WindowFrame(giode.PlatformWindows)
-	if frame.ContentUnderTitleBar {
+	if !frame.ContentUnderTitleBar {
 		t.Fatal("Windows must own the caption and button hit tests")
 	}
 	app := giode.New(giode.Config{NativeFrame: frame})
 	s := &store.Store{App: app, Screen: store.ScreenRun}
-	bar := NewTitleBar(s)
+	bar := newTitleBar(s, giode.PlatformWindows)
 	defer elements.SetCaptionButtons(elements.CaptionButtons())
 
-	// Even stale button bounds during maximize, DPI changes and restore
-	// must never cause a second title row in the client area.
+	// Native heights change with maximization, restore and DPI changes.
+	// Older versions of Windows give us no button bounds and draw the full caption.
 	for _, tc := range []struct {
 		scale   float32
 		buttons image.Rectangle
@@ -44,8 +45,8 @@ func TestWindowsOwnsEntireCaption(t *testing.T) {
 		}
 		got := bar.View().Layout(gtx).Size.Y
 		elements.EndFrame()
-		if got != 0 {
-			t.Errorf("buttons %v: unexpected %dpx client caption", tc.buttons, got)
+		if got != tc.buttons.Max.Y {
+			t.Errorf("buttons %v: got %dpx client caption", tc.buttons, got)
 		}
 	}
 	if got := app.Title(); got != "Create — "+appinfo.Name {
@@ -60,7 +61,7 @@ func TestWindowsOwnsEntireCaption(t *testing.T) {
 
 func TestMacKeepsInWindowTitle(t *testing.T) {
 	app := giode.New(giode.Config{NativeFrame: WindowFrame(giode.PlatformMacOS)})
-	bar := NewTitleBar(&store.Store{App: app, Screen: store.ScreenRun})
+	bar := newTitleBar(&store.Store{App: app, Screen: store.ScreenRun}, giode.PlatformMacOS)
 	if bar.bar == nil || bar.View() != bar.bar {
 		t.Fatal("missing title beside macOS traffic lights")
 	}

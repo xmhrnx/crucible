@@ -14,12 +14,14 @@ type clickable struct {
 func Clickable(scope, key any, onClick func(giode.ClickEvent), render func(giode.PressState) giode.Element) *giode.PressableElement {
 	c := giode.Keyed(scope, key, func() *clickable {
 		c := &clickable{}
-		c.el = <giode.Pressable props={func(s giode.PressState) giode.Element { return c.render(s) }} />.
-			OnClick(func(e giode.ClickEvent) {
-				if c.onClick != nil {
-					c.onClick(e)
-				}
-			})
+		c.el = <giode.Pressable
+			       content={func(s giode.PressState) giode.Element { return c.render(s) }}
+			       onClick={func(e giode.ClickEvent) {
+				       if c.onClick != nil {
+					       c.onClick(e)
+				       }
+			       }}
+		       />
 		return c
 	})
 	c.render, c.onClick = render, onClick

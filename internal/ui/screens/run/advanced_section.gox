@@ -13,26 +13,31 @@ type advancedSection struct {
 }
 
 func (a *advancedSection) View(key string, title string, count int, body func() giode.Element) giode.Element {
-	head := components.Clickable("advanced", key, func(giode.ClickEvent) { a.open = !a.open }, func(ps giode.PressState) giode.Element {
-		icon := "chevron-right"
-		if a.open {
-			icon = "chevron-down"
-		}
-		c := theme.Muted
-		if ps.Hovered {
-			c = theme.Text
-		}
-		return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(0, 6)}}>
-			       {theme.Icon(icon, 14, c)}
-			       <text props={title} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightSemiBold, Color: c}} />
-			       {components.Badge(itoa(count), theme.Subtle)}
-		       </row>
-	})
+	head := <components.Clickable
+		        scope="advanced"
+		        key={key}
+		        onClick={func(giode.ClickEvent) { a.open = !a.open }}
+		        render={func(ps giode.PressState) giode.Element {
+			        icon := "chevron-right"
+			        if a.open {
+				        icon = "chevron-down"
+			        }
+			        c := theme.Muted
+			        if ps.Hovered {
+				        c = theme.Text
+			        }
+			        return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(0, 6)}}>
+				               <theme.Icon name={icon} size={14} color={c} />
+				               <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightSemiBold, Color: c}}>{title}</text>
+				               <components.Badge text={itoa(count)} color={theme.Subtle} />
+			               </row>
+		        }}
+	        />
 	if !a.open {
 		return head
 	}
 	return <stack style={{Width: -1, Gap: theme.Gap4}}>
 		       {head}
-		       {body()}
+		       <body />
 	       </stack>
 }

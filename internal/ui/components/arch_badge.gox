@@ -9,7 +9,7 @@ import (
 // ArchBadge shows an architecture key in its family color.
 func ArchBadge(arch string) giode.Element {
 	if arch == "" {
-		return <Badge props={"broken", theme.Danger} />
+		return <Badge text="broken" color={theme.Danger} />
 	}
-	return <Badge props={arch, theme.ArchColor(arch)} />
+	return <Badge text={arch} color={theme.ArchColor(arch)} />
 }

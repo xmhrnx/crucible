@@ -21,10 +21,12 @@ func jobThumb(s *store.Store, j *jobs.Job, size int) giode.Element {
 	}
 	var body giode.Element
 	if path == "" {
-		body = <box style={{Width: -1, Height: -1, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>{theme.Icon("flame", size/3, theme.Subtle)}</box>
+		body = <box style={{Width: -1, Height: -1, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+			       <theme.Icon name="flame" size={size / 3} color={theme.Subtle} />
+		       </box>
 	} else {
 		img := s.Images.Thumb(path, 256)
-		body = components.ImageFrame(img, img == nil)
+		body = <components.ImageFrame img={img} loading={img == nil} />
 	}
 	return <box style={{Width: properties.Width(size), Height: properties.Height(size), BorderRadius: theme.RadiusMD,
 		       Overflow: giode.OverflowHidden, Background: theme.Sunken, BorderColor: theme.Border, BorderWidth: 1}}>

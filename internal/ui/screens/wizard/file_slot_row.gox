@@ -12,31 +12,36 @@ import (
 
 // fileSlotRow is one file the model needs, with a Browse button.
 func fileSlotRow(s *store.Store, role, label string, optional bool, path string, set func(string)) giode.Element {
-	status := components.Badge("required", theme.Warning)
+	status := <components.Badge text="required" color={theme.Warning} />
 	if optional {
-		status = components.Badge("optional", theme.Subtle)
+		status = <components.Badge text="optional" color={theme.Subtle} />
 	}
 	name := "No file chosen"
 	nameColor := theme.Subtle
 	if path != "" {
 		name, nameColor = filepath.Base(path), theme.Text
-		status = theme.Icon("check", 15, theme.Success)
+		status = <theme.Icon name="check" size={15} color={theme.Success} />
 	}
-	browse := components.TextLink("wizbrowse", role, "Browse…", func() {
-		s.PickFiles(store.ModelTypes, false, func(p []string) {
-			if len(p) > 0 {
-				set(p[0])
-			}
-		})
-	})
+	browse := <components.TextLink
+		          scope="wizbrowse"
+		          key={role}
+		          label="Browse…"
+		          onClick={func() {
+			          s.PickFiles(store.ModelTypes, false, func(p []string) {
+				          if len(p) > 0 {
+					          set(p[0])
+				          }
+			          })
+		          }}
+	          />
 	return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(12, 10), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
 		       <stack style={{Width: 170, Gap: 2}}>
-			       <text props={label} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
-			       <text props={role} style={theme.Mono(10).With(giode.Styles{Color: theme.Subtle})} />
+			       <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}}>{label}</text>
+			       <text style={theme.Mono(10, giode.Styles{Color: theme.Subtle})}>{role}</text>
 		       </stack>
 		       <box style={{FlexGrow: 1}}>
-			       <text props={name} style={theme.Mono(12).With(giode.Styles{Color: nameColor, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})} />
+			       <text style={theme.Mono(12, giode.Styles{Color: nameColor, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})}>{name}</text>
 		       </box>
 		       {status}
 		       {browse}

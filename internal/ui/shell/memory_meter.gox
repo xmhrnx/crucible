@@ -12,7 +12,7 @@ import (
 // MemoryMeter is a tiny bar with used / total memory.
 func MemoryMeter(m engine.Memory) giode.Element {
 	if !m.Known || m.Total == 0 {
-		return <text props={"memory n/a"} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />
+		return <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>memory n/a</text>
 	}
 	f := float32(m.Used) / float32(m.Total)
 	color := theme.Primary
@@ -22,11 +22,11 @@ func MemoryMeter(m engine.Memory) giode.Element {
 		color = theme.Warning
 	}
 	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		       {theme.Icon("cpu", 12, theme.Subtle)}
+		       <theme.Icon name="cpu" size={12} color={theme.Subtle} />
 		       <box style={{Width: 64, Height: 6}}>
-			       <giode.Progress props={f} style={{Height: 6, Color: color, Background: theme.Border}} label={"Memory used"} />
+			       <giode.Progress value={f} style={{Height: 6, Color: color, Background: theme.Border}} label="Memory used" />
 		       </box>
-		       <text props={fmt.Sprintf("%s / %s", Bytes(m.Used), Bytes(m.Total))} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Muted}}>{fmt.Sprintf("%s / %s", Bytes(m.Used), Bytes(m.Total))}</text>
 	       </row>
 }
 

@@ -15,5 +15,5 @@ func RegisterIcons() error { return giode.RegisterIconsFS(iconFS, "icons") }
 
 // Icon draws a named icon at size dp in a color ("" inherits).
 func Icon(name string, size int, color giode.Color) giode.Element {
-	return <icon props={name} style={{Width: properties.Width(size), Height: properties.Height(size), Color: color}} />
+	return <giode.Icon style={{Width: properties.Width(size), Height: properties.Height(size), Color: color}}>{name}</giode.Icon>
 }

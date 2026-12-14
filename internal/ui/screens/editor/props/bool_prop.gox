@@ -15,8 +15,7 @@ type boolProp struct {
 func Bool(key, label string, get func() bool, set func(bool)) giode.Element {
 	p := giode.Keyed("prop-bool", key, func() *boolProp {
 		p := &boolProp{}
-		p.sw = <giode.Input.Switch props={label, giode.Styles{Color: theme.Text, FontSize: theme.SizeBase}} />.OnChange(func(v bool) { p.set(v) })
-		p.sw.SetChecked(get())
+		p.sw = <giode.Input.Switch label={label} style={{Color: theme.Text, FontSize: theme.SizeBase}} onChange={func(v bool) { p.set(v) }} setChecked={get()} />
 		return p
 	})
 	p.set = set

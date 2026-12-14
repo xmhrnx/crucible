@@ -10,8 +10,10 @@ import (
 func KVRow(label, value string) giode.Element {
 	return <row style={{Width: -1, Gap: theme.Gap3, Wrap: giode.WrapNoWrap, Align: giode.AlignStart}}>
 		       <box style={{Width: 130}}>
-			       <text props={label} style={theme.Caption()} />
+			       <text style={theme.Caption()}>{label}</text>
 		       </box>
-		       <box style={{FlexGrow: 1}}>{<text props={value} style={{FontSize: theme.SizeSM, Color: theme.Text}} />.Selectable(label + value)}</box>
+		       <box style={{FlexGrow: 1}}>
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Text}} selectable={label + value}>{value}</text>
+		       </box>
 	       </row>
 }

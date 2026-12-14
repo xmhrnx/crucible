@@ -27,24 +27,76 @@ func inputCommon(d *Draft, i int) giode.Element {
 	}
 	var bindEl giode.Element
 	if in.Type == manifest.TypeSize {
-		bindEl = props.Mono(k("bind"), "Binds", "", is("bind"), func() string { return "width, height" }, func(string) {})
+		bindEl = <props.Mono
+			         key={k("bind")}
+			         label="Binds"
+			         placeholder=""
+			         issues={is("bind")}
+			         get={func() string { return "width, height" }}
+			         set={func(string) {}}
+		         />
 	} else {
-		bindEl = props.Select(k("bind"), "Binds", is("bind"), append(binds, keepUnknown(binds, in.Bind.First())...), nil,
-			func() string { return in.Bind.First() }, func(v string) { in.Bind = manifest.Bind{v}; d.Changed() })
+		bindEl = <props.Select
+			         key={k("bind")}
+			         label="Binds"
+			         issues={is("bind")}
+			         values={append(binds, keepUnknown(binds, in.Bind.First())...)}
+			         labels={nil}
+			         get={func() string { return in.Bind.First() }}
+			         set={func(v string) { in.Bind = manifest.Bind{v}; d.Changed() }}
+		         />
 	}
 	return <stack style={{Width: -1, Gap: theme.Gap3}}>
 		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr 1fr", Gap: theme.Gap3}}>
-			       {props.Mono(k("id"), "ID", "", is("id"), func() string { return in.ID }, func(v string) { in.ID = v; d.Changed() })}
-			       {props.TextField(k("label"), "Label", in.DisplayLabel(), is("label"), func() string { return in.Label }, func(v string) { in.Label = v; d.Changed() })}
+			       <props.Mono
+				       key={k("id")}
+				       label="ID"
+				       placeholder=""
+				       issues={is("id")}
+				       get={func() string { return in.ID }}
+				       set={func(v string) { in.ID = v; d.Changed() }}
+			       />
+			       <props.TextField
+				       key={k("label")}
+				       label="Label"
+				       placeholder={in.DisplayLabel()}
+				       issues={is("label")}
+				       get={func() string { return in.Label }}
+				       set={func(v string) { in.Label = v; d.Changed() }}
+			       />
 			       {bindEl}
 		       </grid>
 		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "2fr 1fr", Gap: theme.Gap3}}>
-			       {props.TextField(k("help"), "Help", "Shown in a tooltip", is("help"), func() string { return in.Help }, func(v string) { in.Help = v; d.Changed() })}
-			       {props.TextField(k("group"), "Group", "", is("group"), func() string { return in.Group }, func(v string) { in.Group = v; d.Changed() })}
+			       <props.TextField
+				       key={k("help")}
+				       label="Help"
+				       placeholder="Shown in a tooltip"
+				       issues={is("help")}
+				       get={func() string { return in.Help }}
+				       set={func(v string) { in.Help = v; d.Changed() }}
+			       />
+			       <props.TextField
+				       key={k("group")}
+				       label="Group"
+				       placeholder=""
+				       issues={is("group")}
+				       get={func() string { return in.Group }}
+				       set={func(v string) { in.Group = v; d.Changed() }}
+			       />
 		       </grid>
 		       <row style={{Gap: theme.Gap5}}>
-			       {props.Bool(k("advanced"), "Advanced (collapsed)", func() bool { return in.Advanced }, func(v bool) { in.Advanced = v; d.Changed() })}
-			       {props.Bool(k("required"), "Required", func() bool { return in.Required }, func(v bool) { in.Required = v; d.Changed() })}
+			       <props.Bool
+				       key={k("advanced")}
+				       label="Advanced (collapsed)"
+				       get={func() bool { return in.Advanced }}
+				       set={func(v bool) { in.Advanced = v; d.Changed() }}
+			       />
+			       <props.Bool
+				       key={k("required")}
+				       label="Required"
+				       get={func() bool { return in.Required }}
+				       set={func(v bool) { in.Required = v; d.Changed() }}
+			       />
 		       </row>
 	       </stack>
 }

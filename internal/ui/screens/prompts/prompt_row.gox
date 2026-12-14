@@ -28,18 +28,26 @@ type promptRow struct {
 func newPromptRow(s *store.Store, path string, withNegative bool) *promptRow {
 	r := &promptRow{s: s, path: path}
 	o := s.Prompts.Image().PerImage[path]
-	r.prompt = giode.Input.Text("", theme.Field()).OnChange(func(v string) {
-		r.update(func(o *jobs.ImageOverride) { o.Prompt = v })
-	})
-	r.prompt.Lines(3, 3)
-	r.prompt.SetText(o.Prompt)
-	r.prompt.SetCaret(0)
+	r.prompt = <giode.Input.Text
+		           placeholder=""
+		           style={theme.Field()}
+		           onChange={func(v string) {
+			           r.update(func(o *jobs.ImageOverride) { o.Prompt = v })
+		           }}
+		           lines={3, 3}
+		           setText={o.Prompt}
+		           setCaret={0}
+	           />
 	if withNegative {
-		r.negative = giode.Input.Text("", theme.Field()).OnChange(func(v string) {
-			r.update(func(o *jobs.ImageOverride) { o.NegativePrompt = v })
-		})
-		r.negative.SetText(o.NegativePrompt)
-		r.negative.SetCaret(0)
+		r.negative = <giode.Input.Text
+			             placeholder=""
+			             style={theme.Field()}
+			             onChange={func(v string) {
+				             r.update(func(o *jobs.ImageOverride) { o.NegativePrompt = v })
+			             }}
+			             setText={o.NegativePrompt}
+			             setCaret={0}
+		             />
 	}
 	return r
 }
@@ -58,34 +66,35 @@ func (r *promptRow) View(index int, formPrompt, formNegative string) giode.Eleme
 	img := r.s.Images.Thumb(r.path, 256)
 	badge := <box style={{Position: giode.PositionAbsolute, Top: 4, Left: 4, Padding: giode.SymmetricInset(6, 1),
 		         BorderRadius: 4, Background: "#000000aa"}}>
-		         <text props={strconv.Itoa(index + 1)} style={{FontSize: theme.SizeXS, Color: "#ffffff", FontWeight: giode.FontWeightSemiBold}} />
+		         <text style={{FontSize: theme.SizeXS, Color: "#ffffff", FontWeight: giode.FontWeightSemiBold}}>{strconv.Itoa(index + 1)}</text>
 	         </box>
 	thumb := <stack style={{Width: thumbSide, Gap: 4}}>
 		         <box style={{Width: thumbSide, Height: thumbSide, BorderRadius: theme.RadiusMD, Overflow: giode.OverflowHidden,
 			         Background: theme.Sunken, BorderColor: theme.Border, BorderWidth: 1}}>
-			         {components.ImageFrame(img, img == nil)}
+			         <components.ImageFrame img={img} loading={img == nil} />
 			         {badge}
 		         </box>
-		         <text props={filepath.Base(r.path)} style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 2, MaxWidth: thumbSide}} />
+		         <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 2, MaxWidth: thumbSide}}>{filepath.Base(r.path)}</text>
 	         </stack>
 	o := r.s.Prompts.Image().PerImage[r.path]
 	r.prompt.Placeholder(placeholder("Prompt", formPrompt))
-	fields := []giode.Element{r.prompt}
 	if r.negative != nil {
 		r.negative.Placeholder(placeholder("Negative prompt", formNegative))
-		fields = append(fields, r.negative)
 	}
-	if len(o.Values) > 0 {
-		ids := make([]string, 0, len(o.Values))
-		for id, v := range o.Values {
-			ids = append(ids, id+" = "+string(v))
-		}
-		sort.Strings(ids)
-		fields = append(fields, <text props={"Also sets " + strings.Join(ids, ", ") + " (from the imported file)"} style={theme.Caption()} />)
+	ids := make([]string, 0, len(o.Values))
+	for id, v := range o.Values {
+		ids = append(ids, id+" = "+string(v))
 	}
+	sort.Strings(ids)
 	return <row style={{Width: -1, Gap: theme.Gap4, Wrap: giode.WrapNoWrap}}>
 		       {thumb}
-		       <stack style={{FlexGrow: 1, Gap: theme.Gap2}}>{...fields}</stack>
+		       <stack style={{FlexGrow: 1, Gap: theme.Gap2}}>
+			       {r.prompt}
+			       <visible if={r.negative != nil}>{r.negative}</visible>
+			       <visible if={len(ids) > 0}>
+				       <text style={theme.Caption()}>{"Also sets " + strings.Join(ids, ", ") + " (from the imported file)"}</text>
+			       </visible>
+		       </stack>
 	       </row>
 }
 

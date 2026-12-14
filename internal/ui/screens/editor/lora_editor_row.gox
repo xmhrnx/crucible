@@ -14,35 +14,83 @@ func loraEditorRow(s *store.Store, d *Draft, i int) giode.Element {
 	c := &d.M.Components
 	l := &c.LoRAs[i]
 	ptr := fmt.Sprintf("/components/loras/%d", i)
-	actions := actionsFor(d.Key(ptr)).View(func(delta int) {
-		if moveItem(c.LoRAs, i, delta) {
-			d.Structural()
-		}
-	}, func() {
-		c.LoRAs = append(c.LoRAs[:i], c.LoRAs[i+1:]...)
-		d.Structural()
-	}, i, len(c.LoRAs))
+	actions := <rowButtons
+		           key={d.Key(ptr)}
+		           move={func(delta int) {
+			           if moveItem(c.LoRAs, i, delta) {
+				           d.Structural()
+			           }
+		           }}
+		           del={func() {
+			           c.LoRAs = append(c.LoRAs[:i], c.LoRAs[i+1:]...)
+			           d.Structural()
+		           }}
+		           index={i}
+		           count={len(c.LoRAs)}
+	           />
 	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Sunken,
 		       BorderRadius: theme.RadiusMD, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <box style={{FlexGrow: 1}}>
-				       <text props={or(l.Name, l.ID)} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />
+				       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>{or(l.Name, l.ID)}</text>
 			       </box>
 			       {actions}
 		       </row>
 		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr 120", Gap: theme.Gap3}}>
-			       {props.Mono(d.Key(ptr+"/id"), "ID", "", d.Issues.At(ptr+"/id"), func() string { return l.ID }, func(v string) { l.ID = v; d.Changed() })}
-			       {props.TextField(d.Key(ptr+"/name"), "Name", "", d.Issues.At(ptr+"/name"), func() string { return l.Name }, func(v string) { l.Name = v; d.Changed() })}
-			       {props.Number(d.Key(ptr+"/default_strength"), "Strength", d.Issues.At(ptr+"/default_strength"),
-				       func() *float64 { return l.DefaultStrength }, func(v *float64) { l.DefaultStrength = v; d.Changed() })}
+			       <props.Mono
+				       key={d.Key(ptr + "/id")}
+				       label="ID"
+				       placeholder=""
+				       issues={d.Issues.At(ptr + "/id")}
+				       get={func() string { return l.ID }}
+				       set={func(v string) { l.ID = v; d.Changed() }}
+			       />
+			       <props.TextField
+				       key={d.Key(ptr + "/name")}
+				       label="Name"
+				       placeholder=""
+				       issues={d.Issues.At(ptr + "/name")}
+				       get={func() string { return l.Name }}
+				       set={func(v string) { l.Name = v; d.Changed() }}
+			       />
+			       <props.Number
+				       key={d.Key(ptr + "/default_strength")}
+				       label="Strength"
+				       issues={d.Issues.At(ptr + "/default_strength")}
+				       get={func() *float64 { return l.DefaultStrength }}
+				       set={func(v *float64) { l.DefaultStrength = v; d.Changed() }}
+			       />
 		       </grid>
-		       {props.Path(s, d.Key(ptr+"/path"), "File", dirOf(d.Path), d.Issues.At(ptr+"/path"),
-			       func() string { return l.Path }, func(v string) { l.Path = v; d.Changed() })}
-		       {props.List(d.Key(ptr+"/trigger_words"), "Trigger words", "comma, separated", d.Issues.At(ptr+"/trigger_words"),
-			       func() []string { return l.TriggerWords }, func(v []string) { l.TriggerWords = v; d.Changed() })}
-		       {props.TextField(d.Key(ptr+"/notes"), "Notes", "Recommended steps, CFG…", d.Issues.At(ptr+"/notes"),
-			       func() string { return l.Notes }, func(v string) { l.Notes = v; d.Changed() })}
-		       {props.Bool(d.Key(ptr+"/enabled_by_default"), "On by default", func() bool { return l.EnabledByDefault },
-			       func(v bool) { l.EnabledByDefault = v; d.Changed() })}
+		       <props.Path
+			       s={s}
+			       key={d.Key(ptr + "/path")}
+			       label="File"
+			       base={dirOf(d.Path)}
+			       issues={d.Issues.At(ptr + "/path")}
+			       get={func() string { return l.Path }}
+			       set={func(v string) { l.Path = v; d.Changed() }}
+		       />
+		       <props.List
+			       key={d.Key(ptr + "/trigger_words")}
+			       label="Trigger words"
+			       placeholder="comma, separated"
+			       issues={d.Issues.At(ptr + "/trigger_words")}
+			       get={func() []string { return l.TriggerWords }}
+			       set={func(v []string) { l.TriggerWords = v; d.Changed() }}
+		       />
+		       <props.TextField
+			       key={d.Key(ptr + "/notes")}
+			       label="Notes"
+			       placeholder="Recommended steps, CFG…"
+			       issues={d.Issues.At(ptr + "/notes")}
+			       get={func() string { return l.Notes }}
+			       set={func(v string) { l.Notes = v; d.Changed() }}
+		       />
+		       <props.Bool
+			       key={d.Key(ptr + "/enabled_by_default")}
+			       label="On by default"
+			       get={func() bool { return l.EnabledByDefault }}
+			       set={func(v bool) { l.EnabledByDefault = v; d.Changed() }}
+		       />
 	       </stack>
 }

@@ -25,37 +25,52 @@ type maskToolbar struct {
 
 func newMaskToolbar(p *maskPainter) *maskToolbar {
 	t := &maskToolbar{p: p}
-	t.tool = giode.Input.Segmented("Brush", "Eraser").Icons(theme.Icon("brush", 14, ""), theme.Icon("eraser", 14, ""))
-	t.tool.Styles(giode.Styles{Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM})
-	slider := func() *giode.SliderElement {
-		return giode.Input.Slider(giode.Styles{Color: theme.Accent, Background: theme.Border, BorderColor: theme.Text})
-	}
-	t.size = slider()
-	t.size.SetValue(0.3)
-	t.feather = slider().OnChange(func(v float32) {
-		if t.mask != nil {
-			t.mask.Feather = v * 0.05
-			p.rev++
-		}
-	})
-	t.invert = components.NewIconAction("invert", "Invert mask", func() {
-		if t.mask != nil {
-			t.mask.Invert = !t.mask.Invert
-			p.rev++
-		}
-	})
-	t.undo = components.NewIconAction("rotate", "Undo last stroke", func() {
-		if t.mask != nil {
-			t.mask.Undo()
-			p.rev++
-		}
-	})
-	t.clear = components.NewIconAction("trash", "Clear mask", func() {
-		if t.mask != nil {
-			t.mask.Clear()
-			p.rev++
-		}
-	}).Danger()
+	t.tool = <giode.Input.Segmented
+		         styles={{Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM}}
+		         icons={<theme.Icon name="brush" size={14} color="" />, <theme.Icon name="eraser" size={14} color="" />}
+	         >
+		         <option value="Brush" />
+		         <option value="Eraser" />
+	         </giode.Input.Segmented>
+	sliderStyle := giode.Styles{Color: theme.Accent, Background: theme.Border, BorderColor: theme.Text}
+	t.size = <giode.Input.Slider style={sliderStyle} setValue={0.3} />
+	t.feather = <giode.Input.Slider style={sliderStyle} onChange={func(v float32) {
+		            if t.mask != nil {
+			            t.mask.Feather = v * 0.05
+			            p.rev++
+		            }
+	            }} />
+	t.invert = <components.NewIconAction
+		           icon="invert"
+		           tip="Invert mask"
+		           onClick={func() {
+			           if t.mask != nil {
+				           t.mask.Invert = !t.mask.Invert
+				           p.rev++
+			           }
+		           }}
+	           />
+	t.undo = <components.NewIconAction
+		         icon="rotate"
+		         tip="Undo last stroke"
+		         onClick={func() {
+			         if t.mask != nil {
+				         t.mask.Undo()
+				         p.rev++
+			         }
+		         }}
+	         />
+	t.clear = <components.NewIconAction
+		          icon="trash"
+		          tip="Clear mask"
+		          onClick={func() {
+			          if t.mask != nil {
+				          t.mask.Clear()
+				          p.rev++
+			          }
+		          }}
+		          danger={}
+	          />
 	return t
 }
 
@@ -70,20 +85,20 @@ func (t *maskToolbar) View(mask *maskpaint.Mask) giode.Element {
 	}
 	t.mask = mask
 	label := func(s string) giode.Element {
-		return <text props={s} style={{FontSize: theme.SizeXS, Color: theme.Muted}} />
+		return <text style={{FontSize: theme.SizeXS, Color: theme.Muted}}>{s}</text>
 	}
 	fixed := func(el giode.Element) giode.Element { return <box style={{Width: 96}}>{el}</box> }
 	return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(12, 8),
 		       Background: theme.Raised, BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       {t.tool}
-		       {label("Size")}
-		       {fixed(t.size)}
-		       <text props={fmt.Sprintf("%.0f%%", t.radius()*200)} style={{FontSize: theme.SizeXS, Color: theme.Subtle, MinWidth: 30}} />
-		       {label("Feather")}
-		       {fixed(t.feather)}
-		       {components.Spacer()}
-		       {t.invert.View(mask != nil && mask.Invert)}
-		       {t.undo.View(false)}
-		       {t.clear.View(false)}
+		       <label props={"Size"} />
+		       <fixed props={t.size} />
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle, MinWidth: 30}}>{fmt.Sprintf("%.0f%%", t.radius()*200)}</text>
+		       <label props={"Feather"} />
+		       <fixed props={t.feather} />
+		       <components.Spacer />
+		       <t.invert.View props={mask != nil && mask.Invert} />
+		       <t.undo.View props={false} />
+		       <t.clear.View props={false} />
 	       </row>
 }

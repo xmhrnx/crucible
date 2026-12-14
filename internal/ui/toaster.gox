@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func newToaster() *giode.ToasterElement {
+	return <giode.Toaster placement={giode.ToastBottomEnd} duration={4 * time.Second} max={3} />
+}

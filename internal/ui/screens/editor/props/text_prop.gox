@@ -29,11 +29,10 @@ func (p *textProp) changed(s string) {
 func TextField(key, label, placeholder string, issues manifest.Issues, get func() string, set func(string)) giode.Element {
 	p := giode.Keyed("prop-text", key, func() *textProp {
 		p := &textProp{}
-		p.input = <giode.Input.Text props={placeholder, theme.Field()} />.OnChange(p.changed)
 		p.last = get()
-		p.input.SetText(p.last)
+		p.input = <giode.Input.Text placeholder={placeholder} style={theme.Field()} onChange={p.changed} setText={p.last} />
 		return p
 	})
 	p.set = set
-	return components.FieldRow(label, "", nil, p.input, issues)
+	return <components.FieldRow label={label} help="" trailing={nil} control={p.input} issues={issues} />
 }

@@ -32,15 +32,16 @@ func (k BannerKind) colors() (fg, bg giode.Color, icon string) {
 // Banner is a tinted notice with a title, a body and actions.
 func Banner(kind BannerKind, title, body string, actions ...giode.Element) giode.Element {
 	fg, bg, icon := kind.colors()
-	text := []giode.Element{<text props={title} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}} />}
-	if body != "" {
-		text = append(text, <text props={body} style={{FontSize: theme.SizeSM, Color: theme.Muted}} />)
-	}
 	return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(14, 10), Background: bg, BorderRadius: theme.RadiusLG,
 		       BorderColor: giode.Mix(fg, bg, 0.35), BorderWidth: 1}}>
-		       {theme.Icon(icon, 18, fg)}
-		       <stack style={{FlexGrow: 1, Gap: 2}}>{...text}</stack>
+		       <theme.Icon name={icon} size={18} color={fg} />
+		       <stack style={{FlexGrow: 1, Gap: 2}}>
+			       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>{title}</text>
+			       <visible if={body != ""}>
+				       <text style={{FontSize: theme.SizeSM, Color: theme.Muted}}>{body}</text>
+			       </visible>
+		       </stack>
 		       <row style={{Gap: theme.Gap2, Wrap: giode.WrapNoWrap}}>{...actions}</row>
 	       </row>
 }

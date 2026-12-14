@@ -2,7 +2,6 @@ package editor
 
 import (
 	"fmt"
-	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
 	"github.com/xmhrnx/giode/v2"
 
@@ -18,37 +17,74 @@ func inputDetails(d *Draft, i int) giode.Element {
 	ptr := fmt.Sprintf("/inputs/%d", i)
 	k := func(f string) string { return d.Key(ptr + "/" + f) }
 	is := func(f string) manifest.Issues { return d.Issues.At(ptr + "/" + f) }
-	grid := func(cols string, kids ...giode.Element) giode.Element {
-		return <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: properties.GridTracks(cols), Gap: theme.Gap3}}>{...kids}</grid>
-	}
 	num := func(f, label string, v **float64) giode.Element {
-		return props.Number(k(f), label, is(f), func() *float64 { return *v }, func(x *float64) { *v = x; d.Changed() })
+		return <props.Number
+			       key={k(f)}
+			       label={label}
+			       issues={is(f)}
+			       get={func() *float64 { return *v }}
+			       set={func(x *float64) { *v = x; d.Changed() }}
+		       />
 	}
 	switch in.Type {
 	case manifest.TypeInt, manifest.TypeFloat:
-		return grid("1fr 1fr 1fr 1fr",
-			num("min", "Min", &in.Min), num("max", "Max", &in.Max),
-			props.Number(k("step"), "Step", is("step"), func() *float64 { return nz(in.Step) }, func(x *float64) { in.Step = deref(x); d.Changed() }),
-			defaultProp(d, i))
+		return <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr 1fr 1fr", Gap: theme.Gap3}}>
+			       <num props={"min", "Min", &in.Min} />
+			       <num props={"max", "Max", &in.Max} />
+			       <props.Number
+				       key={k("step")}
+				       label="Step"
+				       issues={is("step")}
+				       get={func() *float64 { return nz(in.Step) }}
+				       set={func(x *float64) { in.Step = deref(x); d.Changed() }}
+			       />
+			       <defaultProp d={d} i={i} />
+		       </grid>
 	case manifest.TypeText:
 		return <stack style={{Width: -1, Gap: theme.Gap3}}>
-			       {grid("1fr 1fr", props.TextField(k("placeholder"), "Placeholder", "", is("placeholder"),
-				       func() string { return in.Placeholder }, func(v string) { in.Placeholder = v; d.Changed() }), defaultProp(d, i))}
-			       {props.Bool(k("multiline"), "Multi-line", func() bool { return in.Multiline }, func(v bool) { in.Multiline = v; d.Changed() })}
+			       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap3}}>
+				       <props.TextField
+					       key={k("placeholder")}
+					       label="Placeholder"
+					       placeholder=""
+					       issues={is("placeholder")}
+					       get={func() string { return in.Placeholder }}
+					       set={func(v string) { in.Placeholder = v; d.Changed() }}
+				       />
+				       <defaultProp d={d} i={i} />
+			       </grid>
+			       <props.Bool
+				       key={k("multiline")}
+				       label="Multi-line"
+				       get={func() bool { return in.Multiline }}
+				       set={func(v bool) { in.Multiline = v; d.Changed() }}
+			       />
 		       </stack>
 	case manifest.TypeEnum, manifest.TypeSize:
-		return grid("2fr 1fr",
-			props.List(k("options"), "Options", optionsHint(in), is("options"), func() []string { return optionValues(in.Options) },
-				func(v []string) { in.Options = keepLabels(in.Options, v); d.Changed() }),
-			defaultProp(d, i))
+		return <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "2fr 1fr", Gap: theme.Gap3}}>
+			       <props.List
+				       key={k("options")}
+				       label="Options"
+				       placeholder={optionsHint(in)}
+				       issues={is("options")}
+				       get={func() []string { return optionValues(in.Options) }}
+				       set={func(v []string) { in.Options = keepLabels(in.Options, v); d.Changed() }}
+			       />
+			       <defaultProp d={d} i={i} />
+		       </grid>
 	case manifest.TypeSeed:
-		return grid("2fr 1fr",
-			<stack style={{Gap: 6}}>
-				<text props={"Seed modes"} style={theme.Label()} />
-				{props.Chips(k("seed_modes"), []string{"random", "fixed", "increment"}, func() []string { return in.SeedModes },
-					func(v []string) { in.SeedModes = v; d.Changed() })}
-			</stack>,
-			defaultProp(d, i))
+		return <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "2fr 1fr", Gap: theme.Gap3}}>
+			       <stack style={{Gap: 6}}>
+				       <text style={theme.Label()}>Seed modes</text>
+				       <props.Chips
+					       key={k("seed_modes")}
+					       values={[]string{"random", "fixed", "increment"}}
+					       get={func() []string { return in.SeedModes }}
+					       set={func(v []string) { in.SeedModes = v; d.Changed() }}
+				       />
+			       </stack>
+			       <defaultProp d={d} i={i} />
+		       </grid>
 	case manifest.TypeImage:
 		caps, _ := engine.Lookup(d.M.Architecture)
 		var modes []string
@@ -57,12 +93,23 @@ func inputDetails(d *Draft, i int) giode.Element {
 		}
 		return <stack style={{Width: -1, Gap: theme.Gap3}}>
 			       <stack style={{Gap: 6}}>
-				       <text props={"Modes this model can do"} style={theme.Label()} />
-				       {props.Chips(k("modes"), modes, func() []string { return modeStrings(in.Modes) },
-					       func(v []string) { in.Modes = toModes(v); d.Changed() })}
+				       <text style={theme.Label()}>Modes this model can do</text>
+				       <props.Chips
+					       key={k("modes")}
+					       values={modes}
+					       get={func() []string { return modeStrings(in.Modes) }}
+					       set={func(v []string) { in.Modes = toModes(v); d.Changed() }}
+				       />
 			       </stack>
-			       {grid("1fr 1fr", props.Int(k("max_refs"), "Max reference images", is("max_refs"),
-				       func() int { return in.MaxRefs }, func(v int) { in.MaxRefs = v; d.Changed() }))}
+			       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap3}}>
+				       <props.Int
+					       key={k("max_refs")}
+					       label="Max reference images"
+					       issues={is("max_refs")}
+					       get={func() int { return in.MaxRefs }}
+					       set={func(v int) { in.MaxRefs = v; d.Changed() }}
+				       />
+			       </grid>
 		       </stack>
 	case manifest.TypeMask:
 		var images []string
@@ -71,20 +118,38 @@ func inputDetails(d *Draft, i int) giode.Element {
 				images = append(images, x.ID)
 			}
 		}
-		return props.Select(k("for"), "Paints on image input", is("for"), images, nil, func() string { return in.For },
-			func(v string) { in.For = v; d.Changed() })
+		return <props.Select
+			       key={k("for")}
+			       label="Paints on image input"
+			       issues={is("for")}
+			       values={images}
+			       labels={nil}
+			       get={func() string { return in.For }}
+			       set={func(v string) { in.For = v; d.Changed() }}
+		       />
 	case manifest.TypeLoRAStack:
 		return <stack style={{Width: -1, Gap: theme.Gap3}}>
-			       {grid("1fr 1fr", num("max", "Most LoRAs", &in.Max))}
+			       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap3}}>
+				       <num props={"max", "Most LoRAs", &in.Max} />
+			       </grid>
 			       <row style={{Gap: theme.Gap5}}>
-				       {props.Bool(k("allow_manifest_loras"), "Offer manifest LoRAs", in.AllowsManifestLoRAs, func(v bool) {
-					       in.AllowManifestLoRAs = &v
-					       d.Changed()
-				       })}
-				       {props.Bool(k("allow_external"), "Allow any LoRA file", func() bool { return in.AllowExternal },
-					       func(v bool) { in.AllowExternal = v; d.Changed() })}
+				       <props.Bool
+					       key={k("allow_manifest_loras")}
+					       label="Offer manifest LoRAs"
+					       get={in.AllowsManifestLoRAs}
+					       set={func(v bool) {
+						       in.AllowManifestLoRAs = &v
+						       d.Changed()
+					       }}
+				       />
+				       <props.Bool
+					       key={k("allow_external")}
+					       label="Allow any LoRA file"
+					       get={func() bool { return in.AllowExternal }}
+					       set={func(v bool) { in.AllowExternal = v; d.Changed() }}
+				       />
 			       </row>
 		       </stack>
 	}
-	return defaultProp(d, i)
+	return <defaultProp d={d} i={i} />
 }

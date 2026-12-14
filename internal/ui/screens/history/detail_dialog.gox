@@ -28,43 +28,56 @@ type detailDialog struct {
 
 func newDetailDialog(s *store.Store, rerun func()) *detailDialog {
 	d := &detailDialog{s: s}
-	d.rerun = components.NewButton(components.ButtonPrimary, "Re-run", "refresh", func() {
-		d.open = false
-		if err := s.RestoreRecord(d.entry.Record); err != nil {
-			s.Error(err)
-			return
-		}
-		rerun()
-	})
-	d.send = components.NewButton(components.ButtonSecondary, "Send params to form", "sliders", func() {
-		d.open = false
-		s.Error(s.RestoreRecord(d.entry.Record))
-	})
-	d.play = components.NewButton(components.ButtonSecondary, "Play video", "play", func() { s.PlayVideo(d.entry.Path) })
-	d.useIn = components.NewButton(components.ButtonSecondary, "Use as input", "rotate", func() {
-		d.open = false
-		if err := s.RestoreRecord(d.entry.Record); err != nil {
-			s.Error(err)
-			return
-		}
-		if f := s.ActiveForm(); f != nil {
-			iv := f.Images()
-			iv.Paths, iv.Folder, iv.Mode = []string{d.entry.Path}, "", "single"
-			f.SetImages(iv)
-			f.Rev++
-		}
-	})
-	d.reveal = components.NewIconAction("external", store.OpenContainingFolderLabel, func() { s.OpenContainingFolder(d.entry.Path) })
-	d.remove = components.NewIconAction("trash", "Delete the file", func() {
-		d.open = false
-		path := d.entry.Path
-		giode.AfterLayout(func() { s.DeleteOutput(path) })
-	}).Danger()
-	d.close = components.NewIconAction("x", "Close", func() { d.open = false })
-	d.json = giode.CopyButton(func() string { return store.RecordJSON(d.entry.Record) })
-	d.scroll = <giode.Scroll props={func() giode.Element { return paramList(d.entry.Record) }, giode.Styles{ScrollBar: theme.ScrollBar()}} />
-	d.dialog = <giode.Dialog props={&d.open, d.content, giode.Styles{Background: theme.Surface, BorderRadius: theme.RadiusXL,
-		           BorderColor: theme.Border, BorderWidth: 1, Width: 1080, Height: 680}} />.Padding(giode.Inset{})
+	d.rerun = <components.NewButton
+		          kind={components.ButtonPrimary}
+		          label="Re-run"
+		          icon="refresh"
+		          onClick={func() {
+			          d.open = false
+			          if err := s.RestoreRecord(d.entry.Record); err != nil {
+				          s.Error(err)
+				          return
+			          }
+			          rerun()
+		          }}
+	          />
+	d.send = <components.NewButton
+		         kind={components.ButtonSecondary}
+		         label="Send params to form"
+		         icon="sliders"
+		         onClick={func() {
+			         d.open = false
+			         s.Error(s.RestoreRecord(d.entry.Record))
+		         }}
+	         />
+	d.play = <components.NewButton kind={components.ButtonSecondary} label="Play video" icon="play" onClick={func() { s.PlayVideo(d.entry.Path) }} />
+	d.useIn = <components.NewButton
+		          kind={components.ButtonSecondary}
+		          label="Use as input"
+		          icon="rotate"
+		          onClick={d.useAsInput}
+	          />
+	d.reveal = <components.NewIconAction icon="external" tip={store.RevealLabel()} onClick={func() { s.Reveal(d.entry.Path) }} />
+	d.remove = <components.NewIconAction
+		           icon="trash"
+		           tip="Delete the file"
+		           onClick={func() {
+			           d.open = false
+			           path := d.entry.Path
+			           giode.AfterLayout(func() { s.DeleteOutput(path) })
+		           }}
+		           danger={}
+	           />
+	d.close = <components.NewIconAction icon="x" tip="Close" onClick={func() { d.open = false }} />
+	d.json = <giode.CopyButton text={func() string { return store.RecordJSON(d.entry.Record) }} />
+	d.scroll = <giode.Scroll content={func() giode.Element { return <paramList rec={d.entry.Record} /> }} style={{ScrollBar: theme.ScrollBar()}} />
+	d.dialog = <giode.Dialog
+		           open={&d.open}
+		           content={d.content}
+		           style={{Background: theme.Surface, BorderRadius: theme.RadiusXL,
+			           BorderColor: theme.Border, BorderWidth: 1, Width: 1080, Height: 680}}
+		           padding={giode.Inset{}}
+	           />
 	return d
 }
 
@@ -80,16 +93,18 @@ func (d *detailDialog) content() giode.Element {
 		action = d.play
 	}
 	return <row style={{Width: -1, Height: -1, Wrap: giode.WrapNoWrap}}>
-		       <box style={{FlexGrow: 1, Height: -1, Background: theme.Stage, Padding: giode.UniformInset(16)}}>{components.ImageFrame(img, img == nil)}</box>
+		       <box style={{FlexGrow: 1, Height: -1, Background: theme.Stage, Padding: giode.UniformInset(16)}}>
+			       <components.ImageFrame img={img} loading={img == nil} />
+		       </box>
 		       <stack style={{Width: 380, Height: -1, Gap: theme.Gap4, Padding: giode.UniformInset(20)}}>
 			       <row style={{Width: -1, Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap}}>
 				       <box style={{FlexGrow: 1}}>
-					       <text props={"Details"} style={theme.Title()} />
+					       <text style={theme.Title()}>Details</text>
 				       </box>
 				       {d.json}
-				       {d.reveal.View(false)}
-				       {d.remove.View(false)}
-				       {d.close.View(false)}
+				       <d.reveal.View props={false} />
+				       <d.remove.View props={false} />
+				       <d.close.View props={false} />
 			       </row>
 			       <box style={{FlexGrow: 1, Width: -1}}>{d.scroll}</box>
 			       <stack style={{Width: -1, Gap: 8}}>
@@ -102,3 +117,18 @@ func (d *detailDialog) content() giode.Element {
 }
 
 func (d *detailDialog) View() giode.Element { return d.dialog }
+
+func (d *detailDialog) useAsInput() {
+	s := d.s
+	d.open = false
+	if err := s.RestoreRecord(d.entry.Record); err != nil {
+		s.Error(err)
+		return
+	}
+	if f := s.ActiveForm(); f != nil {
+		iv := f.Images()
+		iv.Paths, iv.Folder, iv.Mode = []string{d.entry.Path}, "", "single"
+		f.SetImages(iv)
+		f.Rev++
+	}
+}

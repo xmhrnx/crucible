@@ -29,11 +29,23 @@ func outputSection(d *Draft) giode.Element {
 		}
 		return *d.M.Output
 	}
-	return components.Section("Output", nil,
-		props.Mono(d.Key("/output/folder"), "Folder", "the app's output folder", d.Issues.At("/output/folder"),
-			func() string { return get().Folder }, func(v string) { out().Folder = v; tidy() }),
-		props.Mono(d.Key("/output/filename_template"), "File name", manifest.DefaultFilenameTemplate, d.Issues.At("/output/filename_template"),
-			func() string { return get().FilenameTemplate }, func(v string) { out().FilenameTemplate = v; tidy() }),
-		<text props={"Tokens: {date} {time} {manifest} {input_name} {seed} {index} {job}"} style={theme.Caption()} />,
-	)
+	return <components.Section title="Output" trailing={nil}>
+		       <props.Mono
+			       key={d.Key("/output/folder")}
+			       label="Folder"
+			       placeholder="the app's output folder"
+			       issues={d.Issues.At("/output/folder")}
+			       get={func() string { return get().Folder }}
+			       set={func(v string) { out().Folder = v; tidy() }}
+		       />
+		       <props.Mono
+			       key={d.Key("/output/filename_template")}
+			       label="File name"
+			       placeholder={manifest.DefaultFilenameTemplate}
+			       issues={d.Issues.At("/output/filename_template")}
+			       get={func() string { return get().FilenameTemplate }}
+			       set={func(v string) { out().FilenameTemplate = v; tidy() }}
+		       />
+		       <text style={theme.Caption()}>{"Tokens: {date} {time} {manifest} {input_name} {seed} {index} {job}"}</text>
+	       </components.Section>
 }

@@ -13,10 +13,13 @@ type boolField struct {
 
 func newBoolField(c Ctx) Field {
 	f := &boolField{c: c}
-	f.sw = <giode.Input.Switch props={c.In.DisplayLabel(), giode.Styles{Color: theme.Text, FontSize: theme.SizeBase}} />.
-		OnChange(func(on bool) { c.F.Set(c.In.ID, on) })
 	b, _ := c.F.Values[c.In.ID].(bool)
-	f.sw.SetChecked(b)
+	f.sw = <giode.Input.Switch
+		       label={c.In.DisplayLabel()}
+		       style={{Color: theme.Text, FontSize: theme.SizeBase}}
+		       onChange={func(on bool) { c.F.Set(c.In.ID, on) }}
+		       setChecked={b}
+	       />
 	return f
 }
 

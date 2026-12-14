@@ -14,9 +14,11 @@ func IssueLine(is manifest.Issue) giode.Element {
 		icon, color = "info", theme.Warning
 	}
 	return <row style={{Gap: 6, Align: giode.AlignStart, Wrap: giode.WrapNoWrap, Width: -1}}>
-		       <box style={{Margin: giode.Inset{Top: 1}}}>{theme.Icon(icon, 13, color)}</box>
+		       <box style={{Margin: giode.Inset{Top: 1}}}>
+			       <theme.Icon name={icon} size={13} color={color} />
+		       </box>
 		       <box style={{FlexGrow: 1}}>
-			       <text props={is.Message} style={{FontSize: theme.SizeSM, Color: color}} />
+			       <text style={{FontSize: theme.SizeSM, Color: color}}>{is.Message}</text>
 		       </box>
 	       </row>
 }

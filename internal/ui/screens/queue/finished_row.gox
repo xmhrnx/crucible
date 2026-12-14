@@ -22,25 +22,30 @@ func finishedRow(s *store.Store, j *jobs.Job) giode.Element {
 	if j.Err != "" {
 		detail = j.Err
 	}
-	return components.Clickable("finished", j.ID, func(giode.ClickEvent) {
-		if len(j.Outputs) > 0 {
-			s.Select(j.ManifestPath)
-			s.Viewing = j.Outputs[0].Path
-			s.Go(store.ScreenRun)
-		}
-	}, func(ps giode.PressState) giode.Element {
-		bg := giode.Color("transparent")
-		if ps.Hovered {
-			bg = theme.Hover
-		}
-		return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-			       Padding: giode.SymmetricInset(10, 8), BorderRadius: theme.RadiusMD, Background: bg}}>
-			       {jobThumb(s, j, 40)}
-			       <stack style={{FlexGrow: 1, Gap: 3}}>
-				       <text props={j.Manifest.Name + " · " + prompt(j)} style={{FontSize: theme.SizeSM, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
-				       <text props={detail} style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
-			       </stack>
-			       {components.Badge(j.Status.String(), color)}
-		       </row>
-	})
+	return <components.Clickable
+		       scope="finished"
+		       key={j.ID}
+		       onClick={func(giode.ClickEvent) {
+			       if len(j.Outputs) > 0 {
+				       s.Select(j.ManifestPath)
+				       s.Viewing = j.Outputs[0].Path
+				       s.Go(store.ScreenRun)
+			       }
+		       }}
+		       render={func(ps giode.PressState) giode.Element {
+			       bg := giode.Color("transparent")
+			       if ps.Hovered {
+				       bg = theme.Hover
+			       }
+			       return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+				              Padding: giode.SymmetricInset(10, 8), BorderRadius: theme.RadiusMD, Background: bg}}>
+				              <jobThumb s={s} j={j} size={40} />
+				              <stack style={{FlexGrow: 1, Gap: 3}}>
+					              <text style={{FontSize: theme.SizeSM, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{j.Manifest.Name + " · " + prompt(j)}</text>
+					              <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}}>{detail}</text>
+				              </stack>
+				              <components.Badge text={j.Status.String()} color={color} />
+			              </row>
+		       }}
+	       />
 }

@@ -19,15 +19,20 @@ type IconAction struct {
 // NewIconAction makes an icon button that runs onClick.
 func NewIconAction(icon, tip string, onClick func()) *IconAction {
 	a := &IconAction{icon: icon, onClick: onClick}
-	a.btn = <giode.IconButton props={theme.Icon(icon, 16, theme.Muted), giode.Styles{
-		        Background: theme.Hover, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7),
-	        }} />.Variant(giode.IconButtonGhost).OnClick(func() {
-		if a.onClick != nil {
-			a.onClick()
-		}
-	})
-	a.btn.Label(tip)
-	a.tip = <giode.Tooltip props={a.btn, tip} />
+	a.btn = <giode.IconButton
+		        label={tip}
+		        icon={<theme.Icon name={icon} size={16} color={theme.Muted} />}
+		        style={{
+			        Background: theme.Hover, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7),
+		        }}
+		        variant={giode.IconButtonGhost}
+		        onClick={func() {
+			        if a.onClick != nil {
+				        a.onClick()
+			        }
+		        }}
+	        />
+	a.tip = <giode.Tooltip trigger={a.btn} content={tip} />
 	return a
 }
 
@@ -55,11 +60,13 @@ func (a *IconAction) View(active bool) giode.Element {
 	case a.danger:
 		color = theme.Danger
 	}
-	a.btn.Icon(theme.Icon(a.icon, 16, color))
+	a.btn.Icon(<theme.Icon name={a.icon} size={16} color={color} />)
 	if active {
-		a.btn.Styles(giode.Styles{Background: theme.PrimarySoft, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7)}).Variant(giode.IconButtonContained)
+		a.btn.Styles(giode.Styles{Background: theme.PrimarySoft, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7)})
+		a.btn.Variant(giode.IconButtonContained)
 	} else {
-		a.btn.Styles(giode.Styles{Background: theme.Hover, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7)}).Variant(giode.IconButtonGhost)
+		a.btn.Styles(giode.Styles{Background: theme.Hover, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7)})
+		a.btn.Variant(giode.IconButtonGhost)
 	}
 	return a.tip
 }

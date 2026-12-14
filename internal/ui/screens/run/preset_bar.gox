@@ -13,34 +13,40 @@ import (
 // current values as a preset (a preset's name again updates it) and a
 // reset-all link.
 func presetBar(s *store.Store, f *store.Form, save func()) giode.Element {
-	chips := []giode.Element{}
+	var chips []giode.Element
 	for i, p := range f.Manifest.Presets {
-		chips = append(chips, components.Clickable("preset", f.Path+"/"+p.Name, func(giode.ClickEvent) {
-			giode.AfterLayout(func() {
-				v := f.Values.Clone()
-				if err := jobs.ApplyPreset(f.Manifest, v, f.Manifest.Presets[i]); err != nil {
-					s.Error(err)
-					return
-				}
-				f.Replace(v)
-				s.Toast(giode.ToastSuccess, "Preset “%s” applied", p.Name)
-			})
-		}, func(ps giode.PressState) giode.Element {
-			bg, border := theme.Raised, theme.Border
-			if ps.Hovered {
-				bg, border = theme.PrimarySoft, theme.Primary
-			}
-			return <row style={{Gap: 5, Align: giode.AlignCenter, Padding: giode.SymmetricInset(10, 5), BorderRadius: 99,
-				       Background: bg, BorderColor: border, BorderWidth: 1}}>
-				       {theme.Icon("zap", 12, theme.Primary)}
-				       <text props={p.Name} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
-			       </row>
-		}))
+		chips = append(chips, <components.Clickable
+			                      scope="preset"
+			                      key={f.Path + "/" + p.Name}
+			                      onClick={func(giode.ClickEvent) {
+				                      giode.AfterLayout(func() {
+					                      v := f.Values.Clone()
+					                      if err := jobs.ApplyPreset(f.Manifest, v, f.Manifest.Presets[i]); err != nil {
+						                      s.Error(err)
+						                      return
+					                      }
+					                      f.Replace(v)
+					                      s.Toast(giode.ToastSuccess, "Preset “%s” applied", p.Name)
+				                      })
+			                      }}
+			                      render={func(ps giode.PressState) giode.Element {
+				                      bg, border := theme.Raised, theme.Border
+				                      if ps.Hovered {
+					                      bg, border = theme.PrimarySoft, theme.Primary
+				                      }
+				                      return <row style={{Gap: 5, Align: giode.AlignCenter, Padding: giode.SymmetricInset(10, 5), BorderRadius: 99,
+					                             Background: bg, BorderColor: border, BorderWidth: 1}}>
+					                             <theme.Icon name="zap" size={12} color={theme.Primary} />
+					                             <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}}>{p.Name}</text>
+				                             </row>
+			                      }}
+		                      />)
 	}
 	return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter}}>
-		       {...append(chips, components.Spacer(),
-			       components.TextLink("savepreset", f.Path, "Save as preset", save),
-			       <text props={"·"} style={{FontSize: theme.SizeSM, Color: theme.Muted}} />,
-			       components.TextLink("resetall", f.Path, "Reset all", func() { giode.AfterLayout(f.ResetAll) }))}
+		       {...chips}
+<components.Spacer />
+			       <components.TextLink scope="savepreset" key={f.Path} label="Save as preset" onClick={save} />
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Muted}}>·</text>,
+			       <components.TextLink scope="resetall" key={f.Path} label="Reset all" onClick={func() { giode.AfterLayout(f.ResetAll) }} />
 	       </row>
 }

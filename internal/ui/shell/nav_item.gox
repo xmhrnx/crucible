@@ -13,28 +13,30 @@ import (
 // NavItem is one sidebar navigation row with an optional count badge.
 func NavItem(s *store.Store, screen store.Screen, icon, label string, count int) giode.Element {
 	active := s.Screen == screen
-	el := components.Clickable("nav", screen, func(giode.ClickEvent) { s.Go(screen) }, func(ps giode.PressState) giode.Element {
-		bg, fg, ic := giode.Color("transparent"), theme.Muted, theme.Subtle
-		switch {
-		case active:
-			bg, fg, ic = theme.Selected, theme.Text, theme.Primary
-		case ps.Hovered:
-			bg, fg = theme.Hover, theme.Text
-		}
-		kids := []giode.Element{
-			theme.Icon(icon, 17, ic),
-			<box style={{FlexGrow: 1}}>
-				<text props={label} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: fg}} />
-			</box>,
-		}
-		if count > 0 {
-			kids = append(kids, components.Badge(itoa(count), theme.Primary))
-		}
-		return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-			       Padding: giode.SymmetricInset(10, 7), BorderRadius: theme.RadiusMD, Background: bg}}>
-			       {...kids}
-		       </row>
-	})
+	el := <components.Clickable
+		      scope="nav"
+		      key={screen}
+		      onClick={func(giode.ClickEvent) { s.Go(screen) }}
+		      render={func(ps giode.PressState) giode.Element {
+			      bg, fg, ic := giode.Color("transparent"), theme.Muted, theme.Subtle
+			      switch {
+			      case active:
+				      bg, fg, ic = theme.Selected, theme.Text, theme.Primary
+			      case ps.Hovered:
+				      bg, fg = theme.Hover, theme.Text
+			      }
+			      return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+				             Padding: giode.SymmetricInset(10, 7), BorderRadius: theme.RadiusMD, Background: bg}}>
+				             <theme.Icon name={icon} size={17} color={ic} />
+				             <box style={{FlexGrow: 1}}>
+					             <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: fg}}>{label}</text>
+				             </box>
+				             <visible if={count > 0}>
+					             <components.Badge text={itoa(count)} color={theme.Primary} />
+				             </visible>
+			             </row>
+		      }}
+	      />
 	el.Label(label)
 	return el
 }

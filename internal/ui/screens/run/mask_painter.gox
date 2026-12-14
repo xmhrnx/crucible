@@ -26,13 +26,15 @@ type maskPainter struct {
 
 func newMaskPainter() *maskPainter {
 	m := &maskPainter{}
-	m.tools = newMaskToolbar(m)
-	m.press = giode.Pressable(func(giode.PressState) giode.Element { return m.canvas() }).
-		DragThreshold(0).
-		OnPress(func(e giode.ClickEvent) { m.begin(e.PositionDp.X, e.PositionDp.Y) }).
-		OnDragMove(func(e giode.DragEvent) { m.extend(e.PositionDp.X, e.PositionDp.Y) }).
-		OnDragEnd(func(giode.DragEvent) { m.rev++ })
-	m.press.Styles(giode.Styles{Width: -1, Height: -1, Cursor: giode.CursorCrosshair})
+	m.tools = <newMaskToolbar p={m} />
+	m.press = <giode.Pressable
+		          styles={{Width: -1, Height: -1, Cursor: giode.CursorCrosshair}}
+		          content={func(giode.PressState) giode.Element { return <m.canvas /> }}
+		          dragThreshold={0}
+		          onPress={func(e giode.ClickEvent) { m.begin(e.PositionDp.X, e.PositionDp.Y) }}
+		          onDragMove={func(e giode.DragEvent) { m.extend(e.PositionDp.X, e.PositionDp.Y) }}
+		          onDragEnd={func(giode.DragEvent) { m.rev++ }}
+	          />
 	return m
 }
 
@@ -66,25 +68,7 @@ func (m *maskPainter) extend(x, y float32) {
 }
 
 func (m *maskPainter) canvas() giode.Element {
-	return <canvas style={{Width: -1, Height: -1}} draw={func(p *giode.Painter) {
-		       if m.img == nil {
-			       return
-		       }
-		       b := m.img.Bounds()
-		       r := components.FitRect(b.Dx(), b.Dy(), p.Width(), p.Height())
-		       m.rect = r
-		       components.Checker(p, r)
-		       p.Image(m.img, r.X, r.Y, r.W, r.H)
-		       if m.mask == nil {
-			       return
-		       }
-		       sig := fmt.Sprint(m.rev, len(m.mask.Strokes), m.mask.Invert, m.mask.Imported != nil)
-		       p.Image(m.overlay.image(m.mask, sig, r.W/r.H), r.X, r.Y, r.W, r.H)
-		       p.Rect(r.X, r.Y, r.W, 1, 0, theme.Accent)
-		       p.Rect(r.X, r.Y+r.H-1, r.W, 1, 0, theme.Accent)
-		       p.Rect(r.X, r.Y, 1, r.H, 0, theme.Accent)
-		       p.Rect(r.X+r.W-1, r.Y, 1, r.H, 0, theme.Accent)
-	       }} />
+	return <canvas style={{Width: -1, Height: -1}} draw={m.draw} />
 }
 
 // View lays the painter out for a mask on an image.
@@ -94,10 +78,30 @@ func (m *maskPainter) View(mask *maskpaint.Mask, img image.Image) giode.Element 
 	}
 	m.mask, m.img = mask, img
 	if img == nil {
-		return components.EmptyState("brush", "Add an input image first", "The mask is painted on the first input image.", nil)
+		return <components.EmptyState icon="brush" title="Add an input image first" body="The mask is painted on the first input image." action={nil} />
 	}
 	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap3}}>
-		       {m.tools.View(mask)}
+		       <m.tools.View props={mask} />
 		       <box style={{FlexGrow: 1, Width: -1}}>{m.press}</box>
 	       </stack>
+}
+
+func (m *maskPainter) draw(p *giode.Painter) {
+	if m.img == nil {
+		return
+	}
+	b := m.img.Bounds()
+	r := components.FitRect(b.Dx(), b.Dy(), p.Width(), p.Height())
+	m.rect = r
+	components.Checker(p, r)
+	p.Image(m.img, r.X, r.Y, r.W, r.H)
+	if m.mask == nil {
+		return
+	}
+	sig := fmt.Sprint(m.rev, len(m.mask.Strokes), m.mask.Invert, m.mask.Imported != nil)
+	p.Image(m.overlay.image(m.mask, sig, r.W/r.H), r.X, r.Y, r.W, r.H)
+	p.Rect(r.X, r.Y, r.W, 1, 0, theme.Accent)
+	p.Rect(r.X, r.Y+r.H-1, r.W, 1, 0, theme.Accent)
+	p.Rect(r.X, r.Y, 1, r.H, 0, theme.Accent)
+	p.Rect(r.X+r.W-1, r.Y, 1, r.H, 0, theme.Accent)
 }

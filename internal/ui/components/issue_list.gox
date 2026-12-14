@@ -13,7 +13,7 @@ func IssueList(issues manifest.Issues) giode.Element {
 	}
 	rows := make([]giode.Element, 0, len(issues))
 	for _, is := range issues.Sorted() {
-		rows = append(rows, IssueLine(is))
+		rows = append(rows, <IssueLine is={is} />)
 	}
 	return <stack style={{Gap: 4, Width: -1}}>{...rows}</stack>
 }

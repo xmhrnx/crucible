@@ -26,8 +26,7 @@ func newIdleSelect(s *store.Store) *giode.SelectElement {
 		choices = append(slices.Clone(choices), cfg.IdleUnloadMinutes)
 		labels = append(slices.Clone(labels), fmt.Sprintf("%d minutes", cfg.IdleUnloadMinutes))
 	}
-	sel := <giode.Input.Select props={theme.Field().With(giode.Styles{Width: 160}), labels...} />.HoverColor(theme.Hover)
-	sel.SetSelected(slices.Index(choices, cfg.IdleUnloadMinutes))
+	sel := <giode.Input.Select style={theme.Field(giode.Styles{Width: 160})} options={labels} hoverColor={theme.Hover} setSelected={slices.Index(choices, cfg.IdleUnloadMinutes)} />
 	sel.OnChange(func(i int) {
 		if i < 0 || i >= len(choices) {
 			return

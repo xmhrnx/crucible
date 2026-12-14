@@ -23,15 +23,13 @@ type downloadRow struct {
 
 func newDownloadRow(s *store.Store, t *download.Task) *downloadRow {
 	r := &downloadRow{s: s, t: t}
-	r.pause = components.NewIconAction("pause", "Pause", func() {
-		if r.t.Active() {
-			s.Downloads.Pause(r.t)
-		} else {
-			s.Downloads.Resume(r.t)
-		}
-	})
-	r.cancel = components.NewIconAction("x", "Cancel and delete the partial file", func() { s.Downloads.Cancel(r.t) }).Danger()
-	r.reveal = components.NewIconAction("external", store.OpenContainingFolderLabel, func() { s.OpenContainingFolder(r.t.Dest) })
+	r.pause = <components.NewIconAction
+		          icon="pause"
+		          tip="Pause"
+		          onClick={r.togglePause}
+	          />
+	r.cancel = <components.NewIconAction icon="x" tip="Cancel and delete the partial file" onClick={func() { s.Downloads.Cancel(r.t) }} danger={} />
+	r.reveal = <components.NewIconAction icon="external" tip={store.RevealLabel()} onClick={func() { s.Reveal(r.t.Dest) }} />
 	return r
 }
 
@@ -42,40 +40,41 @@ func (r *downloadRow) View() giode.Element {
 	if t.Total > 0 {
 		frac = float64(t.Done) / float64(t.Total)
 	}
-	actions := []giode.Element{}
 	switch t.State {
 	case download.Queued, download.Running, download.Verifying:
 		r.pause.SetIcon("pause")
 		r.pause.SetTip("Pause")
-		actions = append(actions, r.pause.View(false), r.cancel.View(false))
 	case download.Paused, download.Failed, download.Canceled:
 		r.pause.SetIcon("play")
 		r.pause.SetTip(map[bool]string{true: "Retry", false: "Resume"}[t.State != download.Paused])
-		actions = append(actions, r.pause.View(false))
-		if t.State != download.Canceled {
-			actions = append(actions, r.cancel.View(false))
-		}
-	case download.Done:
-		actions = append(actions, r.reveal.View(false))
 	}
 	head := <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		        <stack style={{FlexGrow: 1, Gap: 2}}>
-			        <text props={filepath.Base(t.Dest)} style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
-			        <text props={t.Label} style={{FontSize: theme.SizeXS, Color: theme.Subtle, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+			        <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{filepath.Base(t.Dest)}</text>
+			        <text style={{FontSize: theme.SizeXS, Color: theme.Subtle, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{t.Label}</text>
 		        </stack>
-		        <text props={status(t)} style={{FontSize: theme.SizeXS, Color: statusColor(t)}} />
-		        <row style={{Gap: 2}}>{...actions}</row>
+		        <text style={{FontSize: theme.SizeXS, Color: statusColor(t)}}>{status(t)}</text>
+		        <row style={{Gap: 2}}>
+			        <visible if={t.State != download.Done}>
+				        <r.pause.View props={false} />
+			        </visible>
+			        <visible if={t.State != download.Done && t.State != download.Canceled}>
+				        <r.cancel.View props={false} />
+			        </visible>
+			        <visible if={t.State == download.Done}>
+				        <r.reveal.View props={false} />
+			        </visible>
+		        </row>
 	        </row>
-	kids := []giode.Element{head}
-	if t.State != download.Done {
-		kids = append(kids, components.ProgressBar(filepath.Base(t.Dest), frac, 4))
-	}
-	if t.Err != nil {
-		kids = append(kids, <text props={t.Err.Error()} style={{FontSize: theme.SizeXS, Color: theme.Danger}} />)
-	}
 	return <stack style={{Width: -1, Gap: 8, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
-		       {...kids}
+		       {head}
+		       <visible if={t.State != download.Done}>
+			       <components.ProgressBar label={filepath.Base(t.Dest)} fraction={frac} height={4} />
+		       </visible>
+		       <visible if={t.Err != nil}>
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Danger}}>{t.Err.Error()}</text>
+		       </visible>
 	       </stack>
 }
 
@@ -105,4 +104,13 @@ func statusColor(t *download.Task) giode.Color {
 		return theme.Warning
 	}
 	return theme.Muted
+}
+
+func (r *downloadRow) togglePause() {
+	s := r.s
+	if r.t.Active() {
+		s.Downloads.Pause(r.t)
+	} else {
+		s.Downloads.Resume(r.t)
+	}
 }

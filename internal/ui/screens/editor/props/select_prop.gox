@@ -21,7 +21,7 @@ func Select(key, label string, issues manifest.Issues, values, labels []string, 
 		if labels == nil {
 			labels = values
 		}
-		p.sel = <giode.Input.Select props={theme.Field(), labels...} />.HoverColor(theme.Hover).OnChange(func(i int) { p.set(p.values[i]) })
+		p.sel = <giode.Input.Select style={theme.Field()} options={labels} hoverColor={theme.Hover} onChange={func(i int) { p.set(p.values[i]) }} />
 		cur := get()
 		for i, v := range values {
 			if v == cur {
@@ -34,5 +34,5 @@ func Select(key, label string, issues manifest.Issues, values, labels []string, 
 	if label == "" {
 		return p.sel
 	}
-	return components.FieldRow(label, "", nil, p.sel, issues)
+	return <components.FieldRow label={label} help="" trailing={nil} control={p.sel} issues={issues} />
 }

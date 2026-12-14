@@ -6,7 +6,7 @@ import (
 )
 
 // Card is a raised panel with a hairline border.
-func Card() giode.Styles {
+func Card(over ...giode.Styles) giode.Styles {
 	return giode.Styles{
 		FlexDirection: giode.FlexDirectionColumn,
 		Background:    Surface,
@@ -15,7 +15,7 @@ func Card() giode.Styles {
 		BorderRadius:  RadiusLG,
 		Padding:       giode.UniformInset(Gap4),
 		Gap:           Gap3,
-	}
+	}.With(over...)
 }
 
 // Label is the small caps label above form fields.
@@ -36,24 +36,24 @@ func Body() giode.Styles { return giode.Styles{FontSize: SizeBase, Color: Text} 
 func Caption() giode.Styles { return giode.Styles{FontSize: SizeSM, Color: Muted} }
 
 // Mono is monospaced text for paths, JSON and logs.
-func Mono(size float32) giode.Styles {
-	return giode.Styles{FontFamily: FontMono, FontSize: properties.FontSize(size), Color: Text}
+func Mono(size float32, over ...giode.Styles) giode.Styles {
+	return giode.Styles{FontFamily: FontMono, FontSize: properties.FontSize(size), Color: Text}.With(over...)
 }
 
 // Title is a screen title.
-func Title() giode.Styles {
-	return giode.Styles{FontSize: SizeXL, FontWeight: giode.FontWeightSemiBold, Color: Text, LetterSpacing: -0.2}
+func Title(over ...giode.Styles) giode.Styles {
+	return giode.Styles{FontSize: SizeXL, FontWeight: giode.FontWeightSemiBold, Color: Text, LetterSpacing: -0.2}.With(over...)
 }
 
 // Field is the style of text inputs.
-func Field() giode.Styles {
-	return giode.Styles{Background: Sunken, BorderColor: Border, BorderRadius: RadiusMD, Color: Text, FontSize: SizeBase}
+func Field(over ...giode.Styles) giode.Styles {
+	return giode.Styles{Background: Sunken, BorderColor: Border, BorderRadius: RadiusMD, Color: Text, FontSize: SizeBase}.With(over...)
 }
 
 // PrimaryButton is the filled accent button.
-func PrimaryButton() giode.Styles {
+func PrimaryButton(over ...giode.Styles) giode.Styles {
 	return giode.Styles{Background: Primary, Color: OnPrimary, BorderRadius: RadiusMD, FontSize: SizeBase,
-		FontWeight: giode.FontWeightSemiBold, Padding: giode.SymmetricInset(14, 8)}
+		FontWeight: giode.FontWeightSemiBold, Padding: giode.SymmetricInset(14, 8)}.With(over...)
 }
 
 // GhostButton is a quiet text button.

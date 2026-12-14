@@ -21,24 +21,21 @@ type maskField struct {
 
 func newMaskField(c Ctx) Field {
 	f := &maskField{c: c}
-	f.paint = components.NewButton(components.ButtonSecondary, "Paint mask", "brush", func() {
-		c.S.Painting = !c.S.Painting
-		c.S.Viewing = ""
-	})
-	f.load = components.NewIconAction("upload", "Import a mask PNG", func() {
-		c.S.PickFiles([]string{"png"}, false, func(paths []string) {
-			if len(paths) == 0 {
-				return
-			}
-			img, err := decodeFile(paths[0])
-			if err != nil {
-				c.S.Error(err)
-				return
-			}
-			c.F.Mask(c.In.For).Imported = img
-		})
-	})
-	f.clear = components.NewIconAction("trash", "Clear the mask", func() { c.F.Mask(c.In.For).Clear() })
+	f.paint = <components.NewButton
+		          kind={components.ButtonSecondary}
+		          label="Paint mask"
+		          icon="brush"
+		          onClick={func() {
+			          c.S.Painting = !c.S.Painting
+			          c.S.Viewing = ""
+		          }}
+	          />
+	f.load = <components.NewIconAction
+		         icon="upload"
+		         tip="Import a mask PNG"
+		         onClick={f.loadMask}
+	         />
+	f.clear = <components.NewIconAction icon="trash" tip="Clear the mask" onClick={func() { c.F.Mask(c.In.For).Clear() }} />
 	return f
 }
 
@@ -66,14 +63,17 @@ func (f *maskField) View() giode.Element {
 	} else {
 		f.paint.Label("Paint mask")
 	}
-	return frame(f.c, <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
-		                  {f.paint}
-		                  <box style={{FlexGrow: 1}}>
-			                  <text props={status} style={{FontSize: theme.SizeSM, Color: color}} />
-		                  </box>
-		                  {f.load.View(false)}
-		                  {f.clear.View(false)}
-	                  </row>)
+	return <frame
+		       c={f.c}
+		       control={<row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
+			                {f.paint}
+			                <box style={{FlexGrow: 1}}>
+				                <text style={{FontSize: theme.SizeSM, Color: color}}>{status}</text>
+			                </box>
+			                <f.load.View props={false} />
+			                <f.clear.View props={false} />
+		                </row>}
+	       />
 }
 
 func strokes(n int) string {
@@ -81,4 +81,19 @@ func strokes(n int) string {
 		return "1 stroke"
 	}
 	return itoa(n) + " strokes"
+}
+
+func (f *maskField) loadMask() {
+	c := f.c
+	c.S.PickFiles([]string{"png"}, false, func(paths []string) {
+		if len(paths) == 0 {
+			return
+		}
+		img, err := decodeFile(paths[0])
+		if err != nil {
+			c.S.Error(err)
+			return
+		}
+		c.F.Mask(c.In.For).Imported = img
+	})
 }

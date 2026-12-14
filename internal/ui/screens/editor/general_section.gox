@@ -24,26 +24,67 @@ func generalSection(d *Draft) giode.Element {
 		tasks = caps.Tasks
 		backends, backendLabels = backends[:1], backendLabels[:1]
 	}
-	return components.Section("General", nil,
-		<grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
-			{props.TextField(d.Key("/name"), "Name", "Shown in the sidebar", d.Issues.At("/name"),
-				func() string { return m.Name }, func(s string) { m.Name = s; d.Changed() })}
-			{props.Mono(d.Key("/id"), "ID", "lowercase-with-dashes", d.Issues.At("/id"),
-				func() string { return m.ID }, func(s string) { m.ID = s; d.Changed() })}
-		</grid>,
-		props.TextField(d.Key("/description"), "Description", "One line under the name", d.Issues.At("/description"),
-			func() string { return m.Description }, func(s string) { m.Description = s; d.Changed() }),
-		<grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
-			{props.Select(d.Key("/architecture"), "Architecture", d.Issues.At("/architecture"), keys, labels,
-				func() string { return m.Architecture }, func(s string) { d.changeArchitecture(s) })}
-			{props.Select(d.Key("/backend"), "Backend", d.Issues.At("/backend"), backends, backendLabels,
-				func() string { return or(m.Backend, "sdcpp") }, func(s string) { m.Backend = s; d.Structural() })}
-		</grid>,
-		components.FieldRow("Tasks", "What the model is for; edit tasks show before/after on the stage.", nil,
-			props.Chips(d.Key("/tasks"), tasks,
-				func() []string { return m.Tasks }, func(v []string) { m.Tasks = v; d.Changed() }),
-			d.Issues.At("/tasks")),
-	)
+	return <components.Section title="General" trailing={nil}>
+		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
+			       <props.TextField
+				       key={d.Key("/name")}
+				       label="Name"
+				       placeholder="Shown in the sidebar"
+				       issues={d.Issues.At("/name")}
+				       get={func() string { return m.Name }}
+				       set={func(s string) { m.Name = s; d.Changed() }}
+			       />
+			       <props.Mono
+				       key={d.Key("/id")}
+				       label="ID"
+				       placeholder="lowercase-with-dashes"
+				       issues={d.Issues.At("/id")}
+				       get={func() string { return m.ID }}
+				       set={func(s string) { m.ID = s; d.Changed() }}
+			       />
+		       </grid>
+		       <props.TextField
+			       key={d.Key("/description")}
+			       label="Description"
+			       placeholder="One line under the name"
+			       issues={d.Issues.At("/description")}
+			       get={func() string { return m.Description }}
+			       set={func(s string) { m.Description = s; d.Changed() }}
+		       />
+		       <grid style={{Width: -1, Align: giode.AlignStart, GridColumns: "1fr 1fr", Gap: theme.Gap4}}>
+			       <props.Select
+				       key={d.Key("/architecture")}
+				       label="Architecture"
+				       issues={d.Issues.At("/architecture")}
+				       values={keys}
+				       labels={labels}
+				       get={func() string { return m.Architecture }}
+				       set={func(s string) { d.changeArchitecture(s) }}
+			       />
+			       <props.Select
+				       key={d.Key("/backend")}
+				       label="Backend"
+				       issues={d.Issues.At("/backend")}
+				       values={backends}
+				       labels={backendLabels}
+				       get={func() string { return or(m.Backend, "sdcpp") }}
+				       set={func(s string) { m.Backend = s; d.Structural() }}
+			       />
+		       </grid>
+		       <components.FieldRow
+			       label="Tasks"
+			       help="What the model is for; edit tasks show before/after on the stage."
+			       trailing={nil}
+			       issues={d.Issues.At("/tasks")}
+		       >
+			       <props.Chips
+				       key={d.Key("/tasks")}
+				       values={tasks}
+				       get={func() []string { return m.Tasks }}
+				       set={func(v []string) { m.Tasks = v; d.Changed() }}
+			       />
+		       </components.FieldRow>
+	       </components.Section>
 }
 
 func (d *Draft) changeArchitecture(key string) {

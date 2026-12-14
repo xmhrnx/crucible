@@ -16,8 +16,8 @@ type Screen struct {
 
 // New builds the screen once.
 func New(s *store.Store) *Screen {
-	sc := &Screen{s: s, form: newFormPanel(s), stage: newStage(s)}
-	sc.split = <giode.SplitPane props={sc.form.View, sc.stage.View} />.FirstSize(400).MinSizes(340, 360)
+	sc := &Screen{s: s, form: <newFormPanel s={s} />, stage: <newStage s={s} />}
+	sc.split = <giode.SplitPane first={sc.form.View} second={sc.stage.View} firstSize={400} minSizes={340, 360} />
 	return sc
 }
 

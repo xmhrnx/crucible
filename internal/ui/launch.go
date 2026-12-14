@@ -19,7 +19,6 @@ import (
 	"crucible/internal/engine/torchenv"
 	"crucible/internal/jobs"
 	"crucible/internal/settings"
-	"crucible/internal/ui/screens/run"
 	"crucible/internal/ui/shell"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -78,8 +77,8 @@ func Launch() error {
 	}
 	client = worker.NewClient(exe, []string{"--worker", "--backend", cfg.Backend}, app.Post)
 	runner := jobs.NewRunner(client, cfg, hist, tmp)
-	s := store.New(app, runner, cfg)
-	root = newRoot(s)
+	root = newRoot(app, runner, cfg)
+	s := root.s
 
 	runner.OnChange = s.NotifyWeb
 	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) {
@@ -177,18 +176,6 @@ func pollMemory(app *giode.App, r *jobs.Runner) {
 			app.Post(r.PollMemory)
 		}
 	}
-}
-
-func newRoot(s *store.Store) *Root {
-	r := &Root{s: s, screens: map[store.Screen]Screen{}}
-	r.run = run.New(s)
-	r.status = shell.NewStatusBar(s)
-	r.crash = shell.NewCrashBanner(s)
-	r.bar = shell.NewTitleBar(s)
-	r.screens[store.ScreenRun] = r.run
-	addScreens(r)
-	r.sidebar = shell.NewSidebar(s, r.newManifest)
-	return r
 }
 
 // dropFiles handles files dropped where no drop zone took them: an output

@@ -22,19 +22,21 @@ type stage struct {
 }
 
 func newStage(s *store.Store) *stage {
-	return &stage{s: s, toolbar: newStageToolbar(s), compare: newCompareView(), painter: newMaskPainter(), strip: newOutputStrip(s)}
+	return &stage{s: s, toolbar: <newStageToolbar s={s} />, compare: <newCompareView />, painter: <newMaskPainter />, strip: <newOutputStrip s={s} />}
 }
 
 func (st *stage) View() giode.Element {
 	s := st.s
 	f := s.ActiveForm()
 	if f == nil {
-		return st.frame(components.EmptyState("flame", "Your outputs appear here", "Pick a model in the sidebar to begin.", nil), nil)
+		return <stageFrame header={nil} body={<components.EmptyState icon="flame" title="Your outputs appear here" body="Pick a model in the sidebar to begin." action={nil} />} />
 	}
 	inputs, _ := jobs.ExpandImages(jobs.ImageValue{Paths: f.Images().Paths})
 	shown := st.shown(f, st.strip.recent.forManifest(s, f.Path))
 	header, body := st.content(f, inputs, shown)
-	return st.frame(body, header, st.strip.View(f.Path, shown.Path))
+	return <stageFrame body={body} header={header}>
+		       <st.strip.View props={f.Path, shown.Path} />
+	       </stageFrame>
 }
 
 // shown returns an explicitly selected output, otherwise the newest
@@ -61,30 +63,34 @@ func (st *stage) content(f *store.Form, inputs []string, e jobs.HistoryEntry) (h
 	if s.Painting {
 		in, _ := f.ImageInput()
 		var img = s.Images.Thumb(first(inputs), store.DisplaySide)
-		return st.toolbar.View("Paint mask", "White areas are regenerated · drag to paint", none, false),
-			st.painter.View(f.Mask(in.ID), img)
+		return <st.toolbar.View props={"Paint mask", "White areas are regenerated · drag to paint", none, false} />,
+			<st.painter.View props={f.Mask(in.ID), img} />
 	}
 	if j := s.Runner.Current; j != nil && j.ManifestPath == f.Path && s.Viewing == "" {
-		return st.toolbar.View("Generating…", j.InputName, none, false), livePreview(s, j)
+		return <st.toolbar.View props={"Generating…", j.InputName, none, false} />, <livePreview s={s} j={j} />
 	}
 	if out := e.Path; out != "" {
 		after := s.Images.Thumb(out, store.DisplaySide)
 		canCompare := !store.IsVideo(out) && beforeOf(e) != "" && hasTask(f.Manifest, "edit")
-		header = st.toolbar.View(e.Record.ManifestName, outputMeta(e), e, canCompare)
+		header = <st.toolbar.View props={e.Record.ManifestName, outputMeta(e), e, canCompare} />
 		if !canCompare || s.Compare == store.CompareAfter {
-			return header, components.ImageFrame(after, after == nil)
+			return header, <components.ImageFrame img={after} loading={after == nil} />
 		}
 		before := s.Images.Thumb(beforeOf(e), store.DisplaySide)
 		if s.Compare == store.CompareSideBySide {
-			return header, sideBySide(before, after)
+			return header, <sideBySide before={before} after={after} />
 		}
-		return header, st.compare.View(before, after)
+		return header, <st.compare.View props={before, after} />
 	}
 	if len(inputs) > 0 {
-		return st.toolbar.View(fmt.Sprintf("Input · %d image(s)", len(inputs)), "Ready to run", none, false), inputGallery(s, inputs)
+		return <st.toolbar.View props={fmt.Sprintf("Input · %d image(s)", len(inputs)), "Ready to run", none, false} />, <inputGallery s={s} paths={inputs} />
 	}
-	return nil, components.EmptyState("flame", "Your outputs appear here",
-		"Write a prompt and press Generate. Drop an image anywhere on the form to edit it.", nil)
+	return nil, <components.EmptyState
+		            icon="flame"
+		            title="Your outputs appear here"
+		            body="Write a prompt and press Generate. Drop an image anywhere on the form to edit it."
+		            action={nil}
+	            />
 }
 
 func first(p []string) string {
@@ -94,15 +100,15 @@ func first(p []string) string {
 	return p[0]
 }
 
-func (st *stage) frame(body, header giode.Element, footer ...giode.Element) giode.Element {
-	kids := []giode.Element{}
-	if header != nil {
-		kids = append(kids, header)
-	}
-	kids = append(kids, <box style={{FlexGrow: 1, Width: -1, BorderRadius: theme.RadiusXL, Background: theme.Stage,
-		                    Padding: giode.UniformInset(16), BorderColor: theme.Border, BorderWidth: 1}}>
-		                    {body}
-	                    </box>)
-	kids = append(kids, footer...)
-	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap3, Padding: giode.UniformInset(18), Background: theme.Bg}}>{...kids}</stack>
+func stageFrame(body, header giode.Element, footer ...giode.Element) giode.Element {
+	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap3, Padding: giode.UniformInset(18), Background: theme.Bg}}>
+		       <visible if={header != nil}>
+			       {header}
+		       </visible>
+		       <box style={{FlexGrow: 1, Width: -1, BorderRadius: theme.RadiusXL, Background: theme.Stage,
+			       Padding: giode.UniformInset(16), BorderColor: theme.Border, BorderWidth: 1}}>
+			       {body}
+		       </box>
+		       {...footer}
+	       </stack>
 }

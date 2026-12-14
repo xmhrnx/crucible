@@ -12,8 +12,8 @@ import (
 func settingRow(title, desc string, control giode.Element) giode.Element {
 	return <row style={{Width: -1, Gap: theme.Gap4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 4)}}>
 		       <stack style={{FlexGrow: 1, Gap: 3}}>
-			       <text props={title} style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text}} />
-			       <text props={desc} style={theme.Caption()} />
+			       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text}}>{title}</text>
+			       <text style={theme.Caption()}>{desc}</text>
 		       </stack>
 		       {control}
 	       </row>

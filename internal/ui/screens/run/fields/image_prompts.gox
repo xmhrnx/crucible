@@ -13,9 +13,9 @@ import (
 
 // promptsRow opens the per-image prompts and says how many images have one.
 func (f *imageField) promptsRow(v jobs.ImageValue) giode.Element {
-	note := <text props={"Same prompt for every image"} style={theme.Caption()} />
+	note := <text style={theme.Caption()}>Same prompt for every image</text>
 	if own := ownPrompts(v); own > 0 {
-		note = <text props={fmt.Sprintf("%d with their own prompt", own)} style={theme.Caption()} />
+		note = <text style={theme.Caption()}>{fmt.Sprintf("%d with their own prompt", own)}</text>
 		if jobs.FormPrompt(f.c.F.Manifest, f.c.F.Values) == "" {
 			// Without the form's prompt, the rest have nothing to run with.
 			msg := "the rest are skipped (no prompt)"
@@ -27,14 +27,14 @@ func (f *imageField) promptsRow(v jobs.ImageValue) giode.Element {
 				}
 			}
 			if msg != "" {
-				note = <text props={fmt.Sprintf("%d with their own prompt · %s", own, msg)} style={{FontSize: theme.SizeSM, Color: theme.Warning}} />
+				note = <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>{fmt.Sprintf("%d with their own prompt · %s", own, msg)}</text>
 			}
 		}
 	}
 	return <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
 		       {f.prompts}
 		       <box style={{FlexGrow: 1}}>{note}</box>
-		       {f.importJSON.View(false)}
+		       <f.importJSON.View props={false} />
 	       </row>
 }
 

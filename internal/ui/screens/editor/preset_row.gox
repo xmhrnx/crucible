@@ -18,35 +18,58 @@ func presetRow(d *Draft, i int) giode.Element {
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
 			       <box style={{FlexGrow: 1}}>
-				       {props.TextField(d.Key(ptr+"/name"), "Name", "", d.Issues.At(ptr+"/name"),
-					       func() string { return p.Name }, func(v string) { p.Name = v; d.Changed() })}
+				       <props.TextField
+					       key={d.Key(ptr + "/name")}
+					       label="Name"
+					       placeholder=""
+					       issues={d.Issues.At(ptr + "/name")}
+					       get={func() string { return p.Name }}
+					       set={func(v string) { p.Name = v; d.Changed() }}
+				       />
 			       </box>
 			       <box style={{FlexGrow: 2}}>
-				       {props.TextField(d.Key(ptr+"/description"), "Description", "", d.Issues.At(ptr+"/description"),
-					       func() string { return p.Description }, func(v string) { p.Description = v; d.Changed() })}
+				       <props.TextField
+					       key={d.Key(ptr + "/description")}
+					       label="Description"
+					       placeholder=""
+					       issues={d.Issues.At(ptr + "/description")}
+					       get={func() string { return p.Description }}
+					       set={func(v string) { p.Description = v; d.Changed() }}
+				       />
 			       </box>
 			       <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>
-				       {actionsFor(d.Key(ptr)).View(func(delta int) {
-					       if moveItem(d.M.Presets, i, delta) {
+				       <rowButtons
+					       key={d.Key(ptr)}
+					       move={func(delta int) {
+						       if moveItem(d.M.Presets, i, delta) {
+							       d.Structural()
+						       }
+					       }}
+					       del={func() {
+						       d.M.Presets = append(d.M.Presets[:i], d.M.Presets[i+1:]...)
 						       d.Structural()
-					       }
-				       }, func() {
-					       d.M.Presets = append(d.M.Presets[:i], d.M.Presets[i+1:]...)
-					       d.Structural()
-				       }, i, len(d.M.Presets))}
+					       }}
+					       index={i}
+					       count={len(d.M.Presets)}
+				       />
 			       </box>
 		       </row>
-		       {props.Mono(d.Key(ptr+"/values"), "Values (JSON)", `{"steps": 4, "cfg": 1}`, d.Issues.At(ptr+"/values"),
-			       func() string {
+		       <props.Mono
+			       key={d.Key(ptr + "/values")}
+			       label="Values (JSON)"
+			       placeholder={`{"steps": 4, "cfg": 1}`}
+			       issues={d.Issues.At(ptr + "/values")}
+			       get={func() string {
 				       b, _ := json.Marshal(p.Values)
 				       return string(b)
-			       },
-			       func(v string) {
+			       }}
+			       set={func(v string) {
 				       var vals map[string]any
 				       if json.Unmarshal([]byte(v), &vals) == nil {
 					       p.Values = vals
 					       d.Changed()
 				       }
-			       })}
+			       }}
+		       />
 	       </stack>
 }

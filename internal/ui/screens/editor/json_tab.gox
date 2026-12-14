@@ -15,13 +15,17 @@ type jsonTab struct {
 
 func newJSONTab() *jsonTab {
 	t := &jsonTab{}
-	t.input = giode.Input.Text("", theme.Field().With(theme.Mono(12)).With(giode.Styles{Height: -1, Background: theme.Sunken})).
-		Multiline(true).OnChange(func(s string) {
-		if t.draft != nil {
-			t.shown = s
-			t.draft.SetJSON(s)
-		}
-	})
+	t.input = <giode.Input.Text
+		          placeholder=""
+		          style={theme.Field(theme.Mono(12), giode.Styles{Height: -1, Background: theme.Sunken})}
+		          multiline={true}
+		          onChange={func(s string) {
+			          if t.draft != nil {
+				          t.shown = s
+				          t.draft.SetJSON(s)
+			          }
+		          }}
+	          />
 	return t
 }
 

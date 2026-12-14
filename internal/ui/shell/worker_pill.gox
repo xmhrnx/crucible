@@ -23,7 +23,7 @@ func WorkerPill(r *jobs.Runner) giode.Element {
 		color, label = theme.Danger, "worker crashed"
 	}
 	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		       {components.StatusDot(color)}
-		       <text props={label} style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis, MaxWidth: 320}} />
+		       <components.StatusDot color={color} />
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis, MaxWidth: 320}}>{label}</text>
 	       </row>
 }

@@ -16,22 +16,33 @@ func componentSlot(s *store.Store, d *Draft, pointer, label, help string, get fu
 	issues := d.AllIssues().At(pointer)
 	spec := get()
 	if spec.IsDir() || len(spec.Files) > 1 {
-		return components.FieldRow(label, help, components.Badge("sharded", theme.Info),
-			<box style={{Width: -1, Padding: giode.SymmetricInset(12, 9), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
-				<text props={spec.String() + "  ·  edit in the JSON tab"} style={theme.Mono(12).With(giode.Styles{Color: theme.Muted})} />
-			</box>,
-			issues)
+		return <components.FieldRow label={label} help={help} trailing={<components.Badge text="sharded" color={theme.Info} />} issues={issues}>
+			       <box style={{Width: -1, Padding: giode.SymmetricInset(12, 9), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
+				       <text style={theme.Mono(12, giode.Styles{Color: theme.Muted})}>{spec.String() + "  ·  edit in the JSON tab"}</text>
+			       </box>
+		       </components.FieldRow>
 	}
-	field := props.Path(s, d.Key(pointer), label, dirOf(d.Path), issues,
-		func() string { return get().String() },
-		func(v string) { set(manifest.File(v)); d.Changed() })
+	field := <props.Path
+		         s={s}
+		         key={d.Key(pointer)}
+		         label={label}
+		         base={dirOf(d.Path)}
+		         issues={issues}
+		         get={func() string { return get().String() }}
+		         set={func(v string) { set(manifest.File(v)); d.Changed() }}
+	         />
 	if needsTorch(issues) {
 		btn := giode.Keyed("usetorch", d.Path+pointer, func() *giode.ButtonElement {
-			return components.NewButton(components.ButtonSecondary, "Use the PyTorch backend", "zap", func() {
-				d.M.Backend = "torch"
-				d.Structural()
-				s.Toast(giode.ToastInfo, "Backend set to PyTorch. Save the manifest to use it.")
-			})
+			return <components.NewButton
+				       kind={components.ButtonSecondary}
+				       label="Use the PyTorch backend"
+				       icon="zap"
+				       onClick={func() {
+					       d.M.Backend = "torch"
+					       d.Structural()
+					       s.Toast(giode.ToastInfo, "Backend set to PyTorch. Save the manifest to use it.")
+				       }}
+			       />
 		})
 		return <stack style={{Width: -1, Gap: 8}}>
 			       {field}
@@ -42,12 +53,13 @@ func componentSlot(s *store.Store, d *Draft, pointer, label, help string, get fu
 		return field
 	}
 	src := manifest.ResolvePath(dirOf(d.Path), spec.Files[0])
-	conv := convertFor(s, d.Path+pointer).View(s, src, func(dst string) {
+	converter := convertFor(s, d.Path+pointer)
+	done := func(dst string) {
 		set(manifest.File(manifest.Relativize(dirOf(d.Path), dst)))
 		d.Structural()
-	})
+	}
 	return <stack style={{Width: -1, Gap: 8}}>
 		       {field}
-		       {conv}
+		       <converter.View props={s, src, done} />
 	       </stack>
 }

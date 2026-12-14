@@ -37,19 +37,21 @@ func newEnumField(c Ctx) Field {
 		}
 	}
 	if len(labels) <= 4 && total <= 28 {
-		f.seg = <giode.Input.Segmented props={labels...} />.OnChange(choose)
-		f.seg.Styles(giode.Styles{Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM})
-		f.seg.SetSelected(idx)
+		f.seg = <giode.Input.Segmented
+			        styles={{Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM}}
+			        options={labels}
+			        onChange={choose}
+			        setSelected={idx}
+		        />
 	} else {
-		f.sel = <giode.Input.Select props={theme.Field(), labels...} />.OnChange(choose).HoverColor(theme.Hover)
-		f.sel.SetSelected(idx)
+		f.sel = <giode.Input.Select style={theme.Field()} options={labels} onChange={choose} hoverColor={theme.Hover} setSelected={idx} />
 	}
 	return f
 }
 
 func (f *enumField) View() giode.Element {
 	if f.seg != nil {
-		return frame(f.c, f.seg)
+		return <frame c={f.c} control={f.seg} />
 	}
-	return frame(f.c, f.sel)
+	return <frame c={f.c} control={f.sel} />
 }

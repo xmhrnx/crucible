@@ -40,21 +40,29 @@ func newNumberField(c Ctx) Field {
 		dec = max(decimalsFor(f.step), 1)
 	}
 	v := f.value()
-	f.num = giode.Input.Number(v, theme.Field().With(giode.Styles{Width: 144})).Decimals(dec).Range(f.min, f.max).Step(f.step).
-		OnChange(func(x float64) {
-			f.set(x)
-			if f.slider != nil {
-				f.slider.SetValue(f.frac(x))
-			}
-		})
+	f.num = <giode.Input.Number
+		        value={v}
+		        style={theme.Field(giode.Styles{Width: 144})}
+		        decimals={dec}
+		        range={f.min, f.max}
+		        step={f.step}
+		        onChange={func(x float64) {
+			        f.set(x)
+			        if f.slider != nil {
+				        f.slider.SetValue(f.frac(x))
+			        }
+		        }}
+	        />
 	if f.ranged() {
-		f.slider = giode.Input.Slider(giode.Styles{Color: theme.Primary, Background: theme.Border, BorderColor: theme.Text}).
-			OnChange(func(t float32) {
-				x := f.sliderValue(t)
-				f.set(x)
-				f.num.SetValue(x)
-			})
-		f.slider.SetValue(f.frac(v))
+		f.slider = <giode.Input.Slider
+			           style={{Color: theme.Primary, Background: theme.Border, BorderColor: theme.Text}}
+			           onChange={func(t float32) {
+				           x := f.sliderValue(t)
+				           f.set(x)
+				           f.num.SetValue(x)
+			           }}
+			           setValue={f.frac(v)}
+		           />
 	}
 	return f
 }
@@ -94,10 +102,13 @@ func (f *numberField) set(x float64) {
 
 func (f *numberField) View() giode.Element {
 	if f.slider == nil {
-		return frame(f.c, f.num)
+		return <frame c={f.c} control={f.num} />
 	}
-	return frame(f.c, <row style={{Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
-		                  <box style={{FlexGrow: 1}}>{f.slider}</box>
-		                  {f.num}
-	                  </row>)
+	return <frame
+		       c={f.c}
+		       control={<row style={{Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
+			                <box style={{FlexGrow: 1}}>{f.slider}</box>
+			                {f.num}
+		                </row>}
+	       />
 }

@@ -9,5 +9,9 @@ import (
 
 // ProgressBar uses the app's accent and track colors for Giode's progress indicator.
 func ProgressBar(label string, fraction float64, height float32) giode.Element {
-	return <giode.Progress props={float32(fraction)} style={{Height: properties.Height(height), Color: theme.Primary, Background: theme.Sunken}} label={label} />
+	return <giode.Progress
+		       value={float32(fraction)}
+		       style={{Height: properties.Height(height), Color: theme.Primary, Background: theme.Sunken, BackgroundGradient: theme.Molten(90)}}
+		       label={label}
+	       />
 }

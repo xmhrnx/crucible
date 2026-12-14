@@ -28,8 +28,8 @@ type firewallRow struct {
 
 func newFirewallRow(s *store.Store) *firewallRow {
 	f := &firewallRow{s: s}
-	f.allow = components.NewButton(components.ButtonPrimary, "Allow", "unlock", f.allowAccess)
-	f.recheck = components.NewButton(components.ButtonSecondary, "Check again", "refresh", f.refresh)
+	f.allow = <components.NewButton kind={components.ButtonPrimary} label="Allow" icon="unlock" onClick={f.allowAccess} />
+	f.recheck = <components.NewButton kind={components.ButtonSecondary} label="Check again" icon="refresh" onClick={f.refresh} />
 	return f
 }
 
@@ -106,5 +106,5 @@ func (f *firewallRow) View() giode.Element {
 	default:
 		desc = "No rule lets other devices reach Crucible, so Windows blocks them." + scope
 	}
-	return settingRow("Windows Firewall", desc, control)
+	return <settingRow title="Windows Firewall" desc={desc} control={control} />
 }

@@ -30,25 +30,25 @@ func (b *StatusBar) View() giode.Element {
 	} else if r.Loaded != nil {
 		model = fmt.Sprintf("%s · loaded in %.1fs", r.Loaded.Name, r.Loaded.LoadTime.Seconds())
 	}
-	kids := []giode.Element{
-		WorkerPill(r),
-		sep(),
-		theme.Icon("box", 12, theme.Subtle),
-		<text props={model} style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />,
-	}
-	if r.Notice != "" {
-		kids = append(kids, sep(), <text props={r.Notice} style={{FontSize: theme.SizeXS, Color: theme.Warning}} />)
-	}
-	kids = append(kids, components.Spacer(), MemoryMeter(r.Memory))
-	if r.Loaded != nil && !r.Busy() {
-		kids = append(kids, components.TextLink("statusbar", "unload", "Unload", r.Unload))
-	}
-	if r.Commit != "" {
-		kids = append(kids, sep(), <text props={"sd.cpp " + short(r.Commit)} style={{FontSize: theme.SizeXS, Color: theme.Subtle}} />)
-	}
 	return <row style={{Width: -1, Height: theme.StatusBarH, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(14, 0), Background: theme.Sidebar, BorderColor: theme.Border}}>
-		       {...kids}
+		       <WorkerPill r={r} />
+		       <sep />
+		       <theme.Icon name="box" size={12} color={theme.Subtle} />
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{model}</text>
+		       <visible if={r.Notice != ""}>
+			       <sep />
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Warning}}>{r.Notice}</text>
+		       </visible>
+		       <components.Spacer />
+		       <MemoryMeter m={r.Memory} />
+		       <visible if={r.Loaded != nil && !r.Busy()}>
+			       <components.TextLink scope="statusbar" key="unload" label="Unload" onClick={r.Unload} />
+		       </visible>
+		       <visible if={r.Commit != ""}>
+			       <sep />
+			       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{"sd.cpp " + short(r.Commit)}</text>
+		       </visible>
 	       </row>
 }
 

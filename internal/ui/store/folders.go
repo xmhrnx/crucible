@@ -3,30 +3,35 @@ package store
 import (
 	"context"
 	"os"
-	"path/filepath"
 
+	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/open"
 )
 
-// OpenContainingFolderLabel names the file action shared by menus and tooltips.
-const OpenContainingFolderLabel = "Open containing folder"
+// RevealLabel names the native file manager action.
+func RevealLabel() string {
+	switch giode.CurrentPlatform {
+	case giode.PlatformWindows:
+		return "Show in Explorer"
+	case giode.PlatformMacOS:
+		return "Reveal in Finder"
+	}
+	return "Show in file manager"
+}
 
-// OpenContainingFolder opens an existing file's parent in the file manager.
-func (s *Store) OpenContainingFolder(path string) {
-	s.openFolder(filepath.Dir(path), false)
+// Reveal selects a file in its parent folder.
+func (s *Store) Reveal(path string) {
+	go func() {
+		if err := open.Reveal(context.Background(), s.App, path); err != nil {
+			s.App.Post(func() { s.Error(err) })
+		}
+	}()
 }
 
 // OpenOrCreateFolder makes a configured folder available before its first use.
 func (s *Store) OpenOrCreateFolder(dir string) {
-	s.openFolder(dir, true)
-}
-
-func (s *Store) openFolder(dir string, create bool) {
 	go func() {
-		var err error
-		if create {
-			err = os.MkdirAll(dir, 0o755)
-		}
+		err := os.MkdirAll(dir, 0o755)
 		if err == nil {
 			err = open.Folder(context.Background(), s.App, dir)
 		}

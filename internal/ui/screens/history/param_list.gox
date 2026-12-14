@@ -15,40 +15,43 @@ import (
 // paramList shows the parameters an output was made with.
 func paramList(rec jobs.Record) giode.Element {
 	p := rec.Params
-	rows := []giode.Element{
-		components.KVRow("Model", rec.ManifestName+" ("+rec.ManifestID+")"),
-		components.KVRow("Prompt", or(p.Prompt, "—")),
-	}
-	if p.NegativePrompt != "" {
-		rows = append(rows, components.KVRow("Negative", p.NegativePrompt))
-	}
-	rows = append(rows,
-		components.KVRow("Seed", strconv.FormatInt(rec.Seed, 10)),
-		components.KVRow("Size", fmt.Sprintf("%d × %d", p.Width, p.Height)),
-		components.KVRow("Sampler", fmt.Sprintf("%s · %d steps", p.SampleMethod, p.SampleSteps)),
-		components.KVRow("Guidance", fmt.Sprintf("cfg %.2g · guidance %.2g", p.CFGScale, p.Guidance)),
-	)
-	if p.VideoFrames > 0 {
-		rows = append(rows, components.KVRow("Video", fmt.Sprintf("%d frames · %d fps", p.VideoFrames, p.FPS)))
-	}
-	if len(p.RefImages) > 0 || p.InitImage != "" {
-		var names []string
-		for _, r := range append(p.RefImages, p.InitImage) {
-			if r != "" {
-				names = append(names, filepath.Base(r))
-			}
+	var names []string
+	for _, path := range p.RefImages {
+		if path != "" {
+			names = append(names, filepath.Base(path))
 		}
-		rows = append(rows, components.KVRow("Inputs", strings.Join(names, ", ")))
 	}
+	if p.InitImage != "" {
+		names = append(names, filepath.Base(p.InitImage))
+	}
+	var loras []giode.Element
 	for _, l := range p.LoRAs {
-		rows = append(rows, components.KVRow("LoRA", fmt.Sprintf("%s @ %.2f", filepath.Base(l.Path), l.Strength)))
+		loras = append(loras, <components.KVRow label="LoRA" value={fmt.Sprintf("%s @ %.2f", filepath.Base(l.Path), l.Strength)} />)
 	}
-	rows = append(rows,
-		components.KVRow("Backend", rec.Backend+" "+rec.SDCppCommit),
-		components.KVRow("Time", fmt.Sprintf("%.1fs · %s", float64(rec.DurationMs)/1000, rec.Created.Format("2006-01-02 15:04:05"))),
-		components.KVRow("App", rec.AppVersion),
-	)
-	return <stack style={{Width: -1, Gap: 8}}>{...rows}</stack>
+	return <stack style={{Width: -1, Gap: 8}}>
+		       <components.KVRow label="Model" value={rec.ManifestName + " (" + rec.ManifestID + ")"} />
+		       <components.KVRow label="Prompt" value={or(p.Prompt, "—")} />
+		       <visible if={p.NegativePrompt != ""}>
+			       <components.KVRow label="Negative" value={p.NegativePrompt} />
+		       </visible>
+		       <components.KVRow label="Seed" value={strconv.FormatInt(rec.Seed, 10)} />
+		       <components.KVRow label="Size" value={fmt.Sprintf("%d × %d", p.Width, p.Height)} />
+		       <components.KVRow label="Sampler" value={fmt.Sprintf("%s · %d steps", p.SampleMethod, p.SampleSteps)} />
+		       <components.KVRow label="Guidance" value={fmt.Sprintf("cfg %.2g · guidance %.2g", p.CFGScale, p.Guidance)} />
+		       <visible if={p.VideoFrames > 0}>
+			       <components.KVRow label="Video" value={fmt.Sprintf("%d frames · %d fps", p.VideoFrames, p.FPS)} />
+		       </visible>
+		       <visible if={len(names) > 0}>
+			       <components.KVRow label="Inputs" value={strings.Join(names, ", ")} />
+		       </visible>
+		       {...loras}
+		       <components.KVRow label="Backend" value={rec.Backend + " " + rec.SDCppCommit} />
+		       <components.KVRow
+			       label="Time"
+			       value={fmt.Sprintf("%.1fs · %s", float64(rec.DurationMs)/1000, rec.Created.Format("2006-01-02 15:04:05"))}
+		       />
+		       <components.KVRow label="App" value={rec.AppVersion} />
+	       </stack>
 }
 
 func or(s, def string) string {
