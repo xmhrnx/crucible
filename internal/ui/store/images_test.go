@@ -135,3 +135,53 @@ func TestImageCacheSkipsStale(t *testing.T) {
 		t.Fatal("asked again, the image should load")
 	}
 }
+
+func TestCancelQueuedThumbnail(t *testing.T) {
+	posted := make(chan func(), 4)
+	c := NewImageCache(func(fn func()) { posted <- fn }, 3)
+	c.running = c.workers // Hold the workers back while scrolling.
+	path := filepath.Join(t.TempDir(), "photo.png")
+	writePNG(t, path, 128, 96)
+	c.Thumb(path, 32)
+	c.Thumb(path, 64)
+	c.CancelThumb(path, 32)
+	if len(c.queue) != 1 || len(c.queue[0].sides) != 1 || !c.queue[0].sides[64] || c.entries[key(path, 32)] != nil {
+		t.Fatal("cancel must drop only the offscreen size")
+	}
+	c.CancelThumb(path, 64)
+	if len(c.queue) != 0 || len(c.pending) != 0 || len(c.entries) != 0 {
+		t.Fatal("scrolled-past thumbnails still queued")
+	}
+	c.running = 0
+	c.Thumb(path, 32)
+	(<-posted)()
+	if img := c.Thumb(path, 32); img == nil || img.Bounds().Dx() != 32 {
+		t.Fatal("returning to the thumbnail did not load it")
+	}
+}
+
+func TestThumbnailRecoversWhenFileAppears(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing.png")
+	posted := make(chan func(), 1)
+	c := NewImageCache(func(fn func()) { posted <- fn }, 4)
+	c.Thumb(path, 32)
+	(<-posted)()
+	if c.ThumbErr(path, 32) == nil || c.Err(path) != nil {
+		t.Fatal("thumbnail error should be specific to the requested size")
+	}
+	writePNG(t, path, 64, 32)
+	c.entries[key(path, 32)].checked = time.Time{}
+	c.Thumb(path, 32)
+	if c.ThumbErr(path, 32) != nil {
+		t.Fatal("retry should show loading state")
+	}
+	select {
+	case fn := <-posted:
+		fn()
+	case <-time.After(5 * time.Second):
+		t.Fatal("recovered thumbnail was not requested")
+	}
+	if c.Thumb(path, 32) == nil || c.ThumbErr(path, 32) != nil {
+		t.Fatal("repaired thumbnail did not load")
+	}
+}

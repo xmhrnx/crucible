@@ -30,7 +30,7 @@ import (
 //     every frame.
 type ImageCache struct {
 	post    func(func())
-	entries map[string]*cached // UI goroutine only
+	entries map[imageKey]*cached // UI goroutine only
 	limit   int
 	budget  int64
 	bytes   int64
@@ -75,7 +75,7 @@ const (
 
 // NewImageCache keeps at most limit decoded images.
 func NewImageCache(post func(func()), limit int) *ImageCache {
-	return &ImageCache{post: post, entries: map[string]*cached{}, limit: limit, budget: imageBudget,
+	return &ImageCache{post: post, entries: map[imageKey]*cached{}, limit: limit, budget: imageBudget,
 		pending: map[string]*decodeRequest{}, workers: min(max(runtime.NumCPU()/2, 1), 4)}
 }
 
@@ -96,13 +96,23 @@ func (c *ImageCache) Thumb(path string, side int) image.Image { return c.get(pat
 
 // Err returns the decode error for a path, if any.
 func (c *ImageCache) Err(path string) error {
-	if e := c.entries[key(path, 0)]; e != nil {
+	return c.ThumbErr(path, 0)
+}
+
+// ThumbErr reports an error for a requested size once loading has finished.
+func (c *ImageCache) ThumbErr(path string, side int) error {
+	if e := c.entries[key(path, side)]; e != nil && !e.loading {
 		return e.err
 	}
 	return nil
 }
 
-func key(path string, side int) string { return fmt.Sprintf("%d|%s", side, path) }
+type imageKey struct {
+	path string
+	side int
+}
+
+func key(path string, side int) imageKey { return imageKey{path, side} }
 
 func stamp(path string) string {
 	st, err := os.Stat(path)
@@ -125,13 +135,13 @@ func (c *ImageCache) get(path string, side int) image.Image {
 			c.stillWanted(path)
 			return e.img
 		}
-		if e.err != nil || time.Since(e.checked) < recheck {
+		if time.Since(e.checked) < recheck {
 			return e.img
 		}
 	}
 	s := stamp(path)
 	now := time.Now()
-	if e != nil && e.stamp == s {
+	if e != nil && e.stamp == s && (e.img != nil || e.err != nil) {
 		e.checked = now
 		return e.img
 	}
@@ -171,6 +181,33 @@ func (c *ImageCache) stillWanted(path string) {
 		r.wanted = time.Now()
 	}
 	c.mu.Unlock()
+}
+
+// CancelThumb drops a queued size that has left the viewport. A worker
+// already decoding the file can finish, and other sizes remain queued.
+func (c *ImageCache) CancelThumb(path string, side int) {
+	k := key(path, side)
+	e := c.entries[k]
+	if e == nil || !e.loading {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	r := c.pending[path]
+	if r == nil || !r.sides[side] {
+		return
+	}
+	delete(r.sides, side)
+	if len(r.sides) == 0 {
+		c.unqueue(r)
+		delete(c.pending, path)
+	}
+	if e.img == nil {
+		delete(c.entries, k)
+	} else {
+		e.loading = false
+		e.stamp, e.checked = "", time.Time{}
+	}
 }
 
 func (c *ImageCache) unqueue(r *decodeRequest) {
@@ -243,7 +280,7 @@ func pixelBytes(img image.Image) int64 {
 // keeping keep (the image that just arrived).
 func (c *ImageCache) evict(keep *cached) {
 	for len(c.entries) > c.limit || c.bytes > c.budget {
-		var oldK string
+		var oldK imageKey
 		var old *cached
 		for k, e := range c.entries {
 			if e == keep || e.loading {
@@ -276,7 +313,7 @@ func (c *ImageCache) load(path, stamp string, sides []int) (map[int]image.Image,
 	if len(missing) == 0 {
 		return out, nil
 	}
-	src, err := decodeFile(path)
+	src, err := decodeFile(path, missing)
 	if err != nil {
 		return nil, err
 	}
@@ -290,9 +327,18 @@ func (c *ImageCache) load(path, stamp string, sides []int) (map[int]image.Image,
 	return out, nil
 }
 
-func decodeFile(path string) (image.Image, error) {
+func decodeFile(path string, sides []int) (image.Image, error) {
 	if IsVideo(path) {
-		return videoPoster(path)
+		// Scale in FFmpeg before transferring the frame as a PNG.
+		side := 0
+		for _, n := range sides {
+			if n <= 0 {
+				side = DisplaySide
+				break
+			}
+			side = max(side, n)
+		}
+		return videoPoster(path, min(side, DisplaySide))
 	}
 	f, err := os.Open(path)
 	if err != nil {

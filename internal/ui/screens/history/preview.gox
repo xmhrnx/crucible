@@ -1,0 +1,22 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// The grid uses a static placeholder until the worker posts the thumbnail.
+// Only the detail view needs an animated loading indicator.
+func preview(cache *store.ImageCache, path string, side int, spinner bool) giode.Element {
+	img := cache.Thumb(path, side)
+	if img != nil || cache.ThumbErr(path, side) == nil {
+		return <components.ImageFrame img={img} loading={spinner && img == nil} />
+	}
+	return <stack style={{Width: -1, Height: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+		       <theme.Icon name="images" size={24} color={theme.Subtle} />
+		       <text style={theme.Caption()}>Preview unavailable</text>
+	       </stack>
+}

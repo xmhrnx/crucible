@@ -87,14 +87,13 @@ func (d *detailDialog) show(e jobs.HistoryEntry) {
 }
 
 func (d *detailDialog) content() giode.Element {
-	img := d.s.Images.Thumb(d.entry.Path, store.DisplaySide)
 	action := d.useIn
 	if store.IsVideo(d.entry.Path) {
 		action = d.play
 	}
 	return <row style={{Width: -1, Height: -1, Wrap: giode.WrapNoWrap}}>
 		       <box style={{FlexGrow: 1, Height: -1, Background: theme.Stage, Padding: giode.UniformInset(16)}}>
-			       <components.ImageFrame img={img} loading={img == nil} />
+			       <preview cache={d.s.Images} path={d.entry.Path} side={store.DisplaySide} spinner={true} />
 		       </box>
 		       <stack style={{Width: 380, Height: -1, Gap: theme.Gap4, Padding: giode.UniformInset(20)}}>
 			       <row style={{Width: -1, Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap}}>

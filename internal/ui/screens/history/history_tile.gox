@@ -15,7 +15,6 @@ import (
 
 // historyTile is one output in the grid; hovering shows its model and seed.
 func historyTile(s *store.Store, e jobs.HistoryEntry, open func(jobs.HistoryEntry)) giode.Element {
-	img := s.Images.Thumb(e.Path, 320)
 	return <components.Clickable
 		       scope="histtile"
 		       key={e.Path}
@@ -25,9 +24,9 @@ func historyTile(s *store.Store, e jobs.HistoryEntry, open func(jobs.HistoryEntr
 			       if ps.Hovered {
 				       border = theme.Primary
 			       }
-			       return <box style={{Width: -1, AspectRatio: 1, BorderRadius: theme.RadiusLG, Overflow: giode.OverflowHidden,
+			       return <box style={{Width: -1, Height: -1, BorderRadius: theme.RadiusLG, Overflow: giode.OverflowHidden,
 				              Background: theme.Sunken, BorderColor: border, BorderWidth: 1}}>
-				              <components.ImageFrame img={img} loading={img == nil} />
+				              <preview cache={s.Images} path={e.Path} side={historyThumbSide} spinner={false} />
 				              <components.DeleteBadge key={"hist:" + e.Path} tileHovered={ps.Hovered} onDelete={func() { s.DeleteOutput(e.Path) }} />
 				              <visible if={store.IsVideo(e.Path)}>
 					              <box style={{Position: giode.PositionAbsolute, Left: 8, Top: 8, Padding: giode.UniformInset(5), BorderRadius: theme.RadiusMD, Background: "#000000b0"}}>

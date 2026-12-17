@@ -21,15 +21,13 @@ func (sc *Screen) selectedManifest() *manifest.Manifest {
 	return nil
 }
 
-// focus filters to one model's outputs, or all when it has none.
+// Keep the user's filter when returning from another screen. An active
+// model change still takes the user to that model's own history.
 func (sc *Screen) focus(manifestID string) {
 	sc.syncFilter()
-	sc.shown = pageSize
-	sc.filter.SetSelected(0)
-	for i, id := range sc.ids {
-		if id == manifestID {
-			sc.filter.SetSelected(i + 1)
-		}
+	if sc.activeModel != manifestID {
+		sc.activeModel = manifestID
+		sc.filter.SetSelected(slices.Index(sc.ids, manifestID) + 1)
 	}
 }
 
@@ -70,6 +68,11 @@ func (sc *Screen) syncFilter() {
 	}
 	for _, idx := range sc.indexes {
 		slices.Reverse(idx)
+	}
+	for id := range sc.grids {
+		if len(sc.indexes[id]) == 0 {
+			delete(sc.grids, id)
+		}
 	}
 	sc.filter.SetOptions(names...)
 	sc.filter.SetSelected(slices.Index(sc.ids, selected) + 1)
