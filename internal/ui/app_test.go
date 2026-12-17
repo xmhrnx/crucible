@@ -80,6 +80,7 @@ func TestDesktopScreens(t *testing.T) {
 	check(store.ScreenQueue, "Nothing waiting. Use Queue on the Create screen to line up jobs.")
 	check(store.ScreenHistory, "No outputs yet")
 	check(store.ScreenSettings, "Default output folder")
+	check(store.ScreenSettings, "Check for updates")
 	check(store.ScreenLogs, "Logs")
 	check(store.ScreenDownloads, "No downloads")
 	check(store.ScreenPrompts, "Prompts per image")

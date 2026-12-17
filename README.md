@@ -6,6 +6,16 @@ app builds its run form from it.
 UI: Go + [Giode](https://github.com/xmhrnx/giode). Inference: stable-diffusion.cpp through cgo, in
 a separate worker process so a crash in ggml never takes the window down.
 
+## App updates
+
+In **Settings → App updates**, choose **Check for updates** to check the latest stable
+GitHub release. Choose **Download update** (DEB or RPM on Linux) to save it in the
+Crucible folder inside Downloads. You can cancel while it downloads.
+
+Crucible checks the file size and SHA-256 against the release before saving it.
+Choose **Open installer** when you're ready to install. Windows portable users can
+reveal the downloaded executable, quit Crucible and replace their old executable.
+
 ## Engines
 
 The app downloads and installs the engines it runs; nothing is compiled and no script is needed.

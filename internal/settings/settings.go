@@ -97,13 +97,14 @@ func ExeDir() string {
 // folders: next to the executable in portable mode, else in the data
 // folder. Never inside a macOS app bundle, which a rebuild replaces.
 func DefaultManifestDir() string {
-	if portable() {
+	if Portable() {
 		return filepath.Join(ExeDir(), "manifests")
 	}
 	return filepath.Join(Dir(), "manifests")
 }
 
-func portable() bool {
+// Portable reports whether the executable has a portable marker beside it.
+func Portable() bool {
 	_, err := os.Stat(filepath.Join(ExeDir(), "portable"))
 	return err == nil
 }
@@ -116,7 +117,7 @@ func insideBundle(p string) bool {
 // DefaultModelsDir is the models folder: "models" in the portable data
 // folder, else Crucible/models in the home folder.
 func DefaultModelsDir() string {
-	if _, err := os.Stat(filepath.Join(ExeDir(), "portable")); err == nil {
+	if Portable() {
 		return filepath.Join(Dir(), "models")
 	}
 	home, _ := os.UserHomeDir()

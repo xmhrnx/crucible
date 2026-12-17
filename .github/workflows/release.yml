@@ -14,13 +14,22 @@ permissions:
 env:
   # A four-part tag (v1.4.2.7) also sets the build number.
   GIODE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-  GIODE_BUILD: ${{ github.run_number }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      build: ${{ steps.version.outputs.build }}
     steps:
+      - id: version
+        name: Select build number
+        run: |
+          build=$GITHUB_RUN_NUMBER
+          if [[ "$GIODE_VERSION" == *.*.*.* ]]; then
+            build=${GIODE_VERSION##*.}
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
@@ -38,6 +47,8 @@ jobs:
 
   linux:
     needs: test
+    env:
+      GIODE_BUILD: ${{ needs.test.outputs.build }}
     strategy:
       matrix:
         include:
@@ -84,6 +95,7 @@ jobs:
     # A hung signing step fails in an hour rather than GitHub's six.
     timeout-minutes: 60
     env:
+      GIODE_BUILD: ${{ needs.test.outputs.build }}
       MACOS_CERT_BASE64: ${{ secrets.MACOS_CERT_BASE64 }}
     steps:
       - uses: actions/checkout@v4
@@ -156,6 +168,7 @@ jobs:
       run:
         shell: msys2 {0}
     env:
+      GIODE_BUILD: ${{ needs.test.outputs.build }}
       CC: ${{ matrix.cc }}
     steps:
       - uses: actions/checkout@v4
