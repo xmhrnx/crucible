@@ -13,20 +13,16 @@ import (
 	"crucible/internal/ui/theme"
 )
 
-// queueRow is one pending job with move, pause and remove actions.
+// queueRow is one pending job with a drag handle, pause and remove actions.
 type queueRow struct {
 	s      *store.Store
 	id     string
-	up     *components.IconAction
-	down   *components.IconAction
 	pause  *components.IconAction
 	remove *components.IconAction
 }
 
 func newQueueRow(s *store.Store, id string) *queueRow {
 	r := &queueRow{s: s, id: id}
-	r.up = <components.NewIconAction icon="arrow-up" tip="Move up" onClick={func() { giode.AfterLayout(func() { s.Runner.Move(id, -1) }) }} />
-	r.down = <components.NewIconAction icon="arrow-down" tip="Move down" onClick={func() { giode.AfterLayout(func() { s.Runner.Move(id, 1) }) }} />
 	r.pause = <components.NewIconAction icon="pause" tip="Hold this job" onClick={func() { s.Runner.TogglePause(id) }} />
 	r.remove = <components.NewIconAction icon="x" tip="Remove from queue" onClick={func() { giode.AfterLayout(func() { s.Runner.Remove(id) }) }} danger={} />
 	return r
@@ -46,6 +42,9 @@ func (r *queueRow) View(j *jobs.Job, index, total int) giode.Element {
 	}
 	return <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.UniformInset(10), Background: theme.Surface, BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
+		       <visible if={total > 1}>
+			       <components.DragHandle list={r.s.Runner} id={j.ID} label={j.Manifest.Name + " · " + j.InputName} move={r.move} />
+		       </visible>
 		       <box style={{Width: 26}}>
 			       <text style={{FontSize: theme.SizeSM, Color: theme.Subtle, TextAlign: giode.TextAlignCenter}}>{strconv.Itoa(index + 1)}</text>
 		       </box>
@@ -66,13 +65,25 @@ func (r *queueRow) View(j *jobs.Job, index, total int) giode.Element {
 			       <text style={{FontSize: theme.SizeSM, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{prompt(j)}</text>
 			       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{summary(j)}</text>
 		       </stack>
-		       <visible if={index > 0}>
-			       <r.up.View props={false} />
-		       </visible>
-		       <visible if={index < total-1}>
-			       <r.down.View props={false} />
-		       </visible>
 		       <r.pause.View props={j.Paused} />
 		       <r.remove.View props={false} />
 	       </row>
+}
+
+// A pending job can start or disappear while the pointer is down.
+// Resolve by ID at drop time so we never move its replacement.
+func (r *queueRow) move(slot int) {
+	runner := r.s.Runner
+	for i, job := range runner.Queue {
+		if job.ID != r.id {
+			continue
+		}
+		if slot > i {
+			slot--
+		}
+		if slot != i {
+			runner.Move(r.id, slot-i)
+		}
+		return
+	}
 }

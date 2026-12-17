@@ -60,7 +60,7 @@ func New(s *store.Store, onNew func()) *Screen {
 		          <item label="Export with relative paths…" onClick={sc.export} />
 		          <item label={store.RevealLabel()} onClick={func() { s.Reveal(sc.cur.Path) }} />
 	          </giode.Menu>
-	moreButton := <components.NewIconAction icon="grip" tip="More" onClick={func() {}} />
+	moreButton := <components.NewIconAction icon="ellipsis" tip="More" onClick={func() {}} />
 	sc.moreEl = <sc.more.Trigger props={<moreButton.View props={false} />} />
 	sc.create = <components.NewButton kind={components.ButtonPrimary} label="New manifest" icon="file-plus" onClick={onNew} />
 	sc.imp = <components.NewButton kind={components.ButtonSecondary} label="Import…" icon="upload" onClick={s.PickManifests} />

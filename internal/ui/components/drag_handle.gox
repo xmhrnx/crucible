@@ -1,0 +1,54 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+type dragHandle struct {
+	list  any
+	el    *giode.DraggableElement
+	label string
+	move  func(int)
+}
+
+type handleKey struct{ list, id any }
+
+// DragHandle keeps pointer and keyboard focus on the grip, leaving the
+// row's inputs and buttons independent. move receives an insertion slot.
+func DragHandle(list, id any, label string, move func(int)) giode.Element {
+	h := giode.Keyed("drag-handle", handleKey{list, id}, func() *dragHandle {
+		h := &dragHandle{list: list}
+		h.el = <giode.Draggable
+			       payload={h}
+			       content={h.grip}
+			       lockAxis={giode.DragAxisVertical}
+			       touchImmediate
+			       preview={h.preview}
+		       />
+		return h
+	})
+	h.label, h.move = label, move
+	h.el.Label("Reorder " + label)
+	return h.el
+}
+
+func (h *dragHandle) grip(state giode.DragState) giode.Element {
+	fg, bg := theme.Muted, giode.Color("transparent")
+	if state.Hovered || state.Focused || state.Dragging {
+		fg, bg = theme.Primary, theme.PrimarySoft
+	}
+	return <box style={{Width: 28, Height: 32, Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		       Cursor: giode.CursorGrab, Background: bg, BorderRadius: theme.RadiusMD}}>
+		       <theme.Icon name="grip" size={18} color={fg} />
+	       </box>
+}
+
+func (h *dragHandle) preview() giode.Element {
+	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: theme.Raised,
+		       BorderWidth: 1, BorderColor: theme.Primary, BorderRadius: theme.RadiusMD, Padding: giode.SymmetricInset(8, 6)}}>
+		       <theme.Icon name="grip" size={18} color={theme.Primary} />
+		       <text style={{Color: theme.Text, FontSize: theme.SizeSM, MaxWidth: 220, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{h.label}</text>
+	       </row>
+}

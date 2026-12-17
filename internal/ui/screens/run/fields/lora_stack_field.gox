@@ -3,6 +3,7 @@ package fields
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/xmhrnx/giode/v2"
@@ -122,19 +123,14 @@ func (f *loraStackField) removeAt(i int) {
 	})
 }
 
-// move swaps the LoRA at i with its neighbour by delta (-1 up, 1 down).
-// The order is the order the engine applies them in.
-func (f *loraStackField) move(i, delta int) {
-	giode.AfterLayout(func() {
-		list := append([]jobs.LoRAValue{}, f.list()...)
-		j := i + delta
-		if i < 0 || j < 0 || i >= len(list) || j >= len(list) {
-			return
-		}
-		list[i], list[j] = list[j], list[i]
+// The engine applies LoRAs in stack order. Copy the values before
+// reordering so presets and previously submitted jobs keep their order.
+func (f *loraStackField) move(from, slot int) {
+	list := slices.Clone(f.list())
+	if giode.MoveItem(list, from, slot) != from {
 		f.setList(list)
 		f.c.F.Rev++
-	})
+	}
 }
 
 // insertTrigger appends a trigger word to the prompt.
@@ -160,7 +156,7 @@ func (f *loraStackField) View() giode.Element {
 	list := f.list()
 	rows := make([]giode.Element, 0, len(list)+1)
 	for i := range list {
-		row := giode.Keyed("lorarow", fmt.Sprint(f.c.F.Path, f.c.F.Rev, i), func() *loraRow { return <newLoRARow stack={f} index={i} /> })
+		row := giode.Keyed(f, i, func() *loraRow { return <newLoRARow stack={f} index={i} /> })
 		rows = append(rows, <row.View />)
 	}
 	canAdd := len(list) < f.c.In.LoRALimit() && (f.c.In.AllowExternal || len(f.c.F.Manifest.Components.LoRAs) > len(list))
@@ -170,7 +166,7 @@ func (f *loraStackField) View() giode.Element {
 	return <frame
 		       c={f.c}
 		       control={<stack style={{Gap: theme.Gap2, Width: -1}}>
-			                {...rows}
+			                <components.ReorderList list={f} gap={theme.Gap2}>{...rows}</components.ReorderList>
 			                <visible if={len(list) == 0}>
 				                <text style={theme.Caption()}>No LoRAs. Add one from the manifest or a file.</text>
 			                </visible>

@@ -15,7 +15,10 @@ function hasFiles() {
     f.type === "image" ? S.values[f.id]?.uploads?.length : f.type === "mask" && S.values[f.id]);
 }
 
-$("#clear-files").addEventListener("click", () => {
+const clearFiles = h("button", {
+  id: "clear-files", class: "btn ghost small", type: "button", hidden: true, text: "Remove all input files",
+});
+clearFiles.addEventListener("click", () => {
   resetFiles();
   for (const f of S.detail.fields) {
     if (f.type === "image") S.values[f.id] = { mode: S.values[f.id]?.mode || f.modes[0], uploads: [] };

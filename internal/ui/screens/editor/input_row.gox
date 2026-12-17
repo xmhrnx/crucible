@@ -55,21 +55,13 @@ func inputRow(d *Draft, i int) giode.Element {
 			               </row>
 		        }}
 	        />
-	actions := <rowButtons
+	actions := <removeRow
 		           key={key}
-		           move={func(delta int) {
-			           if moveItem(d.M.Inputs, i, delta) {
-				           moveItem(open, i, delta)
-				           d.Structural()
-			           }
-		           }}
 		           del={func() {
 			           d.expanded = append(open[:i], open[i+1:]...)
 			           d.M.Inputs = append(d.M.Inputs[:i], d.M.Inputs[i+1:]...)
 			           d.Structural()
 		           }}
-		           index={i}
-		           count={len(d.M.Inputs)}
 	           />
 	// The header grows into the space the actions leave; laid out on its
 	// own, the clickable takes the whole row and squeezes them out.
@@ -80,6 +72,9 @@ func inputRow(d *Draft, i int) giode.Element {
 	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: border, BorderWidth: 1}}>
 		       <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <visible if={len(d.M.Inputs) > 1}>
+				       <components.DragHandle list={d.Key("/inputs")} id={i} label={in.DisplayLabel()} move={func(slot int) { d.moveInput(i, slot) }} />
+			       </visible>
 			       <box style={{FlexGrow: 1}}>{head}</box>
 			       {actions}
 		       </row>

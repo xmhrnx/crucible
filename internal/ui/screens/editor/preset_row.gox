@@ -17,6 +17,11 @@ func presetRow(d *Draft, i int) giode.Element {
 	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Width: -1, Gap: theme.Gap3, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
+			       <visible if={len(d.M.Presets) > 1}>
+				       <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>
+					       <components.DragHandle list={d.Key("/presets")} id={i} label={or(p.Name, "Preset")} move={func(slot int) { d.movePreset(i, slot) }} />
+				       </box>
+			       </visible>
 			       <box style={{FlexGrow: 1}}>
 				       <props.TextField
 					       key={d.Key(ptr + "/name")}
@@ -38,19 +43,12 @@ func presetRow(d *Draft, i int) giode.Element {
 				       />
 			       </box>
 			       <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>
-				       <rowButtons
+				       <removeRow
 					       key={d.Key(ptr)}
-					       move={func(delta int) {
-						       if moveItem(d.M.Presets, i, delta) {
-							       d.Structural()
-						       }
-					       }}
 					       del={func() {
 						       d.M.Presets = append(d.M.Presets[:i], d.M.Presets[i+1:]...)
 						       d.Structural()
 					       }}
-					       index={i}
-					       count={len(d.M.Presets)}
 				       />
 			       </box>
 		       </row>

@@ -18,7 +18,7 @@ func presetsSection(d *Draft, add *giode.ButtonElement) giode.Element {
 	}
 	return <components.Section title={fmt.Sprintf("Presets · %d", len(d.M.Presets))} trailing={add}>
 		       <text style={theme.Caption()}>Buttons above the form that set several inputs at once.</text>
-		       {...rows}
+		       <components.ReorderList list={d.Key("/presets")} gap={theme.Gap3}>{...rows}</components.ReorderList>
 	       </components.Section>
 }
 

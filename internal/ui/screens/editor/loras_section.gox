@@ -21,7 +21,7 @@ func lorasSection(s *store.Store, d *Draft, add *giode.ButtonElement) giode.Elem
 		rows = append(rows, <loraEditorRow s={s} d={d} i={i} />)
 	}
 	return <components.Section title="LoRAs" trailing={add}>
-		       {...rows}
+		       <components.ReorderList list={d.Key("/components/loras")} gap={theme.Gap3}>{...rows}</components.ReorderList>
 		       <visible if={len(rows) == 0}>
 			       <text style={theme.Caption()}>No LoRAs ship with this manifest. Users can still add LoRA files when the form allows it.</text>
 		       </visible>

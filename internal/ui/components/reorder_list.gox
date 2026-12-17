@@ -1,0 +1,50 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+// ReorderList gives each row an insertion slot. Only handles belonging to
+// this list can drop here, even when multiple stacks share the same form.
+func ReorderList(list any, gap int, children ...giode.Element) giode.Element {
+	if len(children) == 0 {
+		return <Hidden />
+	}
+	if len(children) == 1 {
+		return children[0]
+	}
+	target := giode.Keyed("reorder-list", list, func() *reorderTarget {
+		t := &reorderTarget{}
+		t.el = <giode.DropTarget
+			       content={func(giode.DropState) giode.Element { return t.body }}
+			       list={giode.DragAxisVertical}
+			       accept={func(payload any) bool {
+				       h, ok := giode.DragPayload[*dragHandle](payload)
+				       return ok && h.list == list
+			       }}
+			       onDrop={t.drop}
+		       />
+		return t
+	})
+	items := make([]giode.Element, len(children))
+	for i, child := range children {
+		items[i] = <giode.DropListItem index={i}>{child}</giode.DropListItem>
+	}
+	target.body = <stack style={{Width: -1, Gap: properties.Gap(gap)}}>{...items}</stack>
+	return target.el
+}
+
+type reorderTarget struct {
+	el   *giode.DropTargetElement
+	body giode.Element
+}
+
+func (t *reorderTarget) drop(e giode.DropEvent) {
+	h, ok := giode.DragPayload[*dragHandle](e.Payload)
+	if !ok || e.Index < 0 {
+		return
+	}
+	move := h.move
+	giode.AfterLayout(func() { move(e.Index) })
+}

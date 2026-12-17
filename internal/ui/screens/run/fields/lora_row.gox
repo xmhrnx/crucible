@@ -13,7 +13,7 @@ import (
 	"crucible/internal/ui/theme"
 )
 
-// loraRow is one LoRA in the stack: on/off, name, move up and down,
+// loraRow is one LoRA in the stack: drag handle, on/off, name,
 // strength slider and value, trigger words and remove.
 type loraRow struct {
 	stack  *loraStackField
@@ -22,8 +22,6 @@ type loraRow struct {
 	slider *giode.SliderElement
 	num    *giode.NumberInputElement
 	remove *components.IconAction
-	up     *components.IconAction
-	down   *components.IconAction
 	rng    manifest.NumericRange
 }
 
@@ -53,8 +51,7 @@ func newLoRARow(stack *loraStackField, index int) *loraRow {
 		        }}
 	        />
 	r.remove = <components.NewIconAction icon="x" tip="Remove from stack" onClick={func() { stack.removeAt(r.index) }} />
-	r.up = <components.NewIconAction icon="arrow-up" tip="Move up" onClick={func() { stack.move(r.index, -1) }} />
-	r.down = <components.NewIconAction icon="arrow-down" tip="Move down" onClick={func() { stack.move(r.index, 1) }} />
+
 	return r
 }
 
@@ -108,17 +105,14 @@ func (r *loraRow) View() giode.Element {
 	return <stack style={{Width: -1, Gap: theme.Gap2, Padding: giode.UniformInset(10), Background: theme.Sunken,
 		       BorderRadius: theme.RadiusMD, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
+			       <visible if={len(list) > 1}>
+				       <components.DragHandle list={r.stack} id={r.index} label={l.Name} move={func(slot int) { r.stack.move(r.index, slot) }} />
+			       </visible>
 			       {r.toggle}
 			       <stack style={{FlexGrow: 1, Gap: 2}}>
 				       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: nameColor, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{l.Name}</text>
 				       <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{source}</text>
 			       </stack>
-			       <visible if={r.index > 0}>
-				       <r.up.View props={false} />
-			       </visible>
-			       <visible if={r.index < len(list)-1}>
-				       <r.down.View props={false} />
-			       </visible>
 			       <r.remove.View props={false} />
 		       </row>
 		       <row style={{Gap: theme.Gap3, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>

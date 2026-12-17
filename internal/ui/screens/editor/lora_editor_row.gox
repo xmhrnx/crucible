@@ -5,6 +5,7 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
+	"crucible/internal/ui/components"
 	"crucible/internal/ui/screens/editor/props"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -14,23 +15,19 @@ func loraEditorRow(s *store.Store, d *Draft, i int) giode.Element {
 	c := &d.M.Components
 	l := &c.LoRAs[i]
 	ptr := fmt.Sprintf("/components/loras/%d", i)
-	actions := <rowButtons
+	actions := <removeRow
 		           key={d.Key(ptr)}
-		           move={func(delta int) {
-			           if moveItem(c.LoRAs, i, delta) {
-				           d.Structural()
-			           }
-		           }}
 		           del={func() {
 			           c.LoRAs = append(c.LoRAs[:i], c.LoRAs[i+1:]...)
 			           d.Structural()
 		           }}
-		           index={i}
-		           count={len(c.LoRAs)}
 	           />
 	return <stack style={{Width: -1, Gap: theme.Gap3, Padding: giode.UniformInset(12), Background: theme.Sunken,
 		       BorderRadius: theme.RadiusMD, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <visible if={len(c.LoRAs) > 1}>
+				       <components.DragHandle list={d.Key("/components/loras")} id={i} label={or(l.Name, or(l.ID, "LoRA"))} move={func(slot int) { d.moveLoRA(i, slot) }} />
+			       </visible>
 			       <box style={{FlexGrow: 1}}>
 				       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>{or(l.Name, l.ID)}</text>
 			       </box>

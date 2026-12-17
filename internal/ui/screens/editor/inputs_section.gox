@@ -20,7 +20,7 @@ func inputsSection(d *Draft, add giode.Element) giode.Element {
 	}
 	return <components.Section title={fmt.Sprintf("Form inputs · %d", len(d.M.Inputs))} trailing={add}>
 		       <text style={theme.Caption()}>The run form shows these in this order. Expand one to edit it.</text>
-		       {...rows}
+		       <components.ReorderList list={d.Key("/inputs")} gap={theme.Gap3}>{...rows}</components.ReorderList>
 	       </components.Section>
 }
 

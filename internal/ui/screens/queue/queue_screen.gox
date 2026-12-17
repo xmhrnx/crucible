@@ -48,7 +48,7 @@ func (sc *Screen) content() giode.Element {
 	return <stack style={{Width: -1, Gap: theme.Gap4, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}, MaxWidth: 980}}>
 		       <currentJobCard s={sc.s} cancel={sc.cancel} />
 		       <components.Section title={fmt.Sprintf("Up next · %d", len(r.Queue))} trailing={nil}>
-			       {...pending}
+			       <components.ReorderList list={r} gap={theme.Gap3}>{...pending}</components.ReorderList>
 			       <visible if={len(pending) == 0}>
 				       <text style={theme.Caption()}>Nothing waiting. Use Queue on the Create screen to line up jobs.</text>
 			       </visible>

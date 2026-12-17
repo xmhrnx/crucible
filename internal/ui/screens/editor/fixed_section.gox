@@ -56,7 +56,7 @@ func fixedSection(d *Draft, add *giode.ButtonElement) giode.Element {
 				                    />
 			                    </box>
 			                    <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>
-				                    <rowButtons key={d.Key(ptr)} move={nil} del={func() { delete(d.M.Fixed, key); d.Structural() }} index={0} count={1} />
+				                    <removeRow key={d.Key(ptr)} del={func() { delete(d.M.Fixed, key); d.Structural() }} />
 			                    </box>
 		                    </row>)
 	}

@@ -88,6 +88,11 @@ function renderForm() {
   const wasOpen = $("details.advanced", form)?.open;
   form.replaceChildren(...basic,
     advanced.length ? h("details", { class: "advanced", open: wasOpen }, h("summary", { text: "Advanced" }), h("div", {}, ...advanced)) : "");
+  // Keep the one reset action with the first file field in display order.
+  // A conditional field can disappear while it still has uploads.
+  const fileField = $('input[type="file"]', form)?.closest(".field");
+  if (fileField) $(".field-label", fileField).append(clearFiles);
+  else form.prepend(clearFiles);
   updateHint();
 }
 
@@ -231,7 +236,7 @@ function loraField(f, v) {
 // updateHint says why the form can't run yet, like the app does.
 function updateHint() {
   const d = S.detail;
-  $("#clear-files").hidden = !hasFiles();
+  clearFiles.hidden = !hasFiles();
   let hint = "";
   if (!d && S.state && !S.modelId) hint = "Add a model in the desktop app first.";
   if (pendingInputs.size) hint = "Uploading…";

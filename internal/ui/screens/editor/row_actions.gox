@@ -6,62 +6,11 @@ import (
 	"crucible/internal/ui/components"
 )
 
-// rowActions are the move to top, up, down, to bottom and remove buttons
-// of a list row, keyed by the row's pointer.
-type rowActions struct {
-	top, up, down, bottom, remove *components.IconAction
-	move                          func(delta int)
-	del                           func()
-	index, count                  int
-}
-
-func actionsFor(key string) *rowActions {
-	return giode.Keyed("rowactions", key, func() *rowActions {
-		a := &rowActions{}
-		later := func(fn func()) func() { return func() { giode.AfterLayout(fn) } }
-		a.top = <components.NewIconAction icon="arrow-up-to-line" tip="Move to top" onClick={later(func() { a.move(-a.index) })} />
-		a.up = <components.NewIconAction icon="arrow-up" tip="Move up" onClick={later(func() { a.move(-1) })} />
-		a.down = <components.NewIconAction icon="arrow-down" tip="Move down" onClick={later(func() { a.move(1) })} />
-		a.bottom = <components.NewIconAction icon="arrow-down-to-line" tip="Move to bottom" onClick={later(func() { a.move(a.count - 1 - a.index) })} />
-		a.remove = <components.NewIconAction icon="trash" tip="Remove" onClick={later(func() { a.del() })} danger={} />
-		return a
+// removeRow defers structural edits until all row controls have been laid out.
+func removeRow(key string, del func()) giode.Element {
+	button := giode.Keyed("remove-row", key, func() *components.IconAction {
+		return <components.NewIconAction icon="trash" tip="Remove" onClick={nil} danger={} />
 	})
-}
-
-// rowButtons hides moves that cannot change the row's position.
-func rowButtons(key string, move func(int), del func(), index, count int) giode.Element {
-	a := actionsFor(key)
-	a.move, a.del, a.index, a.count = move, del, index, count
-	return <row style={{Gap: 4, Wrap: giode.WrapNoWrap}}>
-		       <visible if={move != nil && index > 1}>
-			       <a.top.View props={false} />
-		       </visible>
-		       <visible if={move != nil && index > 0}>
-			       <a.up.View props={false} />
-		       </visible>
-		       <visible if={move != nil && index < count-1}>
-			       <a.down.View props={false} />
-		       </visible>
-		       <visible if={move != nil && index < count-2}>
-			       <a.bottom.View props={false} />
-		       </visible>
-		       <a.remove.View props={false} />
-	       </row>
-}
-
-// moveItem moves s[i] by delta places, shifting the items in between, and
-// reports whether it moved.
-func moveItem[T any](s []T, i, delta int) bool {
-	j := i + delta
-	if i < 0 || j < 0 || i >= len(s) || j >= len(s) || delta == 0 {
-		return false
-	}
-	item := s[i]
-	if j < i {
-		copy(s[j+1:i+1], s[j:i])
-	} else {
-		copy(s[i:j], s[i+1:j+1])
-	}
-	s[j] = item
-	return true
+	button.OnClick(func() { giode.AfterLayout(del) })
+	return <button.View props={false} />
 }
