@@ -80,7 +80,7 @@ jobs:
 
   ios:
     if: inputs.platform != 'android'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
@@ -112,8 +112,26 @@ jobs:
           if [[ "$GIODE_VERSION" != *.*.*.* ]]; then export GIODE_BUILD=$GITHUB_RUN_NUMBER; fi
           target=ios-sim
           if [[ -n "$GIODE_IOS_PROFILE" ]]; then target=ios; fi
-          scripts/build-mobile-engine.sh "$target" arm64
-          giode build -arch arm64 "$target"
+          set -eo pipefail
+          # Surface compiler diagnostics in the check summary as well as the build log.
+          build() {
+            "$@" 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+              grep -E 'error:|^CMake Error|^ld:|^Undefined symbols' "$RUNNER_TEMP/build.log" |
+                head -10 | sed 's/^/::error::/' || true
+              return 1
+            }
+          }
+          build scripts/build-mobile-engine.sh "$target" arm64
+          build giode build -arch arm64 "$target"
+          if [[ "$target" == ios-sim ]]; then
+            ditto -c -k --keepParent dist/ios/Crucible.app dist/ios/Crucible-simulator.zip
+          fi
+      - uses: actions/upload-artifact@v4
+        if: env.GIODE_IOS_PROFILE == ''
+        with:
+          name: ios-simulator
+          path: dist/ios/Crucible-simulator.zip
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: env.GIODE_IOS_PROFILE != ''
         with:

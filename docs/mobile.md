@@ -11,7 +11,7 @@ These are build targets. Available memory, storage and heat limits determine whi
 
 ## Try it
 
-Check [Mobile builds](https://github.com/xmhrnx/crucible/actions/workflows/mobile.yml) for Android test APKs. Download the Android artifact from a successful run, extract it and open the APK on the device. A debug build has a different signing key from a release build. Export any images you want to keep before uninstalling. Installing on an iPhone or iPad requires a build signed for the device. The simulator build runs on a Mac.
+Check [Mobile builds](https://github.com/xmhrnx/crucible/actions/workflows/mobile.yml) for Android test APKs. Download the Android artifact from a successful run, extract it and open the APK on the device. A debug build has a different signing key from a release build. Export any images you want to keep before uninstalling. Installing on an iPhone or iPad requires a build signed for the device. On an Apple silicon Mac with Xcode, extract the **ios-simulator** artifact and drag Crucible.app onto a running iPhone or iPad simulator.
 
 1. Open **Models** and select **Stable Diffusion 1.5**. Download its weights in **Create**. Allow about 4.3 GB of storage plus room for outputs. **Models → Downloads** shows progress. SDXL needs about 7.3 GB of downloads and more working memory.
 2. Enter a prompt and start at 512 × 512 with a single image. Tap **Generate**. Keep the app open while downloading or generating. Lower the thread count in Settings if the device gets hot.
