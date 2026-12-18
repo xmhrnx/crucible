@@ -18,15 +18,17 @@ import (
 type page interface{ View() giode.Element }
 
 type root struct {
-	s     *store.Store
-	pages map[store.Screen]page
+	s        *store.Store
+	pages    map[store.Screen]page
+	settings *giode.IconButtonElement
+	previous store.Screen
 }
 
-func newRoot(app *giode.App, r *jobs.Runner, cfg *settings.Settings) *root {
-	s := store.New(app, r, cfg, <giode.Toaster placement={giode.ToastBottomEnd} duration={4 * time.Second} max={2} />)
+func newRoot(app *giode.App, runner *jobs.Runner, cfg *settings.Settings) *root {
+	s := store.New(app, runner, cfg, <giode.Toaster placement={giode.ToastBottomEnd} duration={4 * time.Second} max={2} />)
 	s.Mobile = true
 	create := <run.NewMobile s={s} />
-	return &root{s: s, pages: map[store.Screen]page{
+	r := &root{s: s, pages: map[store.Screen]page{
 		store.ScreenRun:       create,
 		store.ScreenModels:    <newModels s={s} />,
 		store.ScreenDownloads: <downloads.New s={s} />,
@@ -34,10 +36,40 @@ func newRoot(app *giode.App, r *jobs.Runner, cfg *settings.Settings) *root {
 		store.ScreenHistory:   <history.New s={s} rerun={create.Submit} />,
 		store.ScreenQueue:     <queue.New s={s} />,
 	}}
+	r.settings = <giode.IconButton
+		             label="Settings"
+		             variant={giode.IconButtonGhost}
+		             style={{Width: 44, Height: 44, BorderRadius: theme.RadiusLG}}
+		             icon={<theme.Icon name="settings" size={21} color={theme.Text} />}
+		             onClick={func() {
+			             s.App.HideKeyboard()
+			             if s.Screen == store.ScreenSettings {
+				             r.back()
+				             return
+			             }
+			             r.previous = s.Screen
+			             s.Go(store.ScreenSettings)
+		             }}
+	             />
+	return r
+}
+
+func (r *root) back() {
+	switch r.s.Screen {
+	case store.ScreenSettings:
+		r.s.Go(r.previous)
+	case store.ScreenDownloads:
+		r.s.Go(store.ScreenModels)
+	default:
+		r.s.Go(store.ScreenRun)
+	}
 }
 
 func (r *root) View() giode.Element {
 	s := r.s
+	if s.Screen != store.ScreenRun {
+		giode.HandleBack(r.back)
+	}
 	page := r.pages[s.Screen]
 	if page == nil {
 		page = r.pages[store.ScreenRun]
@@ -47,7 +79,7 @@ func (r *root) View() giode.Element {
 			       <theme.Icon name="crucible" size={24} color={theme.Primary} />
 			       <text style={theme.Title()}>Crucible</text>
 			       <box style={{FlexGrow: 1}} />
-			       <tab s={s} screen={store.ScreenSettings} label="" icon="settings" />
+			       {r.settings}
 		       </row>
 		       <box style={{FlexGrow: 1, Width: -1, Background: theme.Bg}}>
 			       <page.View />

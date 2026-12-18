@@ -14,20 +14,14 @@ func tab(s *store.Store, screen store.Screen, label, icon string) giode.Element 
 	if selected {
 		color, bg = theme.Primary, theme.PrimarySoft
 	}
-	style := giode.Styles{FlexGrow: 1, Height: 52}
-	if label == "" {
-		style = giode.Styles{Width: 44, Height: 44}
-	}
-	return <box style={style}>
+	return <box style={{FlexGrow: 1, Height: 52}}>
 		       <components.Clickable scope="mobile-nav" key={screen} onClick={func(giode.ClickEvent) {
 			       s.App.HideKeyboard()
 			       s.Go(screen)
 		       }} render={func(ps giode.PressState) giode.Element {
 			       return <stack style={{Width: -1, Height: -1, Align: giode.AlignCenter, Justify: giode.JustifyCenter, Gap: 4, Background: bg, BorderRadius: theme.RadiusLG}}>
 				              <theme.Icon name={icon} size={21} color={color} />
-				              <visible if={label != ""}>
-					              <text style={{FontSize: theme.SizeXS, FontWeight: giode.FontWeightSemiBold, Color: color}}>{label}</text>
-				              </visible>
+				              <text style={{FontSize: theme.SizeXS, FontWeight: giode.FontWeightSemiBold, Color: color}}>{label}</text>
 			              </stack>
 		       }} />
 	       </box>

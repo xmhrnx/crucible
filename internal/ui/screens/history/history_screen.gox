@@ -51,6 +51,7 @@ func (sc *Screen) View() giode.Element {
 	n := len(sc.entries())
 	if sc.s.Mobile {
 		if sc.detail.open {
+			giode.HandleBack(func() { sc.detail.open = false })
 			return <sc.detail.mobile />
 		}
 		return <stack style={{Width: -1, Height: -1, Gap: 12, Padding: giode.UniformInset(14)}}>

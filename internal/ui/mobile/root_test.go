@@ -59,6 +59,14 @@ func TestMobileScreens(t *testing.T) {
 	if f := s.ActiveForm(); f == nil || f.Manifest.Architecture != "sd1" {
 		t.Fatal("first launch must use the smaller checkpoint")
 	}
+	r.previous = store.ScreenDownloads
+	s.Go(store.ScreenSettings)
+	for _, want := range []store.Screen{store.ScreenDownloads, store.ScreenModels, store.ScreenRun} {
+		r.back()
+		if s.Screen != want {
+			t.Fatalf("Back landed on %v, want %v", s.Screen, want)
+		}
+	}
 	for _, size := range []image.Point{{320, 568}, {390, 844}, {844, 390}, {768, 1024}, {1194, 834}} {
 		for _, tc := range []struct {
 			screen store.Screen
