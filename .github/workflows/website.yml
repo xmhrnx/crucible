@@ -27,8 +27,8 @@ jobs:
         run: |
           rm -rf site/presets
           go run ./cmd/presetgen -out site/presets
-      - name: Check video weight downloads
-        run: bash .github/scripts/check-video-links.sh
+      - name: Check mobile and video weight downloads
+        run: bash .github/scripts/check-model-links.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
