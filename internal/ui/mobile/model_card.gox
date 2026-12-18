@@ -1,0 +1,33 @@
+package mobile
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/library"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+func modelCard(s *store.Store, e *library.Entry) giode.Element {
+	if e.Doc.Manifest == nil {
+		return <text style={theme.Caption()}>Cannot read this manifest</text>
+	}
+	m := e.Doc.Manifest
+	color := theme.Text
+	if e.Doc.Path == s.Active {
+		color = theme.Primary
+	}
+	return <components.Clickable scope="mobile-model" key={e.Doc.Path} onClick={func(giode.ClickEvent) { s.Select(e.Doc.Path); s.Go(store.ScreenRun) }} render={func(giode.PressState) giode.Element {
+		       return <stack style={theme.Card(giode.Styles{Width: -1, Gap: 8})}>
+			              <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				              <box style={{FlexGrow: 1}}>
+					              <text style={{FontSize: theme.SizeMD, FontWeight: giode.FontWeightSemiBold, Color: color}}>{m.Name}</text>
+				              </box>
+				              <theme.Icon name="chevron-right" size={18} color={color} />
+			              </row>
+			              <text style={theme.Caption()}>{m.Description}</text>
+			              <components.ArchBadge arch={m.Architecture} />
+		              </stack>
+	       }} />
+}

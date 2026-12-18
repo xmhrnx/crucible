@@ -44,9 +44,9 @@ func presetBar(s *store.Store, f *store.Form, save func()) giode.Element {
 	}
 	return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter}}>
 		       {...chips}
-<components.Spacer />
-			       <components.TextLink scope="savepreset" key={f.Path} label="Save as preset" onClick={save} />
-			       <text style={{FontSize: theme.SizeSM, Color: theme.Muted}}>·</text>,
-			       <components.TextLink scope="resetall" key={f.Path} label="Reset all" onClick={func() { giode.AfterLayout(f.ResetAll) }} />
+		       <components.Spacer />
+		       <components.TextLink scope="savepreset" key={f.Path} label="Save as preset" onClick={save} />
+		       <text style={{FontSize: theme.SizeSM, Color: theme.Muted}}>·</text>
+		       <components.TextLink scope="resetall" key={f.Path} label="Reset all" onClick={func() { giode.AfterLayout(f.ResetAll) }} />
 	       </row>
 }

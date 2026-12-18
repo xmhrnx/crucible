@@ -37,7 +37,9 @@ func currentJobCard(s *store.Store, cancel *giode.ButtonElement) giode.Element {
 	}
 	return <components.Section title="Running" trailing={cancel}>
 		       <row style={{Width: -1, Gap: theme.Gap4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <jobThumb s={s} j={j} size={96} />
+			       <visible if={!s.Mobile}>
+				       <jobThumb s={s} j={j} size={96} />
+			       </visible>
 			       <stack style={{FlexGrow: 1, Gap: 8}}>
 				       <row style={{Gap: 8, Align: giode.AlignCenter}}>
 					       <text style={{FontSize: theme.SizeMD, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>{j.Manifest.Name}</text>

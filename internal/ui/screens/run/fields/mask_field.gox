@@ -66,7 +66,7 @@ func (f *maskField) View() giode.Element {
 	return <frame
 		       c={f.c}
 		       control={<row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
-			                {f.paint}
+			                <visible if={!f.c.S.Mobile}>{f.paint}</visible>
 			                <box style={{FlexGrow: 1}}>
 				                <text style={{FontSize: theme.SizeSM, Color: color}}>{status}</text>
 			                </box>

@@ -1,0 +1,63 @@
+package mobile
+
+import (
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
+	"crucible/internal/settings"
+	"crucible/internal/ui/screens/downloads"
+	"crucible/internal/ui/screens/history"
+	"crucible/internal/ui/screens/queue"
+	"crucible/internal/ui/screens/run"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+type page interface{ View() giode.Element }
+
+type root struct {
+	s     *store.Store
+	pages map[store.Screen]page
+}
+
+func newRoot(app *giode.App, r *jobs.Runner, cfg *settings.Settings) *root {
+	s := store.New(app, r, cfg, <giode.Toaster placement={giode.ToastBottomEnd} duration={4 * time.Second} max={2} />)
+	s.Mobile = true
+	create := <run.NewMobile s={s} />
+	return &root{s: s, pages: map[store.Screen]page{
+		store.ScreenRun:       create,
+		store.ScreenModels:    <newModels s={s} />,
+		store.ScreenDownloads: <downloads.New s={s} />,
+		store.ScreenSettings:  <newPreferences s={s} />,
+		store.ScreenHistory:   <history.New s={s} rerun={create.Submit} />,
+		store.ScreenQueue:     <queue.New s={s} />,
+	}}
+}
+
+func (r *root) View() giode.Element {
+	s := r.s
+	page := r.pages[s.Screen]
+	if page == nil {
+		page = r.pages[store.ScreenRun]
+	}
+	return <stack style={{Width: -1, Height: -1, Background: theme.Surface, Color: theme.Text, Padding: giode.SafeArea()}}>
+		       <row style={{Width: -1, Height: 48, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter, Gap: 9, Padding: giode.SymmetricInset(16, 0)}}>
+			       <theme.Icon name="crucible" size={24} color={theme.Primary} />
+			       <text style={theme.Title()}>Crucible</text>
+			       <box style={{FlexGrow: 1}} />
+			       <tab s={s} screen={store.ScreenSettings} label="" icon="settings" />
+		       </row>
+		       <box style={{FlexGrow: 1, Width: -1, Background: theme.Bg}}>
+			       <page.View />
+		       </box>
+		       <row style={{Width: -1, Height: 60, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <tab s={s} screen={store.ScreenRun} label="Create" icon="wand" />
+			       <tab s={s} screen={store.ScreenModels} label="Models" icon="box" />
+			       <tab s={s} screen={store.ScreenQueue} label="Queue" icon="list" />
+			       <tab s={s} screen={store.ScreenHistory} label="History" icon="images" />
+		       </row>
+		       {s.Toasts}
+	       </stack>
+}

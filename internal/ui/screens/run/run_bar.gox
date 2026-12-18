@@ -27,14 +27,21 @@ func newRunBar(s *store.Store) *runBar {
 			if f == nil {
 				return
 			}
+			if s.Mobile {
+				s.App.HideKeyboard()
+			}
 			if err := submit(s, f, now); err != nil {
 				s.Error(err)
 			}
 		}
 	}
-	b.run = <button style={theme.PrimaryButton(giode.Styles{
-		        BackgroundGradient: giode.Linear(90, "theme.primary", "theme.accent"), Padding: giode.SymmetricInset(18, 10), FontSize: theme.SizeMD, Width: -1,
-	        })} icon={<theme.Icon name="flame" size={16} color={theme.OnPrimary} />} onClick={submitAction(true)}>Generate</button>
+	style := giode.Styles{
+		BackgroundGradient: giode.Linear(90, "theme.primary", "theme.accent"), Padding: giode.SymmetricInset(18, 10), FontSize: theme.SizeMD, Width: -1,
+	}
+	if s.Mobile {
+		style.MinHeight = 44
+	}
+	b.run = <button style={theme.PrimaryButton(style)} icon={<theme.Icon name="flame" size={16} color={theme.OnPrimary} />} onClick={submitAction(true)}>Generate</button>
 	b.queue = <components.NewButton kind={components.ButtonSecondary} label="Queue" icon="plus" onClick={submitAction(false)} />
 	b.cancel = <components.NewButton kind={components.ButtonOutline} label="Cancel" icon="stop" onClick={s.Runner.Cancel} />
 	return b
@@ -63,6 +70,21 @@ func (b *runBar) View(f *store.Form) giode.Element {
 			b.cancel.Label("Cancel")
 			b.cancel.Disabled(false)
 		}
+	}
+	if b.s.Mobile {
+		return <stack style={{Width: -1, Padding: giode.SymmetricInset(14, 10), Gap: 8, Background: theme.Surface}}>
+			       <visible if={r.Busy()}>
+				       <components.ProgressBar label="Generation progress" fraction={r.Current.Fraction()} height={4} />
+			       </visible>
+			       <visible if={hint != ""}>
+				       <text style={theme.Caption()}>{hint}</text>
+			       </visible>
+			       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				       <box style={{FlexGrow: 1}}>{b.run}</box>
+				       <visible if={!r.Busy() && !r.Starting()}>{b.queue}</visible>
+				       <visible if={r.Busy() || r.Starting()}>{b.cancel}</visible>
+			       </row>
+		       </stack>
 	}
 	warn := r.Busy() && !r.CanCancel
 	return <stack style={{Width: -1, Gap: 10, Padding: giode.UniformInset(16), Background: theme.Surface,

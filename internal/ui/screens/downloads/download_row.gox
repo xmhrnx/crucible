@@ -53,7 +53,9 @@ func (r *downloadRow) View() giode.Element {
 			        <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{filepath.Base(t.Dest)}</text>
 			        <text style={{FontSize: theme.SizeXS, Color: theme.Subtle, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{t.Label}</text>
 		        </stack>
-		        <text style={{FontSize: theme.SizeXS, Color: statusColor(t)}}>{status(t)}</text>
+		        <visible if={!r.s.Mobile}>
+			        <text style={{FontSize: theme.SizeXS, Color: statusColor(t)}}>{status(t)}</text>
+		        </visible>
 		        <row style={{Gap: 2}}>
 			        <visible if={t.State != download.Done}>
 				        <r.pause.View props={false} />
@@ -61,7 +63,7 @@ func (r *downloadRow) View() giode.Element {
 			        <visible if={t.State != download.Done && t.State != download.Canceled}>
 				        <r.cancel.View props={false} />
 			        </visible>
-			        <visible if={t.State == download.Done}>
+			        <visible if={!r.s.Mobile && t.State == download.Done}>
 				        <r.reveal.View props={false} />
 			        </visible>
 		        </row>
@@ -69,6 +71,9 @@ func (r *downloadRow) View() giode.Element {
 	return <stack style={{Width: -1, Gap: 8, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       {head}
+		       <visible if={r.s.Mobile}>
+			       <text style={{FontSize: theme.SizeXS, Color: statusColor(t)}}>{status(t)}</text>
+		       </visible>
 		       <visible if={t.State != download.Done}>
 			       <components.ProgressBar label={filepath.Base(t.Dest)} fraction={frac} height={4} />
 		       </visible>

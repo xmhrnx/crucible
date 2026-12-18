@@ -131,6 +131,9 @@ func (f *imageField) View() giode.Element {
 	}
 	content := func(over bool) giode.Element {
 		if len(v.Paths) == 0 && v.Folder == "" {
+			if f.c.S.Mobile {
+				return <components.Hidden />
+			}
 			return <dropSurface over={over} title="Drop images here" hint={hint} />
 		}
 		var thumbs []giode.Element
@@ -167,17 +170,19 @@ func (f *imageField) View() giode.Element {
 			                <dropZone key={f.c.F.Path + "/" + f.c.In.ID} onFiles={f.addPaths} content={content} />
 			                <row style={{Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1}}>
 				                {f.add}
-				                <visible if={f.has(engine.ModeBatch)}>
+				                <visible if={!f.c.S.Mobile && f.has(engine.ModeBatch)}>
 					                {f.folder}
 				                </visible>
 				                <components.Spacer />
-				                <f.paste.View props={false} />
+				                <visible if={!f.c.S.Mobile}>
+					                <f.paste.View props={false} />
+				                </visible>
 				                <f.last.View props={false} />
 				                <visible if={len(v.Paths) > 0 || v.Folder != ""}>
 					                <f.clear.View props={false} />
 				                </visible>
 			                </row>
-			                <visible if={f.has(engine.ModeBatch) && v.Mode == engine.ModeBatch}>
+			                <visible if={!f.c.S.Mobile && f.has(engine.ModeBatch) && v.Mode == engine.ModeBatch}>
 				                <f.promptsRow props={v} />
 			                </visible>
 		                </stack>}

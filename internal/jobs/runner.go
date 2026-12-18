@@ -319,6 +319,9 @@ func (r *Runner) Cancel() {
 	r.changed()
 	if r.CanCancel && j.reqID != "" {
 		if _, err := r.Client.Send(worker.Request{Type: worker.ReqCancel, Target: j.reqID}); err == nil {
+			if r.Client.InProcess() {
+				return
+			}
 			time.AfterFunc(CancelGrace, func() {
 				r.Client.Post(func() {
 					if r.Current == j && j.Cancelling {
@@ -673,7 +676,7 @@ func (r *Runner) next() *Job {
 }
 
 func (r *Runner) pump() {
-	if r.Current != nil || r.State == WorkerStarting {
+	if r.stopping || r.Current != nil || r.State == WorkerStarting {
 		return
 	}
 	if r.State != WorkerReady {

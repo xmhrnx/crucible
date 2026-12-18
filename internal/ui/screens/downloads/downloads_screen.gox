@@ -63,6 +63,16 @@ func (sc *Screen) content() giode.Element {
 
 // View lays the screen out.
 func (sc *Screen) View() giode.Element {
+	if sc.s.Mobile {
+		return <stack style={{Width: -1, Height: -1}}>
+			       <row style={{Width: -1, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(14, 8), Align: giode.AlignCenter}}>
+				       <text style={theme.Title()}>Downloads</text>
+				       <components.Spacer />
+				       {sc.clear}
+			       </row>
+			       <box style={{FlexGrow: 1, Width: -1}}>{sc.scroll}</box>
+		       </stack>
+	}
 	d := sc.s.Downloads
 	var done, total int64
 	for _, t := range d.Tasks {

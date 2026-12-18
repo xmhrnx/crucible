@@ -61,11 +61,15 @@ func (a *IconAction) View(active bool) giode.Element {
 		color = theme.Danger
 	}
 	a.btn.Icon(<theme.Icon name={a.icon} size={16} color={color} />)
+	pad := giode.UniformInset(7)
+	if giode.CurrentPlatform == giode.PlatformAndroid || giode.CurrentPlatform == giode.PlatformIOS {
+		pad = giode.UniformInset(13)
+	}
 	if active {
-		a.btn.Styles(giode.Styles{Background: theme.PrimarySoft, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7)})
+		a.btn.Styles(giode.Styles{Background: theme.PrimarySoft, BorderRadius: theme.RadiusMD, Padding: pad})
 		a.btn.Variant(giode.IconButtonContained)
 	} else {
-		a.btn.Styles(giode.Styles{Background: theme.Hover, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(7)})
+		a.btn.Styles(giode.Styles{Background: theme.Hover, BorderRadius: theme.RadiusMD, Padding: pad})
 		a.btn.Variant(giode.IconButtonGhost)
 	}
 	return a.tip

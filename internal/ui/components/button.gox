@@ -32,6 +32,9 @@ func NewButton(kind ButtonKind, label, icon string, onClick func()) *giode.Butto
 	case ButtonGhost:
 		st, variant = theme.GhostButton(), giode.VariantGhost
 	}
+	if giode.CurrentPlatform == giode.PlatformAndroid || giode.CurrentPlatform == giode.PlatformIOS {
+		st.MinHeight = 44
+	}
 	var glyph giode.Element
 	if icon != "" {
 		glyph = <theme.Icon name={icon} size={15} color={color} />

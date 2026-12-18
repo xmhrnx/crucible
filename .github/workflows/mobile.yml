@@ -1,0 +1,114 @@
+name: Mobile
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GIODE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+  GIODE_CLI: github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
+  JOBS: 2
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Build ARM64 and x86-64 engines
+        run: |
+          go install "$GIODE_CLI"
+          sdkmanager "ndk;28.2.13676358" "platforms;android-35" "build-tools;35.0.0"
+          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/28.2.13676358"
+          echo "ANDROID_NDK_ROOT=$ANDROID_NDK_ROOT" >> "$GITHUB_ENV"
+          scripts/build-mobile-engine.sh android
+      - name: Package APK
+        id: apk
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GIODE_KEYSTORE_PASS: ${{ secrets.GIODE_KEYSTORE_PASS }}
+        run: |
+          if [[ "$GIODE_VERSION" != *.*.*.* ]]; then export GIODE_BUILD=$GITHUB_RUN_NUMBER; fi
+          if [[ -n "$KEYSTORE" && -n "$GIODE_KEYSTORE_PASS" ]]; then
+            echo "$KEYSTORE" | base64 -d > release.keystore
+            giode build -release android
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            giode build android
+            mv dist/android/Crucible.apk dist/android/Crucible-debug.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/android/*.apk
+          if-no-files-found: error
+    outputs:
+      signed: ${{ steps.apk.outputs.signed }}
+
+  publish-android:
+    needs: android
+    if: github.event_name == 'release' && needs.android.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" Crucible.apk --repo "$GITHUB_REPOSITORY" --clobber
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go install "$GIODE_CLI"
+      - name: Prepare device signing when configured
+        env:
+          CERT: ${{ secrets.IOS_CERT_BASE64 }}
+          PASS: ${{ secrets.IOS_CERT_PASS }}
+          PROFILE: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: |
+          if [[ -n "$CERT" && -n "$PROFILE" ]]; then
+            echo "$CERT" | base64 -D > "$RUNNER_TEMP/cert.p12"
+            security create-keychain -p ci build.keychain
+            security default-keychain -s build.keychain
+            security unlock-keychain -p ci build.keychain
+            security set-keychain-settings -lut 7200 build.keychain
+            security import "$RUNNER_TEMP/cert.p12" -k build.keychain -P "$PASS" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+            echo "$PROFILE" | base64 -D > "$RUNNER_TEMP/app.mobileprovision"
+            echo "GIODE_IOS_PROFILE=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
+          fi
+      - name: Build for iPhone and iPad
+        env:
+          GIODE_IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          if [[ "$GIODE_VERSION" != *.*.*.* ]]; then export GIODE_BUILD=$GITHUB_RUN_NUMBER; fi
+          target=ios-sim
+          if [[ -n "$GIODE_IOS_PROFILE" ]]; then target=ios; fi
+          scripts/build-mobile-engine.sh "$target" arm64
+          giode build -arch arm64 "$target"
+      - uses: actions/upload-artifact@v4
+        if: env.GIODE_IOS_PROFILE != ''
+        with:
+          name: ios
+          path: dist/ios/*.ipa
+          if-no-files-found: error

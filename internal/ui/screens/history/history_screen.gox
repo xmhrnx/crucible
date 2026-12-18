@@ -49,6 +49,21 @@ func New(s *store.Store, rerun func()) *Screen {
 func (sc *Screen) View() giode.Element {
 	sc.syncFilter()
 	n := len(sc.entries())
+	if sc.s.Mobile {
+		if sc.detail.open {
+			return <sc.detail.mobile />
+		}
+		return <stack style={{Width: -1, Height: -1, Gap: 12, Padding: giode.UniformInset(14)}}>
+			       <text style={theme.Title()}>History</text>
+			       {sc.filter}
+			       <visible if={n == 0}>
+				       <text style={theme.Caption()}>No outputs yet</text>
+			       </visible>
+			       <box style={{FlexGrow: 1, Width: -1}}>
+				       <sc.grid props={sc.selectedID()} />
+			       </box>
+		       </stack>
+	}
 	return <stack style={{Width: -1, Height: -1}}>
 		       <components.ScreenHeader
 			       title="History"

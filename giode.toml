@@ -10,7 +10,25 @@ package = "./cmd/app"
 ldflags = "-X crucible/internal/jobs.AppVersion={version}"
 icon = "assets/icon.png"
 description = "Run image and video models locally."
-platforms = ["macos", "windows", "linux"]
+platforms = ["macos", "windows", "linux", "android", "ios"]
+splash_color = "#1b1512"
+
+[android]
+min_sdk = 24
+target_sdk = 35
+arch = ["arm64", "amd64"]
+permissions = ["network"]
+notifications = false
+icon_foreground = "assets/mobile/foreground.png"
+icon_background = "#1b1512"
+icon_monochrome = "assets/mobile/monochrome.png"
+keystore = "release.keystore"
+keystore_pass_env = "GIODE_KEYSTORE_PASS"
+
+[ios]
+min_os = 15
+icon = "assets/mobile/ios.png"
+launch_image = "assets/mobile/launch.png"
 
 [macos.dmg]
 # The disk image's window: drawn by scripts/installer-art.py in the app's

@@ -20,6 +20,11 @@ import (
 // submit plans jobs from the form and queues them. now puts them at the
 // front of the queue (Run); otherwise they go to the end (Queue).
 func submit(s *store.Store, f *store.Form, now bool) error {
+	if s.Mobile {
+		if why := mobileRestriction(f); why != "" {
+			return errors.New(why)
+		}
+	}
 	e := s.FreshEntry(f.Path)
 	if e == nil {
 		return errors.New("the manifest is gone")
@@ -34,6 +39,15 @@ func submit(s *store.Store, f *store.Form, now bool) error {
 	planned, skipped, err := jobs.Plan(e.Doc, vals)
 	if err != nil {
 		return err
+	}
+	if s.Mobile {
+		// Desktop manifests may contain absolute destination paths. Always
+		// keep mobile results inside the app's persistent outputs directory.
+		for _, j := range planned {
+			m := *j.Manifest
+			m.Output = nil
+			j.Manifest = &m
+		}
 	}
 	if len(skipped) > 0 {
 		s.Toast(giode.ToastWarning, "Skipped %d image%s without a prompt: %s", len(skipped), plural(len(skipped)), fileList(skipped, 3))

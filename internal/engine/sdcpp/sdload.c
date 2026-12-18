@@ -1,3 +1,5 @@
+//go:build !android && !ios
+
 // Loads stable-diffusion.cpp's shared library at run time and forwards the
 // API functions the backend uses to it. Loading instead of linking lets the
 // app use the project's prebuilt releases (MSVC + CUDA on Windows, Metal on

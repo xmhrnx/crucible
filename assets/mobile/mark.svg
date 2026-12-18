@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ember" x1="0" x2=".35" y1="0" y2="1">
+      <stop stop-color="#ffcb58"/><stop offset=".5" stop-color="#ff782c"/><stop offset="1" stop-color="#e13b0c"/>
+    </linearGradient>
+    <linearGradient id="flame" x1=".2" x2=".6" y1="0" y2="1">
+      <stop stop-color="#fff1bf"/><stop offset=".6" stop-color="#ffb438"/><stop offset="1" stop-color="#ff6432"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#flame)" d="M258 24c-8 40 71 75 61 123-6 30-28 46-62 46-41 0-65-20-65-53 0-24 15-42 37-61-2 23 5 36 16 43-16-46-3-77 13-98Z"/>
+  <path fill="url(#ember)" d="M83 266h346l-19 115q-14 94-88 94H190q-74 0-88-94Z"/>
+  <rect x="54" y="211" width="404" height="39" rx="19.5" fill="#ffde8d"/>
+  <path fill="#ffe6a0" d="M122 284h268l-2 11q-2 11-16 11H140q-14 0-16-11Z"/>
+</svg>

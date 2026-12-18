@@ -51,15 +51,19 @@ var ErrStillRunning = errors.New("engine still running after shutdown")
 // stopGrace is how long stop waits for running work after cancelling it.
 const stopGrace = 3 * time.Second
 
-// stop cancels running work and waits briefly for it. The caller exits the
-// process right after, which ends anything still running in the engine
-// and frees the GPU, so a stuck model load can't outlive the app.
-func (s *server) stop() error {
+func (s *server) cancelAll() {
 	s.mu.Lock()
 	for _, cancel := range s.running {
 		cancel()
 	}
 	s.mu.Unlock()
+}
+
+// stop cancels running work and waits briefly for it. The caller exits the
+// process right after, which ends anything still running in the engine
+// and frees the GPU, so a stuck model load can't outlive the app.
+func (s *server) stop() error {
+	s.cancelAll()
 	done := make(chan struct{})
 	go func() {
 		s.wait()
@@ -80,6 +84,7 @@ type server struct {
 
 	outMu sync.Mutex
 	out   *json.Encoder
+	send  func(Event)
 
 	mu      sync.Mutex
 	running map[string]context.CancelFunc
@@ -90,6 +95,10 @@ type server struct {
 func (s *server) emit(e Event) {
 	s.outMu.Lock()
 	defer s.outMu.Unlock()
+	if s.send != nil {
+		s.send(e)
+		return
+	}
 	_ = s.out.Encode(e)
 }
 

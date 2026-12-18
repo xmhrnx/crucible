@@ -20,6 +20,7 @@ type detailDialog struct {
 	send   *giode.ButtonElement
 	useIn  *giode.ButtonElement
 	play   *giode.ButtonElement
+	share  *giode.ButtonElement
 	reveal *components.IconAction
 	remove *components.IconAction
 	close  *components.IconAction
@@ -50,6 +51,10 @@ func newDetailDialog(s *store.Store, rerun func()) *detailDialog {
 			         s.Error(s.RestoreRecord(d.entry.Record))
 		         }}
 	         />
+	if s.Mobile {
+		d.share = <components.NewButton kind={components.ButtonSecondary} label="Share" icon="send" onClick={func() { s.ShareOutput(d.entry.Path) }} />
+		d.send.Label("Restore")
+	}
 	d.play = <components.NewButton kind={components.ButtonSecondary} label="Play video" icon="play" onClick={func() { s.PlayVideo(d.entry.Path) }} />
 	d.useIn = <components.NewButton
 		          kind={components.ButtonSecondary}

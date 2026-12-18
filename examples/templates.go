@@ -7,3 +7,8 @@ import "embed"
 //
 //go:embed chroma.json z-image*.json hunyuan-video-*.json wan-*.json
 var Templates embed.FS
+
+// Mobile holds starter manifests bundled without model weights.
+//
+//go:embed mobile/*.json
+var Mobile embed.FS

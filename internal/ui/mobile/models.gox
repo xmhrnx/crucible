@@ -1,0 +1,56 @@
+package mobile
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+type models struct {
+	s                     *store.Store
+	scroll                *giode.ScrollElement
+	add, tasks, sd1, sdxl *giode.ButtonElement
+}
+
+func newModels(s *store.Store) *models {
+	m := &models{s: s}
+	m.add = <components.NewButton kind={components.ButtonSecondary} label="Import JSON" icon="plus" onClick={func() {
+		        s.PickFiles([]string{"json"}, true, func(paths []string) {
+			        s.ImportManifests(paths)
+			        if s.ImportReport != nil {
+				        s.Toast(giode.ToastInfo, "Check the imported workflow's model files before generating")
+				        s.ImportReport = nil
+			        }
+		        })
+	        }} />
+	m.tasks = <components.NewButton kind={components.ButtonSecondary} label="Downloads" icon="download" onClick={func() { s.Go(store.ScreenDownloads) }} />
+	m.sd1 = <components.NewButton kind={components.ButtonOutline} label="SD 1.x" icon="file-plus" onClick={func() { m.pick("sd1") }} />
+	m.sdxl = <components.NewButton kind={components.ButtonOutline} label="SDXL" icon="file-plus" onClick={func() { m.pick("sdxl") }} />
+	m.scroll = <giode.Scroll content={m.content} style={{ScrollBar: theme.ScrollBar()}} />
+	return m
+}
+
+func (m *models) View() giode.Element { return m.scroll }
+func (m *models) content() giode.Element {
+	var cards []giode.Element
+	for _, e := range m.s.Entries {
+		cards = append(cards, <modelCard s={m.s} e={e} />)
+	}
+	return <stack style={{Width: -1, MaxWidth: 680, Padding: giode.UniformInset(16), Gap: 14}}>
+		       <text style={theme.Title()}>Models</text>
+		       <row style={{Width: -1, Gap: 8, Wrap: giode.WrapWrap}}>
+			       {m.add}
+			       {m.tasks}
+		       </row>
+		       {...cards}
+		       <components.Section title="Import a checkpoint" trailing={nil}>
+			       <text style={theme.Caption()}>Choose the architecture of your single-file checkpoint. Crucible copies the file into app storage.</text>
+			       <row style={{Gap: 8}}>
+				       {m.sd1}
+				       {m.sdxl}
+			       </row>
+		       </components.Section>
+	       </stack>
+}

@@ -45,16 +45,22 @@ func (r *queueRow) View(j *jobs.Job, index, total int) giode.Element {
 		       <visible if={total > 1}>
 			       <components.DragHandle list={r.s.Runner} id={j.ID} label={j.Manifest.Name + " · " + j.InputName} move={r.move} />
 		       </visible>
-		       <box style={{Width: 26}}>
-			       <text style={{FontSize: theme.SizeSM, Color: theme.Subtle, TextAlign: giode.TextAlignCenter}}>{strconv.Itoa(index + 1)}</text>
-		       </box>
-		       <box style={{Opacity: opacity}}>
-			       <jobThumb s={r.s} j={j} size={52} />
-		       </box>
+		       <visible if={!r.s.Mobile}>
+			       <box style={{Width: 26}}>
+				       <text style={{FontSize: theme.SizeSM, Color: theme.Subtle, TextAlign: giode.TextAlignCenter}}>{strconv.Itoa(index + 1)}</text>
+			       </box>
+		       </visible>
+		       <visible if={!r.s.Mobile}>
+			       <box style={{Opacity: opacity}}>
+				       <jobThumb s={r.s} j={j} size={52} />
+			       </box>
+		       </visible>
 		       <stack style={{FlexGrow: 1, Gap: 4, Opacity: opacity}}>
 			       <row style={{Gap: 6, Align: giode.AlignCenter}}>
 				       <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text}}>{j.Manifest.Name + " · " + j.InputName}</text>
-				       <components.ArchBadge arch={j.Manifest.Architecture} />
+				       <visible if={!r.s.Mobile}>
+					       <components.ArchBadge arch={j.Manifest.Architecture} />
+				       </visible>
 				       <visible if={j.GroupSize > 1}>
 					       <components.Badge text={fmt.Sprintf("batch %d/%d", j.GroupIndex+1, j.GroupSize)} color={theme.Info} />
 				       </visible>

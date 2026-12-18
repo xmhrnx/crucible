@@ -1,0 +1,103 @@
+package run
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// Mobile keeps the form and its edit state alive across rotations.
+type Mobile struct {
+	s             *store.Store
+	form          *formPanel
+	choose, share *giode.ButtonElement
+	narrow, wide  *giode.ScrollElement
+}
+
+func NewMobile(s *store.Store) *Mobile {
+	m := &Mobile{s: s, form: <newFormPanel s={s} />}
+	m.choose = <components.NewButton kind={components.ButtonSecondary} label="Choose model" icon="box" onClick={func() { s.Go(store.ScreenModels) }} />
+	m.share = <components.NewButton kind={components.ButtonSecondary} label="Share or save" icon="send" onClick={func() { s.ShareOutput(m.output()) }} />
+	m.narrow = <giode.Scroll content={func() giode.Element { return <m.body props={true} /> }} style={{ScrollBar: theme.ScrollBar()}} />
+	m.wide = <giode.Scroll content={func() giode.Element { return <m.body props={false} /> }} style={{ScrollBar: theme.ScrollBar()}} />
+	return m
+}
+
+func (m *Mobile) Submit() { m.form.bar.Submit(true) }
+func (m *Mobile) output() string {
+	if m.s.Viewing != "" {
+		return m.s.Viewing
+	}
+	return m.s.LastOutput
+}
+
+func (m *Mobile) View() giode.Element {
+	return <giode.Responsive props={giode.Breakpoint{MaxWidth: 719, View: func() giode.Element { return <m.panel props={m.narrow} /> }}, giode.Breakpoint{View: m.tablet}} />
+}
+
+func (m *Mobile) tablet() giode.Element {
+	return <row style={{Width: -1, Height: -1, Wrap: giode.WrapNoWrap}}>
+		       <box style={{Width: 376, Height: -1}}>
+			       <m.panel props={m.wide} />
+		       </box>
+		       <box style={{FlexGrow: 1, Height: -1, Background: theme.Stage, Padding: giode.UniformInset(14)}}>
+			       <m.preview />
+		       </box>
+	       </row>
+}
+
+func (m *Mobile) panel(scroll *giode.ScrollElement) giode.Element {
+	f := m.s.ActiveForm()
+	if f == nil {
+		return <box style={{Width: -1, Height: -1, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>{m.choose}</box>
+	}
+	if why := mobileRestriction(f); why != "" {
+		return <stack style={{Width: -1, Gap: 16, Padding: giode.UniformInset(18)}}>
+			       <text style={theme.Title()}>{f.Manifest.Name}</text>
+			       <text style={theme.Body()}>{why}</text>
+			       {m.choose}
+		       </stack>
+	}
+	return <stack style={{Width: -1, Height: -1}}>
+		       <box style={{FlexGrow: 1, Width: -1}}>{scroll}</box>
+		       <m.form.bar.View props={f} />
+	       </stack>
+}
+
+func mobileRestriction(f *store.Form) string {
+	caps, ok := engine.Lookup(f.Manifest.Architecture)
+	if !ok || !caps.SDCpp || caps.Video || f.Manifest.Backend != "" && f.Manifest.Backend != "sdcpp" {
+		return "This model needs the desktop app. Choose a stable-diffusion.cpp image model for local generation."
+	}
+	return ""
+}
+
+func (m *Mobile) body(compact bool) giode.Element {
+	return <stack style={{Width: -1}}>
+		       <visible if={compact && (m.output() != "" || m.s.Runner.Busy())}>
+			       <box style={{Width: -1, Height: 262, Background: theme.Stage, Padding: giode.UniformInset(10)}}>
+				       <m.preview />
+			       </box>
+		       </visible>
+		       <m.form.content />
+	       </stack>
+}
+
+func (m *Mobile) preview() giode.Element {
+	if j := m.s.Runner.Current; j != nil {
+		return <livePreview s={m.s} j={j} />
+	}
+	path := m.output()
+	if path == "" {
+		return <components.EmptyState icon="images" title="Your preview" body="Generated images will appear here." action={nil} />
+	}
+	return <stack style={{Width: -1, Height: -1, Gap: 8, Align: giode.AlignCenter}}>
+		       <box style={{Width: -1, FlexGrow: 1}}>
+			       <components.ImageFrame img={m.s.Images.Thumb(path, 1280)} loading={m.s.Images.ThumbErr(path, 1280) == nil} />
+		       </box>
+		       {m.share}
+	       </stack>
+}

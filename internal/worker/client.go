@@ -29,6 +29,7 @@ type Client struct {
 
 	Logs *LogRing
 
+	local   *localWorker
 	mu      sync.Mutex
 	cmd     *exec.Cmd
 	stdin   io.WriteCloser
@@ -52,6 +53,13 @@ func (c *Client) Start() error {
 		return nil
 	}
 	c.causes, c.last = nil, nil
+	if c.local != nil {
+		c.local.requests = make(chan Request, 16)
+		c.alive, c.killing = true, false
+		go c.serveLocal(c.local.requests)
+		c.mu.Unlock()
+		return nil
+	}
 	// The worker lives until Stop, not for one request, so no context.
 	cmd := exec.Command(c.Exe, c.Args...) //nolint:noctx // lifetime managed by Stop
 	procattr.Hide(cmd)
@@ -127,22 +135,26 @@ func (c *Client) readEvents(r io.Reader) {
 			c.Logs.Add(LogLine{"stdout", sc.Text()})
 			continue
 		}
-		if ev.Type == EvLog {
-			c.Logs.Add(LogLine{ev.Level, ev.Msg})
-			c.noteLast(ev.Msg)
-			if ev.Level == "error" {
-				c.noteCause(ev.Msg)
-			}
-		}
-		if ev.Type == EvError {
-			c.Logs.Add(LogLine{"error", ev.Code + ": " + ev.Msg})
-		}
-		c.deliver(func() {
-			if c.OnEvent != nil {
-				c.OnEvent(ev)
-			}
-		})
+		c.event(ev)
 	}
+}
+
+func (c *Client) event(ev Event) {
+	if ev.Type == EvLog {
+		c.Logs.Add(LogLine{ev.Level, ev.Msg})
+		c.noteLast(ev.Msg)
+		if ev.Level == "error" {
+			c.noteCause(ev.Msg)
+		}
+	}
+	if ev.Type == EvError {
+		c.Logs.Add(LogLine{"error", ev.Code + ": " + ev.Msg})
+	}
+	c.deliver(func() {
+		if c.OnEvent != nil {
+			c.OnEvent(ev)
+		}
+	})
 }
 
 func (c *Client) readStderr(r io.Reader) {
@@ -166,6 +178,17 @@ func (c *Client) Send(req Request) (string, error) {
 	if req.ID == "" {
 		c.next++
 		req.ID = "r" + strconv.Itoa(c.next)
+	}
+	if c.local != nil {
+		if c.killing {
+			return "", errors.New("worker is stopping")
+		}
+		select {
+		case c.local.requests <- req:
+			return req.ID, nil
+		default:
+			return "", errors.New("worker request queue is full")
+		}
 	}
 	data, err := json.Marshal(req)
 	if err != nil {
@@ -199,6 +222,10 @@ func (c *Client) Pid() int {
 func (c *Client) Kill() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.alive && c.local != nil && !c.killing {
+		c.killing = true
+		close(c.local.requests)
+	}
 	if c.alive && c.cmd != nil {
 		c.killing = true
 		// A worker that is a launcher (a virtualenv's python.exe on
@@ -213,6 +240,10 @@ func (c *Client) Kill() {
 
 // Shutdown asks the worker to exit cleanly.
 func (c *Client) Shutdown() {
+	if c.local != nil {
+		c.Kill()
+		return
+	}
 	c.mu.Lock()
 	c.killing = true
 	c.mu.Unlock()

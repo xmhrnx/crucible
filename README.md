@@ -3,10 +3,15 @@
 Run image and video models locally without a node graph. Each model is described by a JSON **manifest** ([reference](docs/manifest.md)); the
 app builds its run form from it.
 
-UI: Go + [Giode](https://github.com/xmhrnx/giode). Inference: stable-diffusion.cpp through cgo, in
-a separate worker process so a crash in ggml never takes the window down.
+Crucible uses Go, [Giode](https://github.com/xmhrnx/giode) and GOX. On desktop,
+stable-diffusion.cpp runs through cgo in a separate worker process so a crash in ggml
+doesn't take the window down.
 
-## App updates
+The [Android, iPhone and iPad preview](docs/mobile.md) bundles the engine for
+on-device image generation. Start with Stable Diffusion 1.5 or import your own
+checkpoint. The guide covers hardware, installation and signing.
+
+## Desktop app updates
 
 In **Settings → App updates**, choose **Check for updates** to check the latest stable
 GitHub release. Choose **Download update** (DEB or RPM on Linux) to save it in the
@@ -16,7 +21,7 @@ Crucible checks the file size and SHA-256 against the release before saving it.
 Choose **Open installer** when you're ready to install. Windows portable users can
 reveal the downloaded executable, quit Crucible and replace their old executable.
 
-## Engines
+## Desktop engines
 
 The app downloads and installs the engines it runs; nothing is compiled and no script is needed.
 

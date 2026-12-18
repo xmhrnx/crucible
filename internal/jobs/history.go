@@ -25,6 +25,30 @@ type History struct {
 // OpenHistory reads the history file in dir, dropping outputs whose file
 // is gone.
 func OpenHistory(dir string) (*History, error) {
+	return openHistory(dir, false)
+}
+
+// OpenMobileHistory restores paths relative to the current app container.
+// iOS can change its absolute path when the app is updated.
+func OpenMobileHistory(dir string) (*History, error) {
+	return openHistory(dir, true)
+}
+
+func (e *HistoryEntry) relocate(dir string) {
+	manifests := filepath.Dir(e.Record.ManifestPath)
+	if filepath.Base(manifests) != "manifests" {
+		return
+	}
+	outputs := filepath.Join(filepath.Dir(manifests), "outputs")
+	rel, err := filepath.Rel(outputs, e.Path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return
+	}
+	e.Record.ManifestPath = filepath.Join(dir, "manifests", filepath.Base(e.Record.ManifestPath))
+	e.Path = filepath.Join(dir, "outputs", rel)
+}
+
+func openHistory(dir string, mobile bool) (*History, error) {
 	h := &History{path: filepath.Join(dir, "history.jsonl")}
 	f, err := os.Open(h.path)
 	if os.IsNotExist(err) {
@@ -40,6 +64,9 @@ func OpenHistory(dir string) (*History, error) {
 		var e HistoryEntry
 		if json.Unmarshal(sc.Bytes(), &e) != nil {
 			continue
+		}
+		if mobile {
+			e.relocate(dir)
 		}
 		if _, err := os.Stat(e.Path); err == nil {
 			h.Entries = append(h.Entries, e)

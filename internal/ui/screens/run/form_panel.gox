@@ -76,13 +76,24 @@ func (p *formPanel) content() giode.Element {
 		}
 	}
 	needsTorch := store.NeedsTorch(e)
+	issueHint := "Open it in the editor to see each one next to its field."
+	if p.s.Mobile {
+		issueHint = "Open Models to import a manifest with downloadable files, or add a local checkpoint."
+	}
 	hasErrors := e.Issues.HasErrors() && !store.OnlyDownloadIssues(e)
 	warns := e.Issues.Without(manifest.FixDownload)
 	return <stack style={{Width: -1, Gap: theme.Gap5, Padding: giode.Inset{Top: 18, Right: 18, Bottom: 24, Left: 18}}}>
-		       <manifestHeader e={e} edit={p.edit} />
+		       <visible if={!p.s.Mobile}>
+			       <manifestHeader e={e} edit={p.edit} />
+		       </visible>
+		       <visible if={p.s.Mobile}>
+			       <text style={theme.Title()}>{f.Manifest.Name}</text>
+		       </visible>
 		       <p.download.View props={e} />
-		       <fitCard s={p.s} f={f} />
-		       <visible if={needsTorch}>
+		       <visible if={!p.s.Mobile}>
+			       <fitCard s={p.s} f={f} />
+		       </visible>
+		       <visible if={needsTorch && !p.s.Mobile}>
 			       <components.Banner
 				       kind={components.BannerDanger}
 				       title="stable-diffusion.cpp can't load this model's files"
@@ -91,11 +102,11 @@ func (p *formPanel) content() giode.Element {
 				       {p.torch}
 			       </components.Banner>
 		       </visible>
-		       <visible if={!needsTorch && hasErrors}>
+		       <visible if={(!needsTorch || p.s.Mobile) && hasErrors}>
 			       <components.Banner
 				       kind={components.BannerDanger}
 				       title="This manifest has errors"
-				       body="Open it in the editor to see each one next to its field."
+				       body={issueHint}
 			       />
 		       </visible>
 		       <visible if={!needsTorch && !hasErrors && e.Checked && len(warns) > 0 && !warns.HasErrors()}>

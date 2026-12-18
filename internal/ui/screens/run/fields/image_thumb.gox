@@ -20,7 +20,7 @@ func imageThumb(s *store.Store, path string, index int, onRemove func()) giode.E
 		       onClick={func(giode.ClickEvent) { onRemove() }}
 		       render={func(ps giode.PressState) giode.Element {
 			       overlay := <components.Hidden />
-			       if ps.Hovered {
+			       if ps.Hovered || s.Mobile {
 				       overlay = <box style={{Position: giode.PositionAbsolute, Top: 4, Right: 4, Width: 20, Height: 20, BorderRadius: 99,
 					                 Background: "#000000cc", Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
 					                 <theme.Icon name="x" size={12} color="#ffffff" />

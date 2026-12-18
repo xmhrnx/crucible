@@ -74,6 +74,16 @@ func (sc *Screen) View() giode.Element {
 		sub += " · paused"
 	}
 	sc.clear.Disabled(len(r.Queue) == 0)
+	if sc.s.Mobile {
+		return <stack style={{Width: -1, Height: -1, Gap: 10}}>
+			       <row style={{Width: -1, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(14, 8), Align: giode.AlignCenter}}>
+				       <text style={theme.Title()}>Queue</text>
+				       <components.Spacer />
+				       {sc.pause}
+			       </row>
+			       <box style={{FlexGrow: 1, Width: -1}}>{sc.scroll}</box>
+		       </stack>
+	}
 	return <stack style={{Width: -1, Height: -1}}>
 		       <components.ScreenHeader title="Queue" subtitle={sub}>
 			       {sc.clear}

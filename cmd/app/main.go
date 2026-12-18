@@ -1,3 +1,5 @@
+//go:build !android && !ios
+
 // Command app is the desktop app for running AI models locally. The same binary is the UI (no
 // arguments), the engine worker (--worker) and a command-line tool (run,
 // validate, bench).

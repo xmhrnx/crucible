@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crucible · Local AI image and video generation</title>
-<meta name="description" content="Run image and video models locally with Crucible. Find image and video presets for SDXL, FLUX, Qwen Image, MiniMax H3, Wan and HunyuanVideo.">
+<meta name="description" content="Generate images locally on Android, iPhone and iPad, or run image and video models on desktop. Find image and video presets for SDXL, FLUX, Qwen Image, MiniMax H3, Wan and HunyuanVideo.">
 <meta name="theme-color" content="#0f0d0c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="embers" aria-hidden="true"></canvas>
@@ -22,6 +22,7 @@
   </a>
   <nav>
     <a href="#features">Features</a>
+    <a href="#mobile">Mobile</a>
     <a href="#presets">Presets</a>
     <a href="#matrix">Compatibility</a>
     <a href="#manifests">Manifests</a>
@@ -44,6 +45,7 @@
       </div>
       <ul class="platforms" aria-label="Platforms">
         <li>macOS · Apple silicon (Metal)</li><li>Windows · CUDA / Vulkan</li><li>Linux · Vulkan / CPU</li>
+        <li><a href="#mobile">Android · iPhone · iPad</a></li>
       </ul>
     </div>
 
@@ -117,6 +119,32 @@
         <h3>Generate from your browser</h3>
         <p>Start the built-in web server to queue jobs, clear input files in one click and play clips in the gallery.</p>
       </article>
+    </div>
+  </section>
+
+  <section id="mobile" aria-labelledby="mobile-title">
+    <div class="mobile-panel">
+      <div class="mobile-copy">
+        <p class="eyebrow">Mobile preview</p>
+        <h2 id="mobile-title">Create on your phone<br><span class="molten">or tablet.</span></h2>
+        <p>Download a model once and generate images offline. On a phone you can scroll from the preview to the prompt. A wider tablet places them side by side. Save or share a result from History.</p>
+        <dl>
+          <dt>Android</dt><dd>Android 7 or later on 64-bit ARM and x86 devices. CPU inference works across GPU brands.</dd>
+          <dt>iPhone &amp; iPad</dt><dd>iOS and iPadOS 15 or later. The Apple build uses Metal.</dd>
+        </dl>
+        <p>Start with Stable Diffusion 1.5 at 512 × 512. SDXL needs more memory. Video generation runs on desktop.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/xmhrnx/crucible/blob/main/docs/mobile.md">Get started on mobile →</a>
+          <a class="btn btn-ghost" href="https://github.com/xmhrnx/crucible/actions/workflows/mobile.yml">Mobile builds</a>
+        </div>
+        <p class="mobile-files">Included manifests
+          <a href="presets/mobile/sd1.json" download>SD 1.5 ↓</a>
+          <a href="presets/mobile/sdxl.json" download>SDXL ↓</a>
+        </p>
+      </div>
+      <div class="device-preview">
+        <img src="mobile.png" alt="Crucible’s phone layout with a prompt, image dimensions, steps and bottom navigation" width="390" height="844" loading="lazy">
+      </div>
     </div>
   </section>
 

@@ -1,0 +1,61 @@
+package mobile
+
+import (
+	"runtime"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+type preferences struct {
+	s           *store.Store
+	scroll      *giode.ScrollElement
+	light       *giode.SwitchElement
+	threads     *giode.NumberInputElement
+	token       *giode.InputElement
+	save, clear *giode.ButtonElement
+}
+
+func newPreferences(s *store.Store) *preferences {
+	p := &preferences{s: s}
+	p.light = <giode.Input.Switch label="Light theme" setChecked={s.Settings.Theme == "light"} onChange={func(light bool) {
+		          s.Settings.Theme = map[bool]string{true: "light", false: "dark"}[light]
+		          theme.SetMode(s.Settings.Theme)
+		          s.SaveSettings()
+	          }} />
+	p.threads = <giode.Input.Number value={float64(s.Settings.Threads)} range={1, float64(max(runtime.NumCPU(), 4))} step={1} decimals={0} style={theme.Field(giode.Styles{Width: 130})} onChange={func(n float64) { s.Settings.Threads = int(n); s.SaveSettings() }} />
+	p.token = <giode.Input.Text style={theme.Field()} password={true} placeholder="hf_…" />
+	p.save = <components.NewButton kind={components.ButtonSecondary} label="Save token" icon="lock" onClick={func() { s.SetHFToken(p.token.Text()); p.token.SetText("") }} />
+	p.clear = <components.NewButton kind={components.ButtonGhost} label="Remove" icon="trash" onClick={func() { s.SetHFToken("") }} />
+	p.scroll = <giode.Scroll content={p.content} style={{ScrollBar: theme.ScrollBar()}} />
+	return p
+}
+
+func (p *preferences) View() giode.Element { return p.scroll }
+func (p *preferences) content() giode.Element {
+	return <stack style={{Width: -1, MaxWidth: 640, Padding: giode.UniformInset(16), Gap: 16}}>
+		       <text style={theme.Title()}>Settings</text>
+		       <components.Section title="Appearance" trailing={nil}>{p.light}</components.Section>
+		       <components.Section title="Local generation" trailing={nil}>
+			       <row style={{Width: -1, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter}}>
+				       <text style={theme.Body()}>CPU threads</text>
+				       <components.Spacer />
+				       {p.threads}
+			       </row>
+			       <text style={theme.Caption()}>Keep Crucible open while downloading or generating. Lower the thread count if your device gets hot.</text>
+		       </components.Section>
+		       <components.Section title="Hugging Face" trailing={nil}>
+			       <text style={theme.Caption()}>Save an access token for gated models.</text>
+			       {p.token}
+			       <row style={{Gap: 8}}>
+				       {p.save}
+				       <visible if={p.s.HasHFToken()}>{p.clear}</visible>
+			       </row>
+		       </components.Section>
+		       <text style={theme.Caption()}>{"Crucible " + jobs.AppVersion + " · stable-diffusion.cpp"}</text>
+	       </stack>
+}

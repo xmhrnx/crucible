@@ -64,6 +64,9 @@ func (c *downloadCard) View(e *library.Entry) giode.Element {
 	}
 	if active == 0 {
 		body := "The manifest says where to get them; they're saved to the models folder (Settings → Downloads)."
+		if c.s.Mobile {
+			body = "Keep the app open until the download finishes."
+		}
 		if firstErr != nil {
 			body = firstErr.Error()
 		}
@@ -71,6 +74,13 @@ func (c *downloadCard) View(e *library.Entry) giode.Element {
 		kind := components.BannerInfo
 		if failed > 0 {
 			kind = components.BannerDanger
+		}
+		if c.s.Mobile {
+			return <stack style={theme.Card(giode.Styles{Width: -1, Gap: 8})}>
+				       <text style={theme.Label()}>{title}</text>
+				       <text style={theme.Caption()}>{body}</text>
+				       {c.start}
+			       </stack>
 		}
 		return <components.Banner kind={kind} title={title} body={body}>
 			       {c.start}

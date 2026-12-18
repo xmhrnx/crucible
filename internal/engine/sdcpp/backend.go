@@ -65,6 +65,9 @@ func (b *Backend) Device() string {
 	}
 	out := strings.Join(names, ", ")
 	if !strings.Contains(out, "Vulkan") && !strings.Contains(out, "CUDA") && !strings.Contains(out, "MTL") {
+		if runtime.GOOS == "android" || runtime.GOOS == "ios" {
+			return out
+		}
 		switch builtBackend {
 		case "vulkan", "cuda":
 			out += " — this " + builtBackend + " build found no GPU (check the graphics driver)"
@@ -215,7 +218,7 @@ func (b *Backend) discreteGPU() bool {
 // memory, which crashes (Qwen Image 2.1's qwen3vl_8b_int8_convrot). The
 // whole encoder on the CPU works and is quick for a prompt.
 func (b *Backend) int8TextEncoderOnMetal(files map[string][]string, cb engine.Callbacks) bool {
-	if runtime.GOOS != "darwin" || !strings.Contains(b.Device(), "MTL") {
+	if (runtime.GOOS != "darwin" && runtime.GOOS != "ios") || !strings.Contains(b.Device(), "MTL") {
 		return false
 	}
 	path, ok := int8TextEncoder(files)
@@ -236,7 +239,7 @@ func vaeTilesItself(arch string) bool {
 // the CPU's im2col + GEMM path is far faster.
 func (b *Backend) vae3DOnMetal(arch string) bool {
 	c, _ := engine.Lookup(arch)
-	return c.VAE3D && runtime.GOOS == "darwin" && strings.Contains(b.Device(), "MTL")
+	return c.VAE3D && (runtime.GOOS == "darwin" || runtime.GOOS == "ios") && strings.Contains(b.Device(), "MTL")
 }
 
 // quantizedWeights reports a GGUF diffusion model or checkpoint, which is

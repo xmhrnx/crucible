@@ -1,3 +1,5 @@
+//go:build !android && !ios
+
 // Package sdcpp runs models with stable-diffusion.cpp through cgo. It is
 // the only package that uses cgo or knows sd.cpp types.
 //
@@ -44,8 +46,10 @@ func open() error {
 			openErr = err
 			return
 		}
-		if b := enginedir.ReadInfo(dir, "backend"); b != "" {
-			builtBackend = b
+		if dir != "" {
+			if b := enginedir.ReadInfo(dir, "backend"); b != "" {
+				builtBackend = b
+			}
 		}
 		cdir := C.CString(dir)
 		defer C.free(unsafe.Pointer(cdir))

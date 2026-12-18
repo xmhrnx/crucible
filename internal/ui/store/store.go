@@ -26,6 +26,7 @@ type Store struct {
 	// couldn't carry over; the shell shows it once.
 	ImportReport *ImportReport
 	App          *giode.App
+	Mobile       bool
 	Runner       *jobs.Runner
 	Settings     *settings.Settings
 	Images       *ImageCache
@@ -87,7 +88,9 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings, toasts *giode.Toa
 		Active: s.LastManifest,
 		forms:  map[string]*Form{},
 	}
-	if dir, err := os.UserCacheDir(); err == nil {
+	if runtime.GOOS == "android" || runtime.GOOS == "ios" {
+		st.Images.SetDiskCache(filepath.Join(filepath.Dir(s.OutputFolder), "thumbnails"))
+	} else if dir, err := os.UserCacheDir(); err == nil {
 		st.Images.SetDiskCache(filepath.Join(dir, appinfo.Name, "thumbnails"))
 	}
 	st.Downloads = download.NewManager(app.Post)
@@ -99,6 +102,15 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings, toasts *giode.Toa
 	st.HW = hwinfo.Info{Accelerator: "cpu"}
 	if runtime.GOOS == "darwin" {
 		st.HW.Accelerator, st.HW.Unified = "metal", true
+	}
+	if runtime.GOOS == "android" || runtime.GOOS == "ios" {
+		st.Mobile = true
+		st.Images.budget = 48 << 20
+		st.Images.workers = 2
+		st.HW.Unified = true
+		if runtime.GOOS == "ios" {
+			st.HW.Accelerator = "metal"
+		}
 	}
 	st.applyEnv()
 	return st

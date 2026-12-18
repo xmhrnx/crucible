@@ -149,7 +149,27 @@ func Defaults() *Settings {
 // Load reads the settings, returning defaults when there are none.
 func Load() (*Settings, error) {
 	s := Defaults()
-	s.path = filepath.Join(Dir(), "settings.json")
+	return load(Dir(), s)
+}
+
+// LoadMobile binds paths to the current app container. iOS may move the
+// container between launches, so saved absolute folder paths cannot win.
+func LoadMobile(dir string) (*Settings, error) {
+	s, err := load(dir, &Settings{Theme: "dark", Backend: "sdcpp", Threads: 4})
+	s.OutputFolder = filepath.Join(dir, "outputs")
+	s.ModelsFolder = filepath.Join(dir, "models")
+	s.ManifestFolders = []string{filepath.Join(dir, "manifests")}
+	if s.LastManifest == "" {
+		s.LastManifest = "sd1.json"
+	}
+	s.LastManifest = filepath.Join(s.ManifestFolders[0], filepath.Base(s.LastManifest))
+	s.SaveNextToInput, s.MCP, s.Web.Enabled = false, false, false
+	s.KeepWorkerAlive = false
+	return s, err
+}
+
+func load(dir string, s *Settings) (*Settings, error) {
+	s.path = filepath.Join(dir, "settings.json")
 	data, err := os.ReadFile(s.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return s, nil
