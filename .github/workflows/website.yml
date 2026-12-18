@@ -43,6 +43,20 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published mobile presets and preview
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/?rev=$GITHUB_SHA" -o index.html
+          grep -Fq 'id="mobile"' index.html
+          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/mobile.png?rev=$GITHUB_SHA" -o mobile.png
+          file mobile.png | grep -F "PNG image data"
+          for arch in sd1 sdxl; do
+            grep -Fq "href=\"presets/mobile/$arch.json\"" index.html
+            curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/mobile/$arch.json?rev=$GITHUB_SHA" -o mobile.json
+            jq -e --arg arch "$arch" '.architecture == $arch and .backend == "sdcpp" and
+              (.components.model.download.url | startswith("https://"))' mobile.json
+          done
       - name: Verify published video manifests
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
