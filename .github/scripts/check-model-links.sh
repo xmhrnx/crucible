@@ -25,10 +25,6 @@ while read -r url size sha; do
   actual_size=$(awk 'tolower($1)=="x-linked-size:" {print $2}' "$tmp/headers" | tr -d '\r' | tail -1)
   actual_sha=$(awk 'tolower($1)=="x-linked-etag:" {print $2}' "$tmp/headers" | tr -d '"\r' | tail -1)
   [[ $actual_size =~ ^[1-9][0-9]+$ && $actual_sha =~ ^[a-f0-9]{64}$ ]]
-  if [[ $name == v1-5-pruned-emaonly.safetensors && -z $size && -z $sha ]]; then
-    echo "::notice::$name $actual_size $actual_sha"
-    continue
-  fi
   if [[ $size != "$actual_size" || $sha != "$actual_sha" ]]; then
     echo "::error::Size or SHA-256 changed for $name"
     exit 1

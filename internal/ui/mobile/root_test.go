@@ -52,8 +52,14 @@ func TestMobileScreens(t *testing.T) {
 		if issues := manifest.Validate(e.Doc, false); issues.HasErrors() {
 			t.Fatal(issues)
 		}
-		if len(store.MissingDownloads(e)) == 0 {
+		downloads := store.MissingDownloads(e)
+		if len(downloads) == 0 {
 			t.Fatalf("no download for %v", e.Doc.Path)
+		}
+		for _, d := range downloads {
+			if d.Size <= 0 || len(d.SHA256) != 64 {
+				t.Fatalf("missing download integrity data for %s", d.Label)
+			}
 		}
 	}
 	if f := s.ActiveForm(); f == nil || f.Manifest.Architecture != "sd1" {
