@@ -37,7 +37,7 @@ for arch in "$@"; do
   if [[ $target == android ]]; then
     platform=("-DANDROID_ABI=$abi")
   else
-    platform=("-DCMAKE_OSX_ARCHITECTURES=$apple")
+    platform=("-DCMAKE_OSX_ARCHITECTURES=$apple" "-DCMAKE_SYSTEM_PROCESSOR=$apple")
   fi
   cmake -S "$src" -B "$dir" "${flags[@]}" "${platform[@]}"
   cmake --build "$dir" --config Release -j "${JOBS:-3}" --target stable-diffusion
