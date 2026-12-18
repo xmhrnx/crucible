@@ -1,6 +1,6 @@
 # Crucible on Android, iPhone and iPad
 
-The mobile preview runs image models on the device. It shares the Giode and GOX form, download manager, queue, generation code and history with the desktop app. Phone layouts stack the preview and controls. At 720 dp and wider they sit side by side.
+Run image generation models on your mobile device. Download Stable Diffusion 1.5 or SDXL, or import your own checkpoint. Once the model is on your device, you can generate images from text and edit photos offline.
 
 | Device | Build target | Inference |
 | --- | --- | --- |
