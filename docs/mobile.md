@@ -24,7 +24,7 @@ Once the weights are present, generation works offline. **Models** also accepts 
 Install Go as specified in [go.mod](../go.mod), Git and CMake (3.31 recommended). From the repository root run the following command.
 
 ```sh
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.27-alpha.1
 ```
 
 The build script initializes stable-diffusion.cpp and ggml from the pinned submodules. When updating an existing checkout, sync both submodules to the pinned revisions before building. Set `JOBS` to adjust C++ build parallelism. Mobile builds link the engine directly into the application. There is no separate desktop worker process to isolate native crashes.

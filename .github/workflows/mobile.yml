@@ -21,7 +21,7 @@ permissions:
 
 env:
   GIODE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-  GIODE_CLI: github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
+  GIODE_CLI: github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.27-alpha.1
   JOBS: 2
 
 jobs:
