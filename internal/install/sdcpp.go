@@ -95,16 +95,18 @@ func InstallSDCpp(ctx context.Context, backend string, p *Progress) error {
 	if !ok {
 		return fmt.Errorf("no prebuilt %s release of stable-diffusion.cpp for %s", backend, runtime.GOOS)
 	}
-	base := filepath.Join(enginedir.Root(), "sdcpp")
-	name := SDCppTag + "-" + backend
-	dir := filepath.Join(base, name)
-	tmp := dir + ".part"
-	os.RemoveAll(tmp)
-	if err := os.MkdirAll(tmp, 0o755); err != nil {
-		return err
-	}
-	defer os.RemoveAll(tmp)
-	url := "https://github.com/leejet/stable-diffusion.cpp/releases/download/" + SDCppTag + "/"
+	return installSDRelease(ctx, SDCppTag, backend, assets, p)
+}
+
+func installSDRelease(ctx context.Context, tag, backend string, assets []asset, p *Progress) error {
+	return stage(ctx, "sdcpp", func(dir string) error {
+		return prepareSD(ctx, dir, tag, backend, assets, p)
+	})
+}
+
+func prepareSD(ctx context.Context, tmp, tag, backend string, assets []asset, p *Progress) error {
+	commit := tag[strings.LastIndex(tag, "-")+1:]
+	url := "https://github.com/leejet/stable-diffusion.cpp/releases/download/" + tag + "/"
 	for _, a := range assets {
 		zip, err := download(ctx, url+a.name, a.name, a.sum, p)
 		if err != nil {
@@ -114,6 +116,10 @@ func InstallSDCpp(ctx context.Context, backend string, p *Progress) error {
 		if err := unzip(zip, tmp, 0, true, isLibrary); err != nil {
 			return fmt.Errorf("unpacking %s: %w", a.name, err)
 		}
+	}
+	lib := map[string]string{"windows": "stable-diffusion.dll", "darwin": "libstable-diffusion.dylib", "linux": "libstable-diffusion.so"}[runtime.GOOS]
+	if st, err := os.Stat(filepath.Join(tmp, lib)); err != nil || !st.Mode().IsRegular() {
+		return fmt.Errorf("release is missing %s", lib)
 	}
 	if runtime.GOOS == "darwin" {
 		// The release isn't signed, and Apple Silicon won't load unsigned code.
@@ -130,37 +136,12 @@ func InstallSDCpp(ctx context.Context, backend string, p *Progress) error {
 			return err
 		}
 	}
-	for file, v := range map[string]string{"backend": backend, "commit": SDCppCommit} {
+	for file, v := range map[string]string{"backend": backend, "commit": commit, "tag": tag} {
 		if err := os.WriteFile(filepath.Join(tmp, file), []byte(v+"\n"), 0o644); err != nil {
 			return err
 		}
 	}
-	// A folder of the same name may be in use by the worker (Windows locks
-	// loaded DLLs); install beside it then.
-	if err := os.RemoveAll(dir); err != nil {
-		dir = fmt.Sprintf("%s-%d", dir, os.Getpid())
-		name = filepath.Base(dir)
-	}
-	if err := os.Rename(tmp, dir); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(base, "current"), []byte(name+"\n"), 0o644); err != nil {
-		return err
-	}
-	removeOld(base, name)
-	p.step(fmt.Sprintf("Installed stable-diffusion.cpp %s (%s)", SDCppCommit, backend))
-	return nil
-}
-
-// removeOld deletes other releases; ones still loaded stay until the next
-// install.
-func removeOld(base, keep string) {
-	ents, _ := os.ReadDir(base)
-	for _, e := range ents {
-		if e.IsDir() && e.Name() != keep {
-			os.RemoveAll(filepath.Join(base, e.Name()))
-		}
-	}
+	return probe(ctx, "sdcpp", tmp, commit, p)
 }
 
 func isLibrary(name string) bool {

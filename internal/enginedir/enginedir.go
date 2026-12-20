@@ -48,28 +48,28 @@ func portable() bool {
 	return err == nil
 }
 
-// SDCpp is the folder of the installed stable-diffusion.cpp release, or ""
-// when none is installed. Releases go in folders of their own and a
-// "current" file names the one in use, so a new one can be installed
-// while the worker holds the old one open.
-func SDCpp() string {
-	base := filepath.Join(Root(), "sdcpp")
-	b, err := os.ReadFile(filepath.Join(base, "current"))
-	if err != nil {
-		return ""
+// Active returns the selected build. Older Python installations live
+// directly under the engine folder and need no migration.
+func Active(engine string) string {
+	base := filepath.Join(Root(), engine)
+	name := ReadInfo(base, "current")
+	if name == "" && engine != "sdcpp" {
+		return base
 	}
-	name := strings.TrimSpace(string(b))
-	if name == "" || strings.ContainsAny(name, `/\`) {
-		return ""
-	}
-	return filepath.Join(base, name)
+	return Build(engine, name)
 }
 
-// Torch is the PyTorch environment's folder.
-func Torch() string { return filepath.Join(Root(), "torch") }
+// Build resolves a local build identifier, never a path from a download.
+func Build(engine, name string) string {
+	if name == "" || !filepath.IsLocal(name) || strings.ContainsAny(name, `/\:`) || name == "." && engine == "sdcpp" {
+		return ""
+	}
+	return filepath.Join(Root(), engine, name)
+}
 
-// MLX is the MLX backend's environment (Apple Silicon only).
-func MLX() string { return filepath.Join(Root(), "mlx") }
+func SDCpp() string { return Active("sdcpp") }
+func Torch() string { return Active("torch") }
+func MLX() string   { return Active("mlx") }
 
 // Tools holds uv, the Python builds it installs and its cache.
 func Tools() string { return filepath.Join(Root(), "tools") }

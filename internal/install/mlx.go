@@ -30,13 +30,19 @@ func MLXInstalled() string {
 // mflux (with MLX) in a private virtualenv made with uv, and the app's
 // worker package.
 func InstallMLX(ctx context.Context, p *Progress) error {
+	return installMLX(ctx, mfluxVersion, "", p)
+}
+
+func installMLX(ctx context.Context, version, mlx string, p *Progress) error {
 	if !mlxenv.Supported() {
 		return mlxenv.ErrUnsupported
 	}
-	dir := enginedir.MLX()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
+	return stage(ctx, "mlx", func(dir string) error {
+		return prepareMLX(ctx, dir, version, mlx, p)
+	})
+}
+
+func prepareMLX(ctx context.Context, dir, version, mlx string, p *Progress) error {
 	uv, err := installUV(ctx, p)
 	if err != nil {
 		return err
@@ -54,16 +60,23 @@ func InstallMLX(ctx context.Context, p *Progress) error {
 			return err
 		}
 	}
-	p.step("Installing mflux " + mfluxVersion + " and MLX")
-	if err := run(ctx, p, env, uv, "pip", "install", "mflux=="+mfluxVersion); err != nil {
+	p.step("Installing mflux " + version + " and MLX")
+	args := []string{"pip", "install", "mflux==" + version}
+	if mlx != "" {
+		args = append(args, "mlx=="+mlx)
+	}
+	if err := run(ctx, p, env, uv, args...); err != nil {
 		return err
 	}
 	if err := pyworker.SyncMLX(dir); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "version"), []byte(MLXVersion+"\n"), 0o644); err != nil {
+	if err := run(ctx, p, env, uv, "pip", "check"); err != nil {
 		return err
 	}
-	p.step("Installed the MLX backend (" + MLXVersion + ")")
-	return nil
+	label := "mflux " + version
+	if err := os.WriteFile(filepath.Join(dir, "version"), []byte(label+"\n"), 0o644); err != nil {
+		return err
+	}
+	return probe(ctx, "mlx", dir, label, p)
 }

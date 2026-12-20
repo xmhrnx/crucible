@@ -99,7 +99,8 @@ type Runner struct {
 	// workerBackend is the backend the worker runs (or will start with).
 	workerBackend string
 	// installing is the backend whose engine the worker waits for.
-	installing string
+	installing      string
+	restartWhenIdle bool
 
 	loadReq   string
 	loadStart time.Time
@@ -199,7 +200,7 @@ func (r *Runner) StartWorker() {
 // EngineReady reports that an install of backend's engine ended; a
 // worker waiting for it starts, or its jobs fail with err.
 func (r *Runner) EngineReady(backend string, err error) {
-	if r.installing == "" || isTorch(r.installing) != isTorch(backend) {
+	if r.installing == "" || family(r.installing) != family(backend) {
 		return
 	}
 	r.installing, r.Notice = "", ""
@@ -226,6 +227,16 @@ func (r *Runner) cannotStart(err error) {
 	}
 	r.State, r.CrashMsg = WorkerCrashed, err.Error()
 	r.changed()
+}
+
+// EngineChanged switches the affected worker to a newly activated build
+// between jobs. Never interrupt a generation or unload another backend.
+func (r *Runner) EngineChanged(engine string) {
+	if family(r.workerBackend) != engine || !r.Client.Alive() {
+		return
+	}
+	r.restartWhenIdle = true
+	r.pump()
 }
 
 // RestartWorker kills and restarts the worker; the model is unloaded.
@@ -679,6 +690,11 @@ func (r *Runner) pump() {
 	if r.stopping || r.Current != nil || r.State == WorkerStarting {
 		return
 	}
+	if r.restartWhenIdle {
+		r.restartWhenIdle = false
+		r.switchBackend(r.workerBackend)
+		return
+	}
 	if r.State != WorkerReady {
 		if len(r.Queue) > 0 {
 			r.StartWorker()
@@ -956,6 +972,7 @@ func (r *Runner) inputFolder(j *Job) string {
 }
 
 func (r *Runner) onExit(err error) {
+	r.restartWhenIdle = false
 	r.Loaded, r.pending, r.Loading = nil, nil, false
 	r.Memory = engine.Memory{}
 	if r.stopping {

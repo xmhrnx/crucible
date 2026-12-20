@@ -184,3 +184,21 @@ func setHires(o *opt, h *engine.Hires) {
 	}
 	o.floats("hires.sigmas", f32(h.Sigmas))
 }
+
+// CheckOptions exercises image and video option setters without loading
+// model weights. Called only by the isolated installation probe.
+func CheckOptions() error {
+	for _, arch := range []string{"sdxl", "wan"} {
+		caps, _ := engine.Lookup(arch)
+		p := engine.Params{Prompt: "test", Width: 256, Height: 256, Seed: 42, SampleMethod: "euler", SampleSteps: 10, CFGScale: 6, BatchCount: 1}
+		if caps.Video {
+			p.VideoFrames, p.FPS, p.FlowShift = 33, 16, 3
+		}
+		g, err := generationOptions(p, caps, 0)
+		if err != nil {
+			return err
+		}
+		g.free()
+	}
+	return nil
+}

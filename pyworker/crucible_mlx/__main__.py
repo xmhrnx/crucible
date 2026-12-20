@@ -27,6 +27,20 @@ def main():
 
     from .engine import Canceled, Engine
 
+    if os.environ.get("CRUCIBLE_ENGINE_PROBE") == "1":
+        from importlib.metadata import version
+        import mlx.core as mx
+        from mflux.models.common.config.model_config import ModelConfig
+        from mflux.utils.exceptions import StopImageGenerationException
+        from .models import DEFAULT_ALIAS, model_class
+        if version("mflux") != opts.version.split()[-1]:
+            raise RuntimeError("Resolved mflux version does not match the requested version")
+        for arch, alias in DEFAULT_ALIAS.items():
+            model_class(arch, alias)
+            if arch.startswith("qwen"):
+                model_class(arch, "qwen-image-2.1")
+        mx.eval(mx.ones((1,)) + 1)
+
     engine = Engine(emitter)
     work = queue.Queue()
     current = {"id": None}

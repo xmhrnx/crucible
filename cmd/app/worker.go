@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"crucible/internal/engine"
+	"crucible/internal/engine/sdcpp"
 	"crucible/internal/worker"
 )
 
@@ -29,9 +30,15 @@ func runWorker(args []string) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
-	commit := sdcppCommit
-	if commit == "" {
-		commit = b.Version()
+	commit := b.Version()
+	if os.Getenv("CRUCIBLE_ENGINE_PROBE") == "1" && *backend == "sdcpp" {
+		if err := sdcpp.CheckOptions(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+	}
+	if commit == "" || commit == "unknown" {
+		commit = sdcppCommit
 	}
 	if err := worker.Serve(os.Stdin, out, b, commit); err != nil {
 		fmt.Fprintln(os.Stderr, err)

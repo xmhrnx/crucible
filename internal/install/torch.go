@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 
 	"crucible/internal/enginedir"
 	"crucible/pyworker"
@@ -57,13 +58,32 @@ func venvPython(dir string) string {
 // and the app's worker package. It uses PyTorch's MPS build on Macs,
 // CUDA 13.0 with an NVIDIA GPU, the CPU build otherwise.
 func InstallTorch(ctx context.Context, p *Progress) error {
-	dir := enginedir.Torch()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
+	return installTorch(ctx, torchVersion, "", p)
+}
+
+func installTorch(ctx context.Context, version, existing string, p *Progress) error {
+	return stage(ctx, "torch", func(dir string) error {
+		return prepareTorch(ctx, dir, version, existing, p)
+	})
+}
+
+func prepareTorch(ctx context.Context, dir, version, existing string, p *Progress) error {
+	// Recheck hardware, but never silently replace CUDA with CPU or
+	// change a CPU-only installation to a CUDA build on update.
+	var installed string
+	if existing != "" {
+		installed = packageVersion(existing, "torch")
 	}
-	index, err := torchIndex(p)
-	if err != nil {
-		return err
+	index := "https://download.pytorch.org/whl/cpu"
+	if !strings.HasSuffix(installed, "+cpu") {
+		var err error
+		index, err = torchIndex(p)
+		if err != nil {
+			return err
+		}
+		if (strings.Contains(installed, "+cu") || existing != "" && enginedir.ReadInfo(existing, "cuda") != "") && !strings.HasSuffix(index, "/cu130") {
+			return errors.New("the installed CUDA engine needs a compatible NVIDIA driver")
+		}
 	}
 	uv, err := installUV(ctx, p)
 	if err != nil {
@@ -89,8 +109,8 @@ func InstallTorch(ctx context.Context, p *Progress) error {
 			return err
 		}
 	}
-	p.step("Installing PyTorch " + torchVersion + " (a few GB)")
-	args := []string{"pip", "install", "torch==" + torchVersion, "torchvision"}
+	p.step("Installing PyTorch " + version + " (a few GB)")
+	args := []string{"pip", "install", "torch==" + version, "torchvision"}
 	if index != "" {
 		args = append(args, "--index-url", index)
 	}
@@ -102,17 +122,25 @@ func InstallTorch(ctx context.Context, p *Progress) error {
 		return err
 	}
 	p.step("Installing ComfyUI's engine dependencies")
-	if err := run(ctx, p, env, uv, "pip", "install", "-r", req); err != nil {
+	if err := run(ctx, p, env, uv, "pip", "install", "torch=="+version, "-r", req); err != nil {
 		return err
 	}
 	if err := pyworker.Sync(dir); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "version"), []byte(TorchVersion+"\n"), 0o644); err != nil {
+	if err := run(ctx, p, env, uv, "pip", "check"); err != nil {
 		return err
 	}
-	p.step("Installed the PyTorch backend (" + TorchVersion + ")")
-	return nil
+	label := fmt.Sprintf("ComfyUI %s · PyTorch %s", comfyCommit[:10], version)
+	if err := os.WriteFile(filepath.Join(dir, "version"), []byte(label+"\n"), 0o644); err != nil {
+		return err
+	}
+	if strings.HasSuffix(index, "/cu130") {
+		if err := os.WriteFile(filepath.Join(dir, "cuda"), []byte("cu130"), 0600); err != nil {
+			return err
+		}
+	}
+	return probe(ctx, "torch", dir, label, p)
 }
 
 // torchIndex is the PyTorch wheel index for this computer ("" is PyPI,
@@ -136,8 +164,12 @@ func torchIndex(p *Progress) (string, error) {
 	}
 }
 
+var uvMu sync.Mutex
+
 // installUV puts the pinned uv in the tools folder and returns its path.
 func installUV(ctx context.Context, p *Progress) (string, error) {
+	uvMu.Lock()
+	defer uvMu.Unlock()
 	a, ok := uvAssets[runtime.GOOS+"/"+runtime.GOARCH]
 	if !ok {
 		return "", fmt.Errorf("the PyTorch backend isn't available for %s/%s", runtime.GOOS, runtime.GOARCH)

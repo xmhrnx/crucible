@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"image"
@@ -50,6 +51,8 @@ func Launch() error {
 			client.Kill()
 		}
 	}
+	ctx, stopChecks := context.WithCancel(context.Background())
+	defer stopChecks()
 	app := giode.New(giode.Config{
 		Title:           appinfo.Name,
 		Size:            image.Pt(1440, 900),
@@ -67,7 +70,7 @@ func Launch() error {
 		OnFileDrop: func(paths []string) { root.dropFiles(paths) },
 		// Stop the engine with the window, whatever it is doing, so it can't
 		// keep the GPU busy after the app is gone.
-		OnShutdown: killWorker,
+		OnShutdown: func() { stopChecks(); killWorker() },
 		OnBeforeClose: func() {
 			// Giode exits from the window loop without returning from Run.
 			if err := root.s.FlushEditor(); err != nil {
@@ -143,6 +146,7 @@ func Launch() error {
 		if _, err := sdcpp.LibraryDir(); err != nil {
 			s.Install(store.EngineSDCpp)
 		}
+		s.WatchEngines(ctx)
 		if cfg.KeepWorkerAlive {
 			runner.StartWorker()
 		}

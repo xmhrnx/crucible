@@ -14,22 +14,23 @@ import (
 
 // Screen is the Settings screen.
 type Screen struct {
-	s         *store.Store
-	scroll    *giode.ScrollElement
-	output    *giode.ButtonElement
-	beside    *giode.SwitchElement
-	addFolder *giode.ButtonElement
-	themeSeg  *giode.SegmentedElement
-	threads   *giode.NumberInputElement
-	keepAlive *giode.SwitchElement
-	idle      *giode.SelectElement
-	mcp       *giode.SwitchElement
-	restart   *giode.ButtonElement
-	engines   []*engineRow
-	downloads *downloadsSection
-	updates   *updateSection
-	web       *webSection
-	enginesAt *giode.ButtonElement
+	s            *store.Store
+	scroll       *giode.ScrollElement
+	output       *giode.ButtonElement
+	beside       *giode.SwitchElement
+	addFolder    *giode.ButtonElement
+	themeSeg     *giode.SegmentedElement
+	threads      *giode.NumberInputElement
+	keepAlive    *giode.SwitchElement
+	idle         *giode.SelectElement
+	mcp          *giode.SwitchElement
+	restart      *giode.ButtonElement
+	engines      []*engineRow
+	downloads    *downloadsSection
+	updates      *updateSection
+	web          *webSection
+	enginesAt    *giode.ButtonElement
+	checkEngines *giode.ButtonElement
 }
 
 // New builds the screen.
@@ -120,6 +121,7 @@ func New(s *store.Store) *Screen {
 	if mlxenv.Supported() {
 		sc.engines = append(sc.engines, <newEngineRow s={s} engine={store.EngineMLX} />)
 	}
+	sc.checkEngines = <components.NewButton kind={components.ButtonSecondary} label="Check now" icon="refresh" onClick={s.CheckEngines} />
 	sc.enginesAt = <components.NewButton
 		               kind={components.ButtonGhost}
 		               label="Open folder"
@@ -134,6 +136,16 @@ func New(s *store.Store) *Screen {
 
 func (sc *Screen) content() giode.Element {
 	s, cfg, r := sc.s, sc.s.Settings, sc.s.Runner
+	checking := false
+	for _, c := range s.EngineChecks {
+		checking = checking || c.Checking
+	}
+	sc.checkEngines.Disabled(checking)
+	if checking {
+		sc.checkEngines.Label("Checking…")
+	} else {
+		sc.checkEngines.Label("Check now")
+	}
 	threads := "Threads for CPU work; 0 uses one per physical core."
 	return <stack style={{Width: -1, Gap: theme.Gap4, MaxWidth: 860, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}}}>
 		       <sc.updates.View />
@@ -167,7 +179,11 @@ func (sc *Screen) content() giode.Element {
 		       <components.Section title="Appearance" trailing={nil}>
 			       <settingRow title="Theme" desc="Dark suits judging images; light is easier in bright rooms." control={sc.themeSeg} />
 		       </components.Section>
-		       <components.Section title="Engines" trailing={sc.enginesAt}>
+		       <components.Section title="Engines" trailing={<row style={{Gap: 8, Align: giode.AlignCenter}}>
+			                                                     {sc.enginesAt}
+			                                                     {sc.checkEngines}
+		                                                     </row>}>
+			       <text style={theme.Caption()}>Crucible checks installed engines at startup and daily. Updates run a compatibility test before switching versions.</text>
 			       {...sc.engineViews()}
 		       </components.Section>
 		       <components.Section title="Worker" trailing={sc.restart}>

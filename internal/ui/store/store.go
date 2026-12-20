@@ -53,7 +53,8 @@ type Store struct {
 	// Painting is set while the stage paints the mask.
 	Painting bool
 	// Installs are the engine installs started this session, by engine.
-	Installs map[string]*InstallTask
+	Installs     map[string]*InstallTask
+	EngineChecks map[string]*EngineCheck
 	// Prompts is what the Prompts screen edits.
 	Prompts PromptsTarget
 	// OnHistory runs when the History screen opens, with the selected

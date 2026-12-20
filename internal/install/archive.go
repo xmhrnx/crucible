@@ -60,10 +60,13 @@ func unzip(src, dest string, strip int, flat bool, keep func(name string) bool) 
 			return err
 		}
 		if f.Mode()&os.ModeSymlink != 0 && runtime.GOOS != "windows" {
-			target, err := io.ReadAll(rc)
+			target, err := io.ReadAll(io.LimitReader(rc, 4096))
 			rc.Close()
 			if err != nil {
 				return err
+			}
+			if len(target) >= 4096 || !filepath.IsLocal(string(target)) || flat && filepath.Base(string(target)) != string(target) {
+				return fmt.Errorf("unexpected archive link %q", f.Name)
 			}
 			os.Remove(out)
 			if err := os.Symlink(string(target), out); err != nil {

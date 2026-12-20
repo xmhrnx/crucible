@@ -41,8 +41,22 @@ The app downloads and installs the engines it runs; nothing is compiled and no s
   including 2.1). The worker is `pyworker/crucible_mlx`. See
   [The MLX backend](docs/manifest.md#the-mlx-backend).
 
-Settings → Engines shows what's installed, its progress while installing, and reinstalls or updates
-any engine. Engines go in `%LocalAppData%\Crucible\engines` on Windows,
+**Settings → Engines** checks installed desktop engines on startup and every 24 hours
+while Crucible is open. Use **Check now** to refresh the list. Checks read release metadata
+from GitHub for stable-diffusion.cpp and PyPI for PyTorch, mflux and MLX. Downloads start
+when you click **Update**. A custom engine folder selected through an environment variable
+stays under your control.
+
+- The sd.cpp updater checks the native header, platform, accelerator and archive checksums.
+  It can offer an earlier compatible release when the newest release changes the interface.
+- PyTorch updates retain Crucible's ComfyUI and GGUF revisions. On Apple Silicon,
+  the MLX updater pairs mflux with a compatible MLX wheel.
+- Crucible installs each candidate separately and tests the worker before switching.
+  A running job can finish on the old worker. If an update fails or you cancel, the existing
+  installation stays selected. **Roll back** restores the preceding installation if a model
+  has trouble with an update. Allow disk space for both versions.
+
+Android and iOS receive the native engine with the app. Desktop engines go in `%LocalAppData%\Crucible\engines` on Windows,
 `~/Library/Application Support/Crucible/engines` on macOS and `~/.local/share/crucible/engines` on
 Linux (`CRUCIBLE_ENGINES_DIR` overrides it). Jobs on different backends can share a queue; the app
 switches workers between them. `examples/minimax-h3-image-torch.json` is MiniMax H3 Image on the

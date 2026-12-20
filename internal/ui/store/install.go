@@ -56,15 +56,23 @@ func (s *Store) Installing(engine string) bool {
 	return t != nil && t.Running
 }
 
-// Install downloads and installs an engine in the background. The worker
-// restarts on the new stable-diffusion.cpp; jobs waiting for an engine
-// start when it's in place.
+// Install uses the version shipped in the app's install plan. Online
+// updates are separate so a network check never changes a first install.
 func (s *Store) Install(engine string) {
-	if s.Installing(engine) {
-		return
+	switch engine {
+	case EngineTorch:
+		s.installEngine(engine, install.InstallTorch)
+	case EngineMLX:
+		s.installEngine(engine, install.InstallMLX)
+	case EngineSDCpp:
+		s.installEngine(engine, func(ctx context.Context, p *install.Progress) error {
+			return install.InstallSDCpp(ctx, "", p)
+		})
 	}
-	if engine != EngineSDCpp && !s.Runner.StopEngine(engine) {
-		s.Toast(giode.ToastWarning, "Wait for the running %s job to finish, then install again.", EngineName(engine))
+}
+
+func (s *Store) installEngine(engine string, apply func(context.Context, *install.Progress) error) {
+	if s.Installing(engine) {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -89,15 +97,8 @@ func (s *Store) Install(engine string) {
 		},
 	}
 	go func() {
-		var err error
-		switch engine {
-		case EngineTorch:
-			err = install.InstallTorch(ctx, p)
-		case EngineMLX:
-			err = install.InstallMLX(ctx, p)
-		default:
-			err = install.InstallSDCpp(ctx, "", p)
-		}
+		defer cancel()
+		err := apply(ctx, p)
 		post(func() { s.installDone(t, err) })
 	}()
 }
@@ -111,15 +112,18 @@ func (s *Store) installDone(t *InstallTask, err error) {
 	name := EngineName(t.Engine)
 	backend := t.Engine
 	if err != nil {
+		if s.EngineChecks[backend] == nil {
+			s.checkEngine(backend)
+		}
 		s.Toast(giode.ToastError, "Installing %s failed: %v", name, err)
 		s.Runner.EngineReady(backend, fmt.Errorf("installing %s failed: %w", name, err))
 		return
 	}
 	t.Step = "Installed in " + FormatDuration(time.Since(t.Started))
 	s.Toast(giode.ToastSuccess, "%s is installed", name)
-	if t.Engine == EngineSDCpp && s.Runner.Client.Alive() {
-		s.Runner.RestartWorker() // load the new library
-	}
+	delete(s.EngineChecks, backend)
+	s.checkEngine(backend)
+	s.Runner.EngineChanged(backend)
 	s.Runner.EngineReady(backend, nil)
 }
 

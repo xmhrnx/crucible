@@ -35,6 +35,16 @@ def main():
     from .engine import Engine
     import comfy.model_management as mm
 
+    if os.environ.get("CRUCIBLE_ENGINE_PROBE") == "1":
+        import torchvision
+        import comfyui_gguf.nodes
+        from . import conditioning, loading
+        if torch.__version__.split("+")[0] != opts.version.split()[-1]:
+            raise RuntimeError("Resolved PyTorch version does not match the requested version")
+        if os.path.exists(os.path.join(os.path.dirname(opts.comfy), "..", "cuda")) and not torch.cuda.is_available():
+            raise RuntimeError("CUDA is unavailable in the candidate PyTorch build")
+        torch.ones(1, device=mm.get_torch_device()).sum().item()
+
     engine = Engine(emitter)
     work = queue.Queue()
     current = {"id": None}

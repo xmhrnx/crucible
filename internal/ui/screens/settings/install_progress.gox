@@ -1,0 +1,43 @@
+package settings
+
+import (
+	"fmt"
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// installProgress shows an install's step, bytes and latest output.
+func installProgress(t *store.InstallTask) giode.Element {
+	if !t.Running {
+		if t.Err != nil {
+			return <text style={{FontSize: theme.SizeXS, Color: theme.Danger}}>{"Install failed: " + t.Err.Error()}</text>
+		}
+		return <text style={{FontSize: theme.SizeXS, Color: theme.Success}}>{t.Step}</text>
+	}
+	step := t.Step
+	frac := 0.0
+	if t.Total > 0 {
+		frac = float64(t.Done) / float64(t.Total)
+		step += fmt.Sprintf(" · %s of %s", mib(t.Done), mib(t.Total))
+	} else if t.Done > 0 {
+		step += " · " + mib(t.Done)
+	}
+	n := len(t.Lines)
+	return <stack style={{Width: -1, Gap: 6, Padding: giode.UniformInset(10), Background: theme.Sunken, BorderRadius: theme.RadiusMD}}>
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Text}}>{step}</text>
+		       <components.ProgressBar label={t.Step} fraction={frac} height={4} />
+		       <visible if={n > 0}>
+			       <text style={theme.Mono(11, giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})}>{t.Lines[n-1]}</text>
+		       </visible>
+	       </stack>
+}
+
+func mib(n int64) string {
+	if n >= 1<<30 {
+		return fmt.Sprintf("%.2f GB", float64(n)/(1<<30))
+	}
+	return fmt.Sprintf("%.0f MB", float64(n)/(1<<20))
+}

@@ -56,6 +56,9 @@ func glibcVersion() string {
 		return ""
 	}
 	f := strings.Fields(out)
+	if len(f) == 0 {
+		return ""
+	}
 	return f[len(f)-1]
 }
 
