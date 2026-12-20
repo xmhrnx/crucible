@@ -13,6 +13,8 @@ var llmEncoders = map[string]string{
 	"hunyuan-video-1.5": "Qwen2.5-VL 7B",
 	"qwen-image":        "Qwen2.5-VL 7B (Qwen-Image) or Qwen3-VL 8B (Qwen-Image 2.1)",
 	"qwen-image-edit":   "Qwen2.5-VL 7B",
+	"minimax-h3":        "Qwen3-VL 32B (MiniMax H3)",
+	"minimax-h3-ref2va": "Qwen3-VL 32B (MiniMax H3)",
 	"minimax-h3-image":  "qwen3vl_32b_minimax_h3 (or Qwen3-VL 4B/8B with a text connector)",
 }
 

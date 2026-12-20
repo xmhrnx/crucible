@@ -22,6 +22,8 @@ import (
 
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp" // decode uploads
+
+	"crucible/internal/jobs"
 )
 
 // maxFileIDs bounds the id table; previews add an id per step. Past it the
@@ -83,10 +85,10 @@ func (t *fileTable) path(id string) (string, bool) {
 // idOf extracts the id from a URL made by URL.
 func idOf(url string) string { return strings.TrimPrefix(url, "/files/") }
 
-// maxUpload is the largest image a browser may upload.
+// maxUpload is the largest file a browser may upload.
 const maxUpload = 64 << 20
 
-// uploadStore keeps images uploaded from browsers for the session.
+// uploadStore keeps files uploaded from browsers for the session.
 type uploadStore struct {
 	dir  string
 	mu   sync.Mutex
@@ -100,10 +102,17 @@ func newUploadStore(dir string) *uploadStore {
 // errNotImage rejects uploads that don't decode as an image.
 var errNotImage = errors.New("not a PNG, JPEG or WebP image")
 
-// save stores an uploaded image under a random name, keeping its format.
-func (u *uploadStore) save(r io.ReadSeeker, length int64) (id, path string, size image.Point, err error) {
+// save stores an uploaded file under a random name, keeping its format.
+func (u *uploadStore) save(r io.ReadSeeker, length int64, name, kind string) (id, path string, size image.Point, err error) {
 	if length > maxUpload {
-		return "", "", size, fmt.Errorf("images up to %d MB only", maxUpload>>20)
+		return "", "", size, fmt.Errorf("files up to %d MB only", maxUpload>>20)
+	}
+	if kind == "video" || kind == "audio" {
+		ext := strings.ToLower(filepath.Ext(name))
+		if !jobs.AcceptsMedia(kind, name) || !mediaHeader(r, ext) {
+			return "", "", size, fmt.Errorf("unsupported %s file", kind)
+		}
+		return u.store(r, length, ext, size)
 	}
 	cfg, format, err := image.DecodeConfig(r)
 	if err != nil {
@@ -113,6 +122,36 @@ func (u *uploadStore) save(r io.ReadSeeker, length int64) (id, path string, size
 	if ext == "" {
 		return "", "", size, errNotImage
 	}
+	return u.store(r, length, ext, image.Pt(cfg.Width, cfg.Height))
+}
+
+// Check container signatures before saving browser uploads. The worker
+// checks the actual streams and dimensions while decoding with FFmpeg.
+func mediaHeader(r io.Reader, ext string) bool {
+	var h [12]byte
+	if _, err := io.ReadFull(r, h[:]); err != nil {
+		return false
+	}
+	switch ext {
+	case ".mp4", ".m4a", ".mov":
+		return string(h[4:8]) == "ftyp" || (ext == ".mov" && (string(h[4:8]) == "wide" || string(h[4:8]) == "moov" || string(h[4:8]) == "mdat"))
+	case ".mkv", ".webm":
+		return string(h[:4]) == "\x1a\x45\xdf\xa3"
+	case ".wav", ".avi", ".webp":
+		return string(h[:4]) == "RIFF" && string(h[8:12]) == map[string]string{".avi": "AVI ", ".wav": "WAVE", ".webp": "WEBP"}[ext]
+	case ".mp3", ".aac":
+		return string(h[:3]) == "ID3" || (h[0] == 0xff && h[1]&0xe0 == 0xe0)
+	case ".ogg", ".opus":
+		return string(h[:4]) == "OggS"
+	case ".flac":
+		return string(h[:4]) == "fLaC"
+	case ".gif":
+		return string(h[:6]) == "GIF89a" || string(h[:6]) == "GIF87a"
+	}
+	return false
+}
+
+func (u *uploadStore) store(r io.ReadSeeker, length int64, ext string, size image.Point) (id, path string, _ image.Point, err error) {
 	b := make([]byte, 12)
 	if _, err := rand.Read(b); err != nil {
 		return "", "", size, err
@@ -137,7 +176,7 @@ func (u *uploadStore) save(r io.ReadSeeker, length int64) (id, path string, size
 	u.mu.Lock()
 	u.byID[id] = path
 	u.mu.Unlock()
-	return id, path, image.Pt(cfg.Width, cfg.Height), nil
+	return id, path, size, nil
 }
 
 // register makes an existing file usable as an upload.

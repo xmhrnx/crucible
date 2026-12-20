@@ -18,7 +18,8 @@ func writeVideoPreset(out string, base *manifest.Manifest, t Tier, size string, 
 	// Let the runtime move individual phases as needed. Forcing all weights
 	// into RAM would rule out GPUs with lots of VRAM and modest system RAM.
 	o.OffloadParamsToCPU = false
-	o.KeepVAEOnCPU = hw.Unified
+	h3 := m.Components.AudioVAE != nil
+	o.KeepVAEOnCPU = hw.Unified || (h3 && hw.VRAM < 12<<30)
 	var encoders int64
 	for _, enc := range m.Components.TextEncoders {
 		encoders += enc.Download.Size
@@ -30,10 +31,14 @@ func writeVideoPreset(out string, base *manifest.Manifest, t Tier, size string, 
 	w, h := wh(size)
 	var report fit.Report
 	var frames int
-	for _, frames = range []int{engine.DefaultVideoFrames, 17, 9} {
+	lengths := []int{engine.DefaultVideoFrames, 17, 9}
+	if h3 {
+		lengths = []int{engine.H3Frames, 39, 22}
+	}
+	for _, frames = range lengths {
 		report = fit.CheckClip(m, "", hw, w, h, frames)
 		// Keep at least 17 frames unless even that would exceed memory.
-		if report.Worst != fit.Error && (frames == 17 || (report.Diffusion <= report.GPU && !hasTightRAM(report))) {
+		if report.Worst != fit.Error && (frames == lengths[1] || (report.Diffusion <= report.GPU && !hasTightRAM(report))) {
 			break
 		}
 	}
@@ -52,6 +57,9 @@ func writeVideoPreset(out string, base *manifest.Manifest, t Tier, size string, 
 		case "fps":
 			p.Options = append(p.Options, fmt.Sprintf("%v fps", input.Default))
 		}
+	}
+	if h3 {
+		p.Options = append(p.Options, fmt.Sprintf("%v fps", m.Fixed["fps"]), "stereo audio")
 	}
 	if o.FlashAttention {
 		p.Options = append(p.Options, "flash attention")

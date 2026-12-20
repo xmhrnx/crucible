@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "id": "minimax-h3-fl2va-apple-96gb",
+  "name": "MiniMax H3 · Text or keyframes with audio · Apple M-series 96 GB",
+  "description": "Apple M-series with 96 GB unified memory · 56 frames · Estimated fit — Fits in GPU memory. Generate 24 fps video with stereo sound. Requires FFmpeg (libx264 and AAC) and FFprobe.",
+  "architecture": "minimax-h3",
+  "backend": "sdcpp",
+  "tasks": [
+    "txt2vid",
+    "img2vid"
+  ],
+  "components": {
+    "diffusion_model": {
+      "download": {
+        "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/minimax_h3_fl2va-Q4_K_M.gguf",
+        "sha256": "a25ee3184dd56e7fc5c8db1508d2e48a7e3c92919b516935c6059e4228e16107",
+        "size": 18779848448
+      }
+    },
+    "vae": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors",
+        "sha256": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522",
+        "size": 5207808496
+      }
+    },
+    "text_encoders": [
+      {
+        "role": "llm",
+        "download": {
+          "url": "https://huggingface.co/leejet/MiniMax-H3-GGUF/resolve/main/qwen3vl_32b_minimax_h3-Q4_K_M.gguf",
+          "sha256": "11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc",
+          "size": 18218065024
+        }
+      }
+    ],
+    "audio_vae": {
+      "download": {
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
+        "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+        "size": 605254808
+      }
+    }
+  },
+  "engine_options": {
+    "flash_attention": true,
+    "keep_vae_on_cpu": true,
+    "rng": "cpu"
+  },
+  "fixed": {
+    "fps": 24
+  },
+  "inputs": [
+    {
+      "id": "init",
+      "type": "image",
+      "bind": "init_image",
+      "label": "First frame",
+      "optional": true,
+      "modes": [
+        "single",
+        "batch"
+      ]
+    },
+    {
+      "id": "end",
+      "type": "image",
+      "bind": "end_image",
+      "label": "Last frame",
+      "help": "Optional. Add a first frame to use this.",
+      "optional": true,
+      "modes": [
+        "single"
+      ],
+      "default_mode": "single"
+    },
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "help": "Describe the motion, voices, sound effects and music. Leave both frames empty for text to video.",
+      "multiline": true,
+      "placeholder": "Describe the scene, motion and soundtrack…"
+    },
+    {
+      "id": "video_frames",
+      "type": "int",
+      "bind": "video_frames",
+      "label": "Frames at 24 fps",
+      "help": "5, 22, 39, 56, 73… frames. 56 frames give 2.33 seconds of video.",
+      "default": 56,
+      "min": 5,
+      "max": 158,
+      "step": 17
+    },
+    {
+      "id": "flow_shift",
+      "type": "float",
+      "bind": "flow_shift",
+      "label": "Flow shift",
+      "advanced": true,
+      "default": 12,
+      "min": 0.1,
+      "max": 30,
+      "step": 0.1
+    },
+    {
+      "id": "negative",
+      "type": "text",
+      "bind": "negative_prompt",
+      "label": "Negative prompt",
+      "advanced": true,
+      "multiline": true
+    },
+    {
+      "id": "steps",
+      "type": "int",
+      "bind": "sample_steps",
+      "label": "Steps",
+      "default": 20,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "id": "cfg",
+      "type": "float",
+      "bind": "cfg_scale",
+      "label": "CFG scale",
+      "default": 1,
+      "min": 1,
+      "max": 20,
+      "step": 0.1
+    },
+    {
+      "id": "sampler",
+      "type": "enum",
+      "bind": "sample_method",
+      "label": "Sampler",
+      "default": "euler",
+      "options": [
+        "euler",
+        "euler_a",
+        "er_sde",
+        "dpm++2m",
+        "dpm++2m_sde",
+        "res_multistep",
+        "heun",
+        "lcm"
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "enum",
+      "bind": "scheduler",
+      "label": "Scheduler",
+      "advanced": true,
+      "default": "default",
+      "options": [
+        "default",
+        "karras",
+        "exponential",
+        "sgm_uniform",
+        "beta",
+        "kl_optimal",
+        "simple"
+      ]
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "default": "864x480",
+      "options": [
+        "864x480",
+        "480x864",
+        "512x512",
+        "1280x704",
+        "704x1280"
+      ],
+      "multiple_of": 32
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1,
+      "seed_modes": [
+        "random",
+        "fixed",
+        "increment"
+      ]
+    },
+    {
+      "id": "loras",
+      "type": "lora_stack",
+      "bind": "loras",
+      "label": "LoRAs",
+      "max": 4,
+      "allow_external": true,
+      "strength": {
+        "min": -2,
+        "max": 2,
+        "step": 0.05
+      }
+    }
+  ]
+}

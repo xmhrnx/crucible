@@ -40,7 +40,7 @@ func Semantic(m *Manifest) Issues {
 		return is
 	}
 	for _, task := range m.Tasks {
-		if (task == "txt2vid" || task == "img2vid") != caps.Video || (caps.NativeOnly && !slices.Contains(caps.Tasks, task)) {
+		if (task == "txt2vid" || task == "img2vid" || task == "ref2vid") != caps.Video || (caps.NativeOnly && !slices.Contains(caps.Tasks, task)) {
 			is.add(Error, "/tasks", "%s does not support %s", caps.Label, task)
 		}
 	}
@@ -79,6 +79,12 @@ func Semantic(m *Manifest) Issues {
 // checkDistilled warns when a distilled model's required settings are
 // changed or left editable: other values give broken images.
 func checkDistilled(is *Issues, m *Manifest, caps engine.Capability) {
+	if caps.Audio {
+		if fps, ok := m.Fixed["fps"]; ok && fmt.Sprint(fps) != "24" {
+			is.add(Error, "/fixed/fps", "MiniMax H3 runs at 24 fps")
+		}
+		return
+	}
 	for k, want := range caps.Fixed {
 		if got, ok := m.Fixed[k]; ok {
 			if fmt.Sprint(got) != fmt.Sprint(want) {
@@ -104,6 +110,14 @@ func checkComponents(is *Issues, m *Manifest, caps engine.Capability) {
 	}
 	if c.Model == nil && c.DiffusionModel == nil && !mlx {
 		is.add(Error, "/components", "needs model or diffusion_model")
+	}
+	if a := c.AudioVAE; a != nil {
+		if !caps.Audio || a.Optional {
+			is.add(Error, "/components/audio_vae", "audio_vae is a required component for audio-video models only")
+		}
+		checkFileRefs(is, "/components/audio_vae", a.Path, a.Download, a.Variants)
+	} else if caps.Audio {
+		is.add(Error, "/components/audio_vae", "%s requires an audio VAE", caps.Label)
 	}
 	if len(c.VAE.Items) > max(caps.VAECount, 1) {
 		is.add(Error, "/components/vae", "%s takes %d VAE file(s), got %d", caps.Label, caps.VAECount, len(c.VAE.Items))

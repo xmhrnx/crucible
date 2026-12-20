@@ -65,18 +65,37 @@ func (s *Store) RecordForm(rec jobs.Record) (*Form, error) {
 	return f, nil
 }
 
-// UseAsInput replaces only the active image. The file may come from a
+// UseAsInput replaces the active image or appends a video reference. The file may come from a
 // different model or a manifest that no longer exists.
 func (s *Store) UseAsInput(path string) error {
 	f := s.ActiveForm()
 	if f == nil {
 		return fmt.Errorf("choose a model with an image input first")
 	}
+	if IsVideo(path) {
+		for _, in := range f.Manifest.Inputs {
+			if in.Bind.First() != "ref_videos" {
+				continue
+			}
+			iv, _ := f.Values[in.ID].(jobs.ImageValue)
+			if in.MaxRefs > 0 && len(iv.Paths) >= in.MaxRefs {
+				return fmt.Errorf("up to %d video references", in.MaxRefs)
+			}
+			iv.Mode = engine.ModeMultiRef
+			iv.Paths = append(slices.Clone(iv.Paths), path)
+			f.Set(in.ID, iv)
+			f.Rev++
+			s.Viewing, s.Painting = "", false
+			s.Go(ScreenRun)
+			return nil
+		}
+		return fmt.Errorf("choose a model with a video reference input first")
+	}
 	in, ok := f.ImageInput()
 	if !ok {
 		return fmt.Errorf("%s has no image input", f.Manifest.Name)
 	}
-	if path == "" || IsVideo(path) {
+	if path == "" {
 		return fmt.Errorf("choose an image to use as input")
 	}
 	iv := f.Images()

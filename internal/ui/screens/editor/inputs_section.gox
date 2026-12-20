@@ -50,6 +50,11 @@ func newInput(d *Draft, typ string) manifest.Input {
 	for n := 2; idTaken(d.M, in.ID); n++ {
 		in.ID = fmt.Sprintf("%s_%d", base, n)
 	}
+	if typ == manifest.TypeAudio || typ == manifest.TypeVideo {
+		in.Modes = []engine.Mode{engine.ModeMultiRef}
+		in.DefaultMode = engine.ModeMultiRef
+		in.MaxRefs = caps.MaxRefs
+	}
 	if typ == manifest.TypeMask {
 		for _, x := range d.M.Inputs {
 			if x.Type == manifest.TypeImage {

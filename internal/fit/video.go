@@ -9,10 +9,17 @@ import (
 // the first. Reserve 2 GiB for fixed buffers and half a GiB per latent step
 // per output megapixel. This is a planning allowance with flash attention,
 // not a measured peak. Allow for a full 128-channel fp16 decode buffer too.
-func (r *Report) checkVideo(hw hwinfo.Info, opts engine.Options, te, dit, vae phase, mp float64, frames int) {
+func (r *Report) checkVideo(hw hwinfo.Info, opts engine.Options, te, dit, vae phase, mp float64, frames int, audio bool) {
 	steps := 1 + (frames-1)/4
 	work := int64((2 + 0.5*mp*float64(steps)) * gb)
 	decode := gb + int64(mp*1e6*float64(frames)*128*2)
+	if audio {
+		// H3 packs audio with the visual sequence. Budget an extra
+		// attention group and stereo decode workspace for the base clip.
+		work += 2 * gb
+		decode += gb / 2
+		r.add(Info, "Audio and video estimate", "Includes both VAEs. Additional reference media increases peak memory.")
+	}
 	r.Diffusion = dit.weights + work
 	vae.onCPU = vae.onCPU || hw.Unified // 3D VAE on Metal
 	var cpuWeights int64

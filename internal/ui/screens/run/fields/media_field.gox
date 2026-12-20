@@ -1,0 +1,102 @@
+package fields
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+type mediaField struct {
+	c           Ctx
+	add, folder *giode.ButtonElement
+}
+
+func newMediaField(c Ctx) Field {
+	f := &mediaField{c: c}
+	f.add = <components.NewButton
+		        kind={components.ButtonSecondary}
+		        icon="plus"
+		        label={"Add " + c.In.Type}
+		        onClick={func() { c.S.PickFiles(jobs.MediaExtensions(c.In.Type), true, f.addPaths) }}
+	        />
+	if c.In.Type == manifest.TypeVideo {
+		f.folder = <components.NewButton
+			           kind={components.ButtonSecondary}
+			           icon="folder-open"
+			           label="Frame folder"
+			           onClick={func() {
+				           c.S.PickFolder("Select frames in filename order", func(path string) {
+					           if path != "" {
+						           f.addPaths([]string{path})
+					           }
+				           })
+			           }}
+		           />
+	}
+	return f
+}
+
+func (f *mediaField) files() jobs.ImageValue {
+	v, _ := f.c.F.Values[f.c.In.ID].(jobs.ImageValue)
+	v.Paths = slices.Clone(v.Paths)
+	return v
+}
+
+func (f *mediaField) addPaths(paths []string) {
+	v := f.files()
+	for _, path := range paths {
+		st, err := os.Stat(path)
+		folder := err == nil && st.IsDir() && f.c.In.Type == manifest.TypeVideo
+		if !folder && !jobs.AcceptsMedia(f.c.In.Type, path) {
+			f.c.S.Toast(giode.ToastWarning, "Unsupported file %s", filepath.Base(path))
+			continue
+		}
+		if n := f.c.In.MaxRefs; n > 0 && len(v.Paths) >= n {
+			f.c.S.Toast(giode.ToastWarning, "Up to %d files", n)
+			break
+		}
+		v.Paths = append(v.Paths, path)
+	}
+	f.c.F.Set(f.c.In.ID, v)
+}
+
+func (f *mediaField) View() giode.Element {
+	var rows []giode.Element
+	value, _ := f.c.F.Values[f.c.In.ID].(jobs.ImageValue)
+	for i, path := range value.Paths {
+		name := fmt.Sprintf("%d · %s", i+1, filepath.Base(path))
+		rows = append(rows, <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			                    <components.DragHandle list={f} id={i} label={name} move={func(slot int) {
+				                    v := f.files()
+				                    giode.MoveItem(v.Paths, i, slot)
+				                    f.c.F.Set(f.c.In.ID, v)
+			                    }} />
+			                    <text style={{FlexGrow: 1, Color: theme.Text, FontSize: theme.SizeSM, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{name}</text>
+			                    <components.TextLink scope={f} key={i} label="Remove" onClick={func() {
+				                    v := f.files()
+				                    if i < len(v.Paths) {
+					                    v.Paths = slices.Delete(v.Paths, i, i+1)
+					                    f.c.F.Set(f.c.In.ID, v)
+				                    }
+			                    }} />
+		                    </row>)
+	}
+	return <frame c={f.c} control={<stack style={{Width: -1, Gap: theme.Gap2}}>
+		                               <components.ReorderList list={f} gap={theme.Gap2}>{...rows}</components.ReorderList>
+		                               <dropZone key={f.c.F.Path + "/" + f.c.In.ID} onFiles={f.addPaths} content={func(over bool) giode.Element {
+			                               return <dropSurface over={over} title={"Drop " + f.c.In.Type + " files here"} hint="Drag files into reference order" />
+		                               }} />
+		                               <row style={{Width: -1, Gap: theme.Gap2, Wrap: giode.WrapWrap}}>
+			                               {f.add}
+			                               <visible if={f.folder != nil}>{f.folder}</visible>
+		                               </row>
+	                               </stack>} />
+}

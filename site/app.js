@@ -13,7 +13,8 @@ const VENDORS = {
   intel: { label: "Intel Arc", color: "var(--intel)", api: "Vulkan" },
   apple: { label: "Apple M-series", color: "var(--apple)", api: "Metal" },
 };
-const ROLES = { model: "checkpoint", diffusion_model: "diffusion", llm: "text encoder", llm_vision: "vision", t5xxl: "T5 encoder", clip_l: "CLIP-L", clip_vision: "CLIP Vision", vae: "VAE" };
+const ROLES = {
+  audio_vae: "Audio VAE", model: "checkpoint", diffusion_model: "diffusion", llm: "text encoder", llm_vision: "vision", t5xxl: "T5 encoder", clip_l: "CLIP-L", clip_vision: "CLIP Vision", vae: "VAE" };
 
 const $ = (s, el = document) => el.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -232,7 +233,13 @@ function renderPreset(m, t) {
   }
 
   if (state.type === "video") {
-    notes.push(el("li", { style: "--v:var(--steel)" },
+    if (m.id.startsWith("minimax-h3-")) {
+      const inputs = m.id.endsWith("fl2va")
+        ? "Start with text, add a first frame, or supply both first and last frames."
+        : "Combine images, videos and audio. Keep each video’s sound or add a replacement track.";
+      notes.push(el("li", { style: "--v:var(--steel)" },
+        el("b", {}, "Video with stereo audio"), el("span", {}, inputs + " Requires a desktop build with H3 video support, FFmpeg (libx264 and AAC) and FFprobe.")));
+    } else notes.push(el("li", { style: "--v:var(--steel)" },
       el("b", {}, "MP4 export"), el("span", {}, "Install FFmpeg with libx264 on your PATH. Longer clips and higher resolutions need more memory.")));
   }
   const title = `${m.name} · ${ven.label} ${t.vram} GB`;

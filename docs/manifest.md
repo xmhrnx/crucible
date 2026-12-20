@@ -58,7 +58,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `description` | string | no | `""` | One line under the name in the library. |
 | `architecture` | string | yes | | Which model family this is; one of the keys in [Architectures](#architectures). It decides which component roles exist, which `bind` targets are valid, which image modes are offered, and which header checks run on the files. |
 | `backend` | string | no | `"sdcpp"` | Inference backend. `sdcpp` runs the model with stable-diffusion.cpp. `torch` runs it with ComfyUI's engine through PyTorch (CUDA on NVIDIA, MPS on Apple Silicon), headless, with the same files ComfyUI loads, GGUF included (set it up with `scripts/get-torch.sh` or `scripts\get-torch.ps1`). With `torch`, `engine_options` other than `model_args` don't apply: ComfyUI manages memory, attention and offloading itself. `mlx` runs it with [mflux](https://github.com/filipstrand/mflux) on Apple Silicon: see [The MLX backend](#the-mlx-backend). |
-| `tasks` | array of string | yes | | What the model is for: any of `generate` (text to image), `edit` (instruction or reference-image editing), `inpaint` (masked regeneration), `txt2vid` (text to video), `img2vid` (image to video). At least one. The library shows them as tags; the run view uses them to pick its layout (an `edit` manifest shows the before/after compare). |
+| `tasks` | array of string | yes | | What the model is for: any of `generate` (text to image), `edit` (instruction or reference-image editing), `inpaint` (masked regeneration), `txt2vid` (text to video), `img2vid` (image to video), `ref2vid` (media references to video). At least one. The library shows them as tags; the run view uses them to pick its layout (an `edit` manifest shows the before/after compare). |
 | `components` | object | yes | | The model files. See [components](#components). |
 | `engine_options` | object | no | all defaults | Options applied when the model is loaded. See [engine_options](#engine_options). |
 | `fixed` | object | no | `{}` | Per-job parameters forced to a value and hidden from the form. See [fixed](#fixed). |
@@ -89,6 +89,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | --- | --- | --- |
 | `model` | [component](#component-object) | A single all-in-one checkpoint (UNet + VAE + text encoders in one file), as SD 1.x and SDXL checkpoints usually are. Use either `model` or `diffusion_model`, as the architecture requires. |
 | `diffusion_model` | [component](#component-object) | The diffusion network alone (UNet or DiT), when the other parts are separate files. Flux and Qwen-Image are distributed this way. |
+| `audio_vae` | component | MiniMax H3 Video requires this separate stereo audio encoder and decoder. |
 | `vae` | component, or array of components | The VAE that turns latents into pixels and back. An array is allowed only for architectures that need more than one. When omitted, the VAE inside `model` is used, if the architecture has one. |
 | `text_encoders` | array of [text encoder](#text-encoder-object) | The text (and vision-language) encoders. Each has a `role`; the roles each architecture needs are in [Architectures](#architectures). |
 | `preview_decoder` | [component](#component-object) | A tiny decoder (TAESD-style) used only for the live preview while sampling. Without it there's no live preview; the final image is unaffected. |
@@ -113,7 +114,7 @@ Everything in [Component object](#component-object), plus:
 
 | Field | Type | Required | What it does |
 | --- | --- | --- | --- |
-| `role` | string | yes | Which encoder this is. Not free text: one of `clip_l`, `clip_g`, `t5xxl`, `llm`, `llm_vision`, `clip_vision`, and only the roles the architecture lists. A duplicate role is an error. |
+| `role` | string | yes | Which encoder this is. Not free text: one of `clip_l`, `clip_g`, `t5xxl`, `llm`, `llm_vision`, `embeddings_connectors`, `clip_vision`, and only the roles the architecture lists. A duplicate role is an error. |
 
 ### LoRA object
 
@@ -420,15 +421,19 @@ valid names when one is wrong.
 | `scheduler` | `enum` | Noise schedule: `default`, `discrete`, `karras`, `exponential`, `ays`, `gits`, `sgm_uniform`, `simple`, `smoothstep`, `kl_optimal`, `beta`, `lcm`, `bong_tangent`, `logit_normal`, `flux`, `flux2`, plus the sigma presets. PyTorch manifests may also use `ddim_uniform` and `linear_quadratic`; there `ays`, `gits`, `smoothstep`, `bong_tangent` and the sigma presets other than `minimax-h3-image` fall back to `simple`, with a warning in the log. |
 | `width`, `height` | `size` | Output size in pixels. |
 | `seed` | `seed` | Noise seed. |
-| `video_frames` | `int` | Frames per video clip, 5–161 in steps of four. Defaults to 33. |
-| `fps` | `int` | Video playback speed, 1–60 frames per second. Defaults to 16. |
+| `video_frames` | `int` | Wan and HunyuanVideo use 5–161 in steps of four (default 33). H3 uses 5–158 in steps of 17 (default 56). |
+| `fps` | `int` | H3 runs at 24 fps. Other video models accept 1–60 fps and default to 16. |
 | `batch_count` | `int` | Images per job, each with the next seed. |
 | `strength` | `float` | How much of the init image is replaced (img2img and inpainting), 0 to 1. |
 | `clip_skip` | `int` | Skip the last CLIP layers (`-1` = model default). |
 | `eta` | `float` | Noise added by ancestral samplers. |
 | `flow_shift` | `float` | Timestep shift for flow-matching models. |
 | `init_image` | `image` | The image to start from. |
-| `ref_images` | `image` | Reference images for edit models. |
+| `end_image` | `image` | Last frame for MiniMax H3 FL2VA, paired with `init_image`. |
+| `ref_images` | `image` | Reference images for edit models and H3 Ref2VA. |
+| `ref_videos` | `video` | Ordered video references for H3 Ref2VA. |
+| `ref_video_audio` | `audio` | Soundtrack replacements in video order. |
+| `ref_audios` | `audio` | Standalone audio references. |
 | `mask` | `mask` | Inpainting mask. |
 | `loras` | `lora_stack` | LoRAs and their strengths. |
 | `sigmas` | `text` | An explicit noise schedule that replaces the scheduler's: descending noise levels ending in 0, one more than the steps (`"14.61, 7.8, 3.5, 1.2, 0"`), or a preset name (`minimax-h3-image`, `qwen-image-2.1-turbo`, …). In `fixed` it may also be an array of numbers. The levels are the model's own sigmas: about 14.6 down to 0 for SD 1.x/SDXL, 1 down to 0 for flow models (Flux, Qwen, SD3). |
@@ -555,6 +560,8 @@ modes are valid. The authoritative table, with sd.cpp field names and known limi
 | --- | --- | --- | --- | --- |
 | `z-image`, `z-image-turbo` | `diffusion_model`, FLUX `vae` | `llm` (Qwen3 4B) | — | Text to image with stable-diffusion.cpp. Turbo uses 8 steps and CFG 1. |
 | `chroma` | `diffusion_model`, FLUX `vae` | `t5xxl` | — | Text to image with stable-diffusion.cpp. The template sets `engine_options.model_args` to `chroma_use_dit_mask=false` for Chroma Unlocked. |
+| `minimax-h3` | `diffusion_model`, `vae`, `audio_vae` | `llm` (MiniMax Qwen3-VL) | single, batch | FL2VA with optional first and last frames. |
+| `minimax-h3-ref2va` | `diffusion_model`, `vae`, `audio_vae` | `llm` (MiniMax Qwen3-VL) | multi_ref | Ordered image, video and audio references. |
 | `hunyuan-video-1.5` | `diffusion_model`, `vae` | `llm` (Qwen2.5-VL 7B), `t5xxl` (ByT5 Small GlyphXL) | single, batch | [Video generation](#video-generation) with stable-diffusion.cpp. |
 | `wan` | `diffusion_model`, `vae` | `t5xxl` (UMT5), `clip_vision` for Wan 2.1 I2V | single, batch | [Video generation](#video-generation) with stable-diffusion.cpp. |
 | `sd1` | `model` (or `diffusion_model` + `vae` + encoders) | `clip_l` | single, batch | txt2img, img2img, inpaint. |
@@ -593,7 +600,34 @@ Choose a checkpoint for the intended task. Wan models use UMT5-XXL as `t5xxl`.
   add a required starting frame bound to `init_image`.
 
 Use dimensions divisible by 32 for Wan or 16 for HunyuanVideo 1.5.
-Each job produces one silent H.264 MP4. A
+Wan and HunyuanVideo produce silent H.264 MP4s. A
 batch of starting images produces one clip per image. The output follows
 `filename_template` with an `.mp4` extension replacing `.png`. History stores
 the job settings. Only PNGs carry an embedded job record.
+
+### MiniMax H3 with stereo sound
+
+Both H3 checkpoints use `sdcpp`, a video VAE, an audio VAE, and the H3
+Qwen3-VL text encoder. The website presets use the 32B encoder with its
+vision tower. For custom weights, use `llm_vision` for a separate vision
+tower and `embeddings_connectors` for the corresponding P-H3 or ClipProj
+projection with a compatible smaller language model.
+
+- [FL2VA](../examples/minimax-h3-fl2va.json) accepts a prompt alone, a
+  first frame, or both keyframes. In batch mode each starting image creates
+  a clip ending at the same optional last frame.
+- [Ref2VA](../examples/minimax-h3-ref2va.json) accepts a mix of reference
+  images, clips and independent audio tracks. Order references by dragging
+  them. The first replacement soundtrack belongs to the first video and so
+  on. Videos with no replacement keep their embedded sound. To supply a
+  frame sequence on desktop, choose **Frame folder**. PNG, JPEG and WebP
+  frames play in filename order at 24 fps. Use at least five frames.
+  The web form accepts individual files up to 64 MiB each.
+- Describe the actions, dialogue, music or ambience together in the prompt.
+  Use multiples of 32 for width and height. Choose 5, 22, 39, 56 or another
+  supported frame count in steps of 17. The 56-frame default lasts 2.33 seconds.
+  A longer reference video is sampled at 24 fps up to the requested clip length.
+- Install FFmpeg with libx264 and AAC for export and FFprobe to read video
+  references. Each MP4 contains H.264 video and a stereo AAC track.
+  The fit estimate includes the base clip and both VAEs. More references
+  increase memory use beyond this estimate.

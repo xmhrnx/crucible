@@ -88,16 +88,18 @@ func (b *Backend) Memory() engine.Memory { return engine.Memory{} }
 
 // roleKeys maps manifest component roles to context option keys.
 var roleKeys = map[string]string{
-	"model":           "model_path",
-	"diffusion_model": "diffusion_model_path",
-	"vae":             "vae_path",
-	"clip_l":          "clip_l_path",
-	"clip_g":          "clip_g_path",
-	"t5xxl":           "t5xxl_path",
-	"llm":             "llm_path",
-	"llm_vision":      "llm_vision_path",
-	"clip_vision":     "clip_vision_path",
-	"preview_decoder": "taesd_path",
+	"model":                 "model_path",
+	"diffusion_model":       "diffusion_model_path",
+	"vae":                   "vae_path",
+	"audio_vae":             "audio_vae_path",
+	"clip_l":                "clip_l_path",
+	"clip_g":                "clip_g_path",
+	"t5xxl":                 "t5xxl_path",
+	"llm":                   "llm_path",
+	"embeddings_connectors": "embeddings_connectors_path",
+	"llm_vision":            "llm_vision_path",
+	"clip_vision":           "clip_vision_path",
+	"preview_decoder":       "taesd_path",
 }
 
 // Load creates the context. sd.cpp loads weights lazily on the first
@@ -300,6 +302,12 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 		return nil, t, err
 	}
 	defer o.free()
+	if err := o.addMedia(ctx, p); err != nil {
+		if ctx.Err() != nil {
+			return nil, t, engine.ErrCanceled
+		}
+		return nil, t, err
+	}
 	if b.spec.Options.VAETiling && !vaeTilesItself(b.spec.Architecture) {
 		o.bool("vae_tiling.enabled", true)
 		if o.err != nil {
@@ -359,7 +367,7 @@ func (b *Backend) Generate(ctx context.Context, p engine.Params, cb engine.Callb
 	defer C.sd_result_free(res)
 	if caps.Video {
 		ph.finish()
-		err := encodeVideo(res, p, cb)
+		err := encodeVideo(res, p, caps.Audio, cb)
 		t.Total = time.Since(start)
 		if ctx.Err() != nil {
 			return nil, t, engine.ErrCanceled

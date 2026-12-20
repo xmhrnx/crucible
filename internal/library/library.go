@@ -165,6 +165,9 @@ func Export(doc *manifest.Doc, root, dest string) error {
 	for i := range c.TextEncoders {
 		c.TextEncoders[i].Path = rel(c.TextEncoders[i].Path)
 	}
+	if c.AudioVAE != nil {
+		c.AudioVAE.Path = rel(c.AudioVAE.Path)
+	}
 	if c.PreviewDecoder != nil {
 		c.PreviewDecoder.Path = rel(c.PreviewDecoder.Path)
 	}

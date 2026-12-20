@@ -227,6 +227,9 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 		name := "txt2img"
 		if p.VideoFrames > 0 {
 			name = "txt2vid"
+			if len(p.RefVideos)+len(p.RefAudios) > 0 {
+				name = "ref2vid"
+			}
 		}
 		if len(imgs) > 0 {
 			name = strings.TrimSuffix(filepath.Base(imgs[0]), filepath.Ext(imgs[0]))
@@ -246,7 +249,7 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 // perImage is the batch image input's id and its per-image overrides.
 func perImage(m *manifest.Manifest, v Values) (string, map[string]ImageOverride) {
 	for _, in := range m.Inputs {
-		if in.Type != manifest.TypeImage || !Visible(in, v) {
+		if in.Type != manifest.TypeImage || in.Bind.First() == "end_image" || !Visible(in, v) {
 			continue
 		}
 		iv, _ := v[in.ID].(ImageValue)
@@ -261,7 +264,7 @@ func perImage(m *manifest.Manifest, v Values) (string, map[string]ImageOverride)
 func imageGroups(m *manifest.Manifest, v Values) ([][]string, error) {
 	for i := range m.Inputs {
 		in := &m.Inputs[i]
-		if in.Type != manifest.TypeImage || !Visible(*in, v) {
+		if in.Type != manifest.TypeImage || in.Bind.First() == "end_image" || !Visible(*in, v) {
 			continue
 		}
 		iv, _ := v[in.ID].(ImageValue)

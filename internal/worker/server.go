@@ -226,9 +226,9 @@ func (s *server) generate(ctx context.Context, req Request) {
 		Progress: func(step, total int, phase string) {
 			s.emit(Event{ID: req.ID, Type: EvProgress, Step: step, Total: total, Phase: phase})
 		},
-		Video: func(fps int, rgb io.Reader) error {
+		Video: func(fps int, rgb io.Reader, audio *engine.Soundtrack) error {
 			var err error
-			videoPath, err = encodeMP4(ctx, req.OutDir, req.Params.Width, req.Params.Height, fps, rgb)
+			videoPath, err = encodeMP4(ctx, req.OutDir, req.Params.Width, req.Params.Height, fps, rgb, audio)
 			return err
 		},
 		Preview: func(img *image.RGBA) {

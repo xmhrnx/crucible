@@ -15,7 +15,8 @@ import (
 var roleHelp = map[string]string{
 	"clip_l": "CLIP-L text encoder", "clip_g": "CLIP-G text encoder", "t5xxl": "T5-XXL text encoder",
 	"llm": "Language-model text encoder (Qwen2.5-VL for Qwen-Image, Qwen3-VL for MiniMax H3)", "llm_vision": "Vision tower of the language model (the mmproj file); only needed when it isn't inside the text encoder file",
-	"clip_vision": "CLIP vision encoder",
+	"clip_vision":           "CLIP vision encoder",
+	"embeddings_connectors": "Projection for a separate Qwen3-VL 4B or 8B encoder. Leave empty for the MiniMax 32B encoder.",
 }
 
 // componentsSection edits the model files the architecture needs.
@@ -39,6 +40,9 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 			label := "Text encoder · " + role
 			if role == "llm_vision" {
 				label = "Vision tower (mmproj)"
+			}
+			if role == "embeddings_connectors" {
+				label = "Text connector"
 			}
 			if !required(caps, role) {
 				label += " (optional)"
@@ -88,6 +92,17 @@ func componentsSection(s *store.Store, d *Draft) giode.Element {
 			       get={func() manifest.PathSpec { return firstPath(c.VAE) }}
 			       set={func(path manifest.PathSpec) { setFirstPath(&c.VAE, path) }}
 		       />
+		       <visible if={caps.Audio || c.AudioVAE != nil}>
+			       <componentSlot
+				       s={s}
+				       d={d}
+				       pointer="/components/audio_vae"
+				       label="Audio VAE"
+				       help="Decodes the stereo soundtrack and encodes reference audio."
+				       get={func() manifest.PathSpec { return pathOf(c.AudioVAE) }}
+				       set={func(p manifest.PathSpec) { c.AudioVAE = setPath(c.AudioVAE, p) }}
+			       />
+		       </visible>
 		       {...encoders}
 		       <componentSlot
 			       s={s}

@@ -34,6 +34,10 @@ type Params struct {
 	Eta            float64  `json:"eta,omitempty"`
 	FlowShift      float64  `json:"flow_shift,omitempty"`
 	InitImage      string   `json:"init_image,omitempty"`
+	EndImage       string   `json:"end_image,omitempty"`
+	RefVideos      []string `json:"ref_videos,omitempty"`
+	RefVideoAudio  []string `json:"ref_video_audio,omitempty"`
+	RefAudios      []string `json:"ref_audios,omitempty"`
 	RefImages      []string `json:"ref_images,omitempty"`
 	Mask           string   `json:"mask,omitempty"`
 	LoRAs          []LoRA   `json:"loras,omitempty"`

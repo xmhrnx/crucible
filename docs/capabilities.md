@@ -36,6 +36,8 @@ Load-time options map to context keys: components to `model_path`, `diffusion_mo
 | --- | --- | --- | --- | --- | --- |
 | `z-image`, `z-image-turbo` | `diffusion_model`, `vae` | `llm` | — | — | `flow_shift` |
 | `chroma` | `diffusion_model`, `vae` | `t5xxl` | — | — | `flow_shift` |
+| `minimax-h3` | `diffusion_model`, `vae`, `audio_vae` | `llm` | single, batch | — | Wan video controls plus `end_image`, fixed 24 fps, stereo sound |
+| `minimax-h3-ref2va` | `diffusion_model`, `vae`, `audio_vae` | `llm` | multi_ref | 16 per field | H3 with `ref_images`, `ref_videos`, `ref_video_audio`, `ref_audios`. No keyframes. |
 | `hunyuan-video-1.5` | `diffusion_model`, `vae` | `llm`, `t5xxl` | single, batch | — | Same binds as `wan` |
 | `wan` | `diffusion_model`, `vae` | `t5xxl`, `clip_vision` for 2.1 I2V | single, batch | — | `prompt`, `negative_prompt`, `sample_steps`, `cfg_scale`, `sample_method`, `scheduler`, `width`, `height`, `seed`, `init_image`, `flow_shift`, `video_frames`, `fps`, `loras` |
 | `sd1` | `model` or `diffusion_model` + `vae` | `clip_l` | single, batch | — | `clip_skip` |

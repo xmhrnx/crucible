@@ -48,6 +48,8 @@ func build(c Ctx) Field {
 		return <newSeedField c={c} />
 	case manifest.TypeSize:
 		return <newSizeField c={c} />
+	case manifest.TypeAudio, manifest.TypeVideo:
+		return <newMediaField c={c} />
 	case manifest.TypeImage:
 		return <newImageField c={c} />
 	case manifest.TypeMask:

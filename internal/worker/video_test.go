@@ -18,7 +18,7 @@ type clipBackend struct{ engine.Backend }
 
 func (clipBackend) Generate(_ context.Context, p engine.Params, cb engine.Callbacks) ([]*image.RGBA, engine.Timings, error) {
 	data := make([]byte, p.Width*p.Height*p.VideoFrames*3)
-	return nil, engine.Timings{}, cb.Video(p.FPS, bytes.NewReader(data))
+	return nil, engine.Timings{}, cb.Video(p.FPS, bytes.NewReader(data), nil)
 }
 
 func TestWorkerVideo(t *testing.T) {
@@ -55,10 +55,38 @@ func TestCanceledVideoRemovesPartial(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	dir := t.TempDir()
-	if _, err := encodeMP4(ctx, dir, 32, 32, 16, bytes.NewReader(nil)); err == nil {
+	if _, err := encodeMP4(ctx, dir, 32, 32, 16, bytes.NewReader(nil), nil); err == nil {
 		t.Fatal("canceled encode succeeded")
 	}
 	if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
 		t.Fatalf("partial file: %v %v", files, err)
 	}
+}
+
+func TestStereoMP4(t *testing.T) {
+	for _, tool := range []string{"ffmpeg", "ffprobe"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skip(err)
+		}
+	}
+	dir := t.TempDir()
+	rgb := bytes.NewReader(make([]byte, 64*32*3*24))
+	pcm := bytes.NewReader(make([]byte, 32000*2*4))
+	path, err := encodeMP4(t.Context(), dir, 64, 32, 24, rgb, &engine.Soundtrack{Rate: 32000, PCM: pcm})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.CommandContext(t.Context(), "ffprobe", "-v", "error", "-show_entries", "stream=codec_name,channels,sample_rate,nb_frames,duration", "-of", "default=nw=1", path).CombinedOutput()
+	if err != nil {
+		t.Fatalf("probe: %v %s", err, out)
+	}
+	for _, want := range []string{"codec_name=h264", "nb_frames=24", "codec_name=aac", "channels=2", "sample_rate=32000"} {
+		if !strings.Contains(string(out), want) {
+			t.Fatalf("missing %s: %s", want, out)
+		}
+	}
+	if files, err := os.ReadDir(dir); err != nil || len(files) != 1 {
+		t.Fatalf("unexpected files %v: %v", files, err)
+	}
+	t.Log(string(out))
 }

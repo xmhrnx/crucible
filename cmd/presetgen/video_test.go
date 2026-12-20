@@ -29,7 +29,7 @@ func TestVideoManifests(t *testing.T) {
 	if !found || !strings.Contains(picker, `data-type="image"`) || !strings.Contains(picker, `data-type="video"`) {
 		t.Fatal("missing image/video switch in preset picker")
 	}
-	if len(videos) != 5 || strings.Count(picker, `href="presets/video/`) != len(videos) {
+	if len(videos) != 7 || strings.Count(picker, `href="presets/video/`) != len(videos) {
 		t.Fatal("video catalog and website links differ")
 	}
 	for _, video := range videos {
@@ -41,7 +41,11 @@ func TestVideoManifests(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if video.Size == "" || !slices.Equal(video.Options, []string{"33 frames", "16 fps"}) {
+			expected := []string{"33 frames", "16 fps"}
+			if strings.HasPrefix(video.ID, "minimax-h3-") {
+				expected = []string{"56 frames", "24 fps", "stereo audio"}
+			}
+			if video.Size == "" || !slices.Equal(video.Options, expected) {
 				t.Errorf("missing clip defaults for %s: %s %v", video.ID, video.Size, video.Options)
 			}
 			m := doc.Manifest
@@ -51,7 +55,7 @@ func TestVideoManifests(t *testing.T) {
 			var total int64
 			for _, s := range manifest.Slots(m) {
 				d := s.Download
-				if d == nil || !strings.HasPrefix(d.URL, "https://huggingface.co/Comfy-Org/") || !strings.Contains(d.URL, "/resolve/") || d.Size <= 0 || len(d.SHA256) != 64 {
+				if d == nil || !(strings.HasPrefix(d.URL, "https://huggingface.co/Comfy-Org/") || strings.HasPrefix(d.URL, "https://huggingface.co/leejet/MiniMax-H3-GGUF/")) || !strings.Contains(d.URL, "/resolve/") || d.Size <= 0 || len(d.SHA256) != 64 {
 					t.Fatalf("missing or incomplete download for %s", s.Role)
 				}
 				total += d.Size
@@ -122,10 +126,17 @@ func TestVideoTiers(t *testing.T) {
 				if r.Unknown != 0 || verdict(r) != p.Verdict {
 					t.Errorf("fit mismatch: %+v", r)
 				}
-				if tier.ID == "nvidia-96gb" && (p.Verdict != "fits" || job.VideoFrames != 33 || m.EngineOptions.KeepTextEncoderOnCPU) {
+				full := 33
+				if strings.HasPrefix(v.ID, "minimax-h3-") {
+					full = 56
+					if job.FPS != 24 || m.Components.AudioVAE == nil || !slices.Contains(p.Options, "stereo audio") {
+						t.Fatal("missing H3 soundtrack or timing")
+					}
+				}
+				if tier.ID == "nvidia-96gb" && (p.Verdict != "fits" || job.VideoFrames != full || m.EngineOptions.KeepTextEncoderOnCPU) {
 					t.Error("large GPU should fit the full clip")
 				}
-				if tier.ID == "nvidia-8gb" && (p.Verdict == "fits" || job.VideoFrames >= 33 || !m.EngineOptions.KeepTextEncoderOnCPU) {
+				if tier.ID == "nvidia-8gb" && (p.Verdict == "fits" || job.VideoFrames >= full || !m.EngineOptions.KeepTextEncoderOnCPU) {
 					t.Error("small GPU should use a shorter clip and CPU encoding")
 				}
 			})

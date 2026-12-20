@@ -10,9 +10,13 @@ function resetFiles() {
   S.uploads = {};
 }
 
+function isMediaField(f) {
+  return ["image", "audio", "video"].includes(f.type);
+}
+
 function hasFiles() {
   return pendingInputs.size || S.detail?.fields.some((f) =>
-    f.type === "image" ? S.values[f.id]?.uploads?.length : f.type === "mask" && S.values[f.id]);
+    isMediaField(f) ? S.values[f.id]?.uploads?.length : f.type === "mask" && S.values[f.id]);
 }
 
 const clearFiles = h("button", {
@@ -21,7 +25,7 @@ const clearFiles = h("button", {
 clearFiles.addEventListener("click", () => {
   resetFiles();
   for (const f of S.detail.fields) {
-    if (f.type === "image") S.values[f.id] = { mode: S.values[f.id]?.mode || f.modes[0], uploads: [] };
+    if (isMediaField(f)) S.values[f.id] = { mode: S.values[f.id]?.mode || f.modes[0], uploads: [] };
     if (f.type === "mask") S.values[f.id] = "";
   }
   renderForm();
@@ -51,7 +55,7 @@ async function addFiles(f, files, fromGallery = false) {
   const mode = mask ? "single" : S.values[f.id]?.mode || f.modes[0];
   const available = fileLimit(f, mode) - (mode === "single" ? 0 : S.values[f.id]?.uploads?.length || 0);
   if (files.length > available) {
-    toast("This input accepts up to " + fileLimit(f, mode) + " image(s).", "warn");
+    toast("This input accepts up to " + fileLimit(f, mode) + " file(s).", "warn");
     files = files.slice(0, Math.max(0, available));
   }
   if (!files.length) return;
@@ -64,8 +68,11 @@ async function addFiles(f, files, fromGallery = false) {
     for (const file of files) {
       try {
         const form = new FormData();
-        if (!fromGallery) form.append("file", file);
-        const path = fromGallery ? "/api/outputs/" + file.id + "/input" : "/api/uploads";
+        if (!fromGallery) {
+          form.append("file", file);
+          form.append("kind", f.type);
+        }
+        const path = fromGallery ? "/api/outputs/" + file.id + "/input?kind=" + encodeURIComponent(f.type) : "/api/uploads";
         const item = await api(path, { method: "POST", form: fromGallery ? undefined : form, signal });
         if (signal.aborted) return;
         added.push(item);
@@ -108,18 +115,20 @@ function imageField(f, v) {
       },
     }))));
   }
-  const input = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp", multiple: multi });
+  const media = f.type === "video" || f.type === "audio";
+  const accept = media ? f.type + "/*" : "image/png,image/jpeg,image/webp";
+  const input = h("input", { type: "file", accept, multiple: multi });
   const drop = h("label", { class: "drop" }, icon("upload"),
-    h("span", { text: multi ? "Add images — tap or drop here" : v.uploads.length ? "Replace image" : "Add an image — tap or drop here" }), input);
+    h("span", { text: media ? "Add " + f.type + " — tap or drop here" : multi ? "Add images — tap or drop here" : v.uploads.length ? "Replace image" : "Add an image — tap or drop here" }), input);
   const add = (files) => addFiles(f, [...files]);
   input.addEventListener("change", () => { add(input.files); input.value = ""; });
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); });
   const batch = v.mode === "batch";
-  const thumbs = h("div", { class: "thumbs" + (batch ? " batch" : "") }, ...v.uploads.map((id) => {
+  const thumbs = h("div", { class: "thumbs" + (batch ? " batch" : "") }, ...v.uploads.map((id, index) => {
     const u = S.uploads[id] || { url: "" };
-    const kids = [h("img", { src: u.url ? u.url + "?w=256" : "", loading: "lazy", alt: u.name || "" }),
+    const kids = [media ? h(f.type, { controls: true, preload: "metadata", src: u.url }) : h("img", { src: u.url ? u.url + "?w=256" : "", loading: "lazy", draggable: "false", alt: u.name || "" }),
       h("button", { class: "x", type: "button", title: "Remove", onclick: () => {
         selectImages(f, v.mode, v.uploads.filter((x) => x !== id));
       } }, icon("x"))];
@@ -135,7 +144,22 @@ function imageField(f, v) {
       });
       kids.push(ta);
     }
-    return h("div", { class: "thumb" }, ...kids);
+    if (media) kids.push(h("small", { text: (index + 1) + ". " + u.name }));
+    const item = h("div", { class: "thumb" + (media ? " media" : ""), draggable: String(multi) }, ...kids);
+    if (multi) {
+      const key = "application/x-crucible-reference";
+      item.addEventListener("dragstart", e => e.dataTransfer.setData(key, id));
+      item.addEventListener("dragover", e => e.preventDefault());
+      item.addEventListener("drop", e => {
+        e.preventDefault();
+        const ids = [...v.uploads];
+        const from = ids.indexOf(e.dataTransfer.getData(key));
+        if (from < 0 || from === index) return;
+        ids.splice(index, 0, ...ids.splice(from, 1));
+        selectImages(f, v.mode, ids);
+      });
+    }
+    return item;
   }));
   return wrap(f, label(f), ...children, v.uploads.length ? thumbs : "", drop);
 }

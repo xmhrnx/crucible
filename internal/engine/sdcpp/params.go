@@ -117,6 +117,14 @@ func setParams(o *opt, p engine.Params, refShort int, owned *[]*C.sd_tensor_t) (
 		in.init = t
 		o.tensor("init_image", t)
 	}
+	if p.EndImage != "" {
+		t, err := imageTensor(p.EndImage, false, 0, image.Pt(p.Width, p.Height))
+		if err != nil {
+			return in, err
+		}
+		*owned = append(*owned, t)
+		o.tensor("end_image", t)
+	}
 	if p.Mask != "" {
 		t, err := imageTensor(p.Mask, true, 0, image.Pt(p.Width, p.Height))
 		if err != nil {
@@ -188,10 +196,21 @@ func setHires(o *opt, h *engine.Hires) {
 // CheckOptions exercises image and video option setters without loading
 // model weights. Called only by the isolated installation probe.
 func CheckOptions() error {
-	for _, arch := range []string{"sdxl", "wan"} {
+	for _, arch := range []string{"sdxl", "wan", "minimax-h3"} {
 		caps, _ := engine.Lookup(arch)
 		p := engine.Params{Prompt: "test", Width: 256, Height: 256, Seed: 42, SampleMethod: "euler", SampleSteps: 10, CFGScale: 6, BatchCount: 1}
-		if caps.Video {
+		if caps.Audio {
+			p.VideoFrames, p.FPS, p.FlowShift = engine.H3Frames, engine.H3FPS, 12
+			contextOptions := opt{p: C.sd_ctx_opt_create()}
+			if contextOptions.p == nil {
+				return errors.New(lastError())
+			}
+			contextOptions.str("audio_vae_path", "probe.safetensors")
+			contextOptions.free()
+			if contextOptions.err != nil {
+				return contextOptions.err
+			}
+		} else if caps.Video {
 			p.VideoFrames, p.FPS, p.FlowShift = 33, 16, 3
 		}
 		g, err := generationOptions(p, caps, 0)

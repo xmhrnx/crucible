@@ -166,8 +166,7 @@ function openLightbox(i) {
   ].filter(Boolean);
   $("#lb-info").replaceChildren(...rows.map(([k, v, cls]) => h("div", {}, h("div", { class: "k", text: k }), h("div", { class: cls || "", text: v }))));
   updateLightboxNav();
-  const img = S.detail?.fields.find((f) => f.type === "image");
-  $("#lb-input").hidden = !img || video;
+  $("#lb-input").hidden = !galleryInput(it);
 }
 function updateLightboxNav() {
   $("#lb-prev").disabled = S.lightbox === 0;
@@ -204,7 +203,7 @@ $("#lb-settings").addEventListener("click", async () => {
     const r = await api(`/api/outputs/${it.id}/settings`);
     // Keep the images already in the form.
     const keep = {};
-    for (const f of S.detail?.fields || []) if (f.type === "image" || f.type === "mask") keep[f.id] = S.values[f.id];
+    for (const f of S.detail?.fields || []) if (isMediaField(f) || f.type === "mask") keep[f.id] = S.values[f.id];
     if (S.gallery[S.lightbox]?.id !== it.id) return;
     if (r.model !== S.modelId || !S.detail) {
       if (!await selectModel(r.model, r.values)) return;
@@ -217,12 +216,17 @@ $("#lb-settings").addEventListener("click", async () => {
   } catch (e) { fail(e); }
 });
 
+function galleryInput(it) {
+  const type = isVideo(it?.image) ? "video" : "image";
+  return S.detail?.fields.find(f => f.type === type && f.bind !== "end_image" && visible(f));
+}
+
 $("#lb-input").addEventListener("click", async () => {
   const it = S.gallery[S.lightbox];
-  const f = S.detail?.fields.find((x) => x.type === "image");
-  if (!f || !it || isVideo(it.image)) return;
+  const f = galleryInput(it);
+  if (!it || !f) return;
   if (await addFiles(f, [it], true)) {
     closeLightbox();
-    toast("Added as the input image", "ok");
+    toast("Added as input", "ok");
   }
 });

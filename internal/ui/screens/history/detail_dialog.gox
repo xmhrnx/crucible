@@ -95,9 +95,17 @@ func (d *detailDialog) show(e jobs.HistoryEntry) {
 }
 
 func (d *detailDialog) content() giode.Element {
-	action := d.useIn
-	if store.IsVideo(d.entry.Path) {
-		action = d.play
+	video := store.IsVideo(d.entry.Path)
+	use := !video
+	if video {
+		if f := d.s.ActiveForm(); f != nil {
+			for _, in := range f.Manifest.Inputs {
+				if in.Bind.First() == "ref_videos" {
+					use = true
+					break
+				}
+			}
+		}
 	}
 	return <row style={{Width: -1, Height: -1, Wrap: giode.WrapNoWrap}}>
 		       <box style={{FlexGrow: 1, Height: -1, Background: theme.Stage, Padding: giode.UniformInset(16)}}>
@@ -117,7 +125,8 @@ func (d *detailDialog) content() giode.Element {
 			       <stack style={{Width: -1, Gap: 8}}>
 				       {d.rerun}
 				       {d.send}
-				       {action}
+				       <visible if={video}>{d.play}</visible>
+				       <visible if={use}>{d.useIn}</visible>
 			       </stack>
 		       </stack>
 	       </row>

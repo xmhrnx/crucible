@@ -27,6 +27,9 @@ func archCard(c engine.Capability, selected bool, pick func()) giode.Element {
 				      border = theme.Subtle
 			      }
 			      files := "diffusion model, VAE, " + strings.Join(c.TextEncoders, ", ")
+			      if c.Audio {
+				      files = "Diffusion model, video VAE, audio VAE and Qwen3-VL"
+			      }
 			      if c.SingleFile {
 				      files = "one checkpoint file, or separate parts"
 			      }

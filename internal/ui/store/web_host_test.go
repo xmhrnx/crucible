@@ -92,3 +92,37 @@ func TestEncodeWebValuesDropsLocalFiles(t *testing.T) {
 		t.Fatalf("image mode lost: %s", out["img"])
 	}
 }
+
+func TestH3WebReferences(t *testing.T) {
+	m := manifest.Template("minimax-h3-ref2va")
+	ids := map[string]string{"v": "/local/clip.mp4", "a": "/local/song.mp3", "b": "/local/reference.wav", "i": "/local/image.jpg"}
+	req := webui.RunRequest{Values: map[string]json.RawMessage{}, Upload: func(id string) (string, bool) { p, ok := ids[id]; return p, ok }}
+	for key, id := range map[string]string{"ref_videos": "v", "ref_video_audio": "a", "ref_audios": "b", "images": "i"} {
+		req.Values[key], _ = json.Marshal(webImage{Mode: engine.ModeMultiRef, Uploads: []string{id}})
+	}
+	raw, err := safeValues(m, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals, err := jobs.DecodeValues(m, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := jobs.Resolve(m, "", vals, []string{ids["i"]}, 1)
+	if err != nil || p.RefVideos[0] != ids["v"] || p.RefVideoAudio[0] != ids["a"] || p.RefAudios[0] != ids["b"] {
+		t.Fatal(p, err)
+	}
+	web, err := encodeWebValues(m, vals, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, val := range web {
+		if strings.Contains(string(val), "/local/") {
+			t.Fatalf("local path in browser response %s", val)
+		}
+	}
+	req.Values["ref_audios"] = req.Values["ref_videos"]
+	if _, err = safeValues(m, req); err == nil {
+		t.Fatal("accepted video as audio")
+	}
+}

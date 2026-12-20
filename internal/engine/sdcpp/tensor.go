@@ -21,14 +21,27 @@ import (
 // RGB (or one gray channel for masks), shrunk so its short side is at most
 // maxShort when that is above 0. The caller frees it.
 func imageTensor(path string, gray bool, maxShort int, fit image.Point) (*C.sd_tensor_t, error) {
-	f, err := os.Open(path)
+	px, w, h, ch, err := imagePixels(path, gray, maxShort, fit)
 	if err != nil {
 		return nil, err
+	}
+	shape := [3]C.int64_t{C.int64_t(ch), C.int64_t(w), C.int64_t(h)}
+	t := C.sd_tensor_create(C.SD_TENSOR_U8, 3, &shape[0], unsafe.Pointer(&px[0]), C.size_t(len(px)))
+	if t == nil {
+		return nil, fmt.Errorf("%s: %s", path, lastError())
+	}
+	return t, nil
+}
+
+func imagePixels(path string, gray bool, maxShort int, fit image.Point) ([]byte, int, int, int, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, 0, 0, 0, err
 	}
 	defer f.Close()
 	src, _, err := image.Decode(f)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, 0, 0, 0, fmt.Errorf("%s: %w", path, err)
 	}
 	b := src.Bounds()
 	w, h := shrunk(b.Dx(), b.Dy(), maxShort)
@@ -57,12 +70,7 @@ func imageTensor(path string, gray bool, maxShort int, fit image.Point) (*C.sd_t
 		}
 		copy(px[i*3:i*3+3], s[:3])
 	}
-	shape := [3]C.int64_t{C.int64_t(ch), C.int64_t(w), C.int64_t(h)}
-	t := C.sd_tensor_create(C.SD_TENSOR_U8, 3, &shape[0], unsafe.Pointer(&px[0]), C.size_t(len(px)))
-	if t == nil {
-		return nil, fmt.Errorf("%s: %s", path, lastError())
-	}
-	return t, nil
+	return px, w, h, ch, nil
 }
 
 // tensorToRGBA copies a U8 [C,W,H] image tensor into an RGBA image.

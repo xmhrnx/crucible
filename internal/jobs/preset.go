@@ -5,7 +5,7 @@ import (
 )
 
 // PresetValues captures a form's values for a preset: everything but the
-// image and mask inputs, which name files of one job. A seed is kept only
+// media and mask inputs, which name files of one job. A seed is kept only
 // when it is fixed, so a preset doesn't turn random seeds into one.
 // Manifest LoRAs are stored by id, strength and on/off; external ones by
 // path.
@@ -17,7 +17,7 @@ func PresetValues(m *manifest.Manifest, v Values) map[string]any {
 			continue
 		}
 		switch in.Type {
-		case manifest.TypeImage, manifest.TypeMask:
+		case manifest.TypeVideo, manifest.TypeAudio, manifest.TypeImage, manifest.TypeMask:
 			continue
 		case manifest.TypeSeed:
 			s, ok := val.(SeedValue)

@@ -17,6 +17,7 @@ const (
 // read it.
 type Capability struct {
 	NativeOnly      bool // requires the stable-diffusion.cpp backend
+	Audio           bool // produces a synchronized stereo soundtrack
 	Video           bool // produces one video per job
 	Key             string
 	Label           string
@@ -75,7 +76,8 @@ func with(base []string, extra ...string) []string {
 	return append(out, extra...)
 }
 
-var videoBinds = []string{"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "init_image", "flow_shift", "video_frames", "fps", "loras"}
+var clipBinds = []string{"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "flow_shift", "video_frames", "fps", "loras"}
+var videoBinds = with(clipBinds, "init_image")
 
 var textImageBinds = []string{"prompt", "negative_prompt", "sample_steps", "cfg_scale", "sample_method", "scheduler", "width", "height", "seed", "batch_count", "flow_shift", "loras"}
 
@@ -165,6 +167,8 @@ var capabilities = []Capability{
 		TextEncoders: []string{"t5xxl"}, RequiredRoles: []string{"t5xxl"}, VAECount: 1,
 		Binds: textImageBinds, DefaultSize: "1024x1024", DefaultSteps: 20, DefaultCFG: 4, DefaultSampler: "euler",
 	},
+	h3Capability(false),
+	h3Capability(true),
 	{
 		Key: "hunyuan-video-1.5", Label: "HunyuanVideo 1.5", SDCpp: true, NativeOnly: true, Video: true, VAE3D: true,
 		Tasks:        []string{"txt2vid", "img2vid"},

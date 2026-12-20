@@ -13,7 +13,7 @@ import (
 var typeIcons = map[string]string{
 	manifest.TypeText: "pencil", manifest.TypeInt: "hash", manifest.TypeFloat: "sliders", manifest.TypeBool: "check",
 	manifest.TypeEnum: "list", manifest.TypeSeed: "dice", manifest.TypeSize: "crop", manifest.TypeImage: "images",
-	manifest.TypeMask: "brush", manifest.TypeLoRAStack: "layers",
+	manifest.TypeAudio: "play", manifest.TypeVideo: "play", manifest.TypeMask: "brush", manifest.TypeLoRAStack: "layers",
 }
 
 // inputRow is one input of the form: a summary line that expands into

@@ -177,9 +177,14 @@ func TestOnlyListedFilesAreServed(t *testing.T) {
 
 func upload(t *testing.T, c *http.Client, url string, data []byte) (*http.Response, map[string]any) {
 	t.Helper()
+	return uploadMedia(t, c, url, "in.png", "image", data)
+}
+func uploadMedia(t *testing.T, c *http.Client, url, name, kind string, data []byte) (*http.Response, map[string]any) {
+	t.Helper()
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
-	fw, _ := mw.CreateFormFile("file", "in.png")
+	_ = mw.WriteField("kind", kind)
+	fw, _ := mw.CreateFormFile("file", name)
 	_, _ = fw.Write(data)
 	_ = mw.Close()
 	req, _ := http.NewRequest(http.MethodPost, url+"/api/uploads", &buf)
@@ -195,7 +200,27 @@ func upload(t *testing.T, c *http.Client, url string, data []byte) (*http.Respon
 	return resp, out
 }
 
-func TestUploadsAreImagesOnly(t *testing.T) {
+func TestReferenceMediaUpload(t *testing.T) {
+	ts, s, _ := newTest(t, "")
+	for _, tc := range []struct{ name, kind, header string }{
+		{"clip.mp4", "video", "....ftypisom"},
+		{"sound.wav", "audio", "RIFF....WAVE"},
+	} {
+		resp, out := uploadMedia(t, ts.Client(), ts.URL, tc.name, tc.kind, []byte(tc.header))
+		if resp.StatusCode != 200 {
+			t.Fatal(resp.Status, out)
+		}
+		path, ok := s.uploads.path(out["id"].(string))
+		if !ok || filepath.Ext(path) != filepath.Ext(tc.name) {
+			t.Fatal(path)
+		}
+		if resp, _ := uploadMedia(t, ts.Client(), ts.URL, tc.name, tc.kind, []byte("invalid media file")); resp.StatusCode != 400 {
+			t.Fatal("accepted invalid media")
+		}
+	}
+}
+
+func TestImageUploadsAreImagesOnly(t *testing.T) {
 	ts, s, host := newTest(t, "")
 	c := client(t)
 	if resp, _ := upload(t, c, ts.URL, []byte("#!/bin/sh\nrm -rf /\n")); resp.StatusCode != http.StatusBadRequest {

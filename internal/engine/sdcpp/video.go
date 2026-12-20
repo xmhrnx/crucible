@@ -16,7 +16,7 @@ import (
 
 // encodeVideo streams the engine's original RGB frames. sd_result_get_video
 // would allocate another contiguous copy of the entire clip.
-func encodeVideo(res *C.sd_result_t, p engine.Params, cb engine.Callbacks) error {
+func encodeVideo(res *C.sd_result_t, p engine.Params, withAudio bool, cb engine.Callbacks) error {
 	count := int(C.sd_result_get_image_count(res))
 	fps := int(C.sd_result_get_fps(res))
 	if count != p.VideoFrames || fps < 1 {
@@ -37,5 +37,19 @@ func encodeVideo(res *C.sd_result_t, p engine.Params, cb engine.Callbacks) error
 		}
 		frames[i] = bytes.NewReader(unsafe.Slice((*byte)(data), size))
 	}
-	return cb.Video(fps, io.MultiReader(frames...))
+	var audio *engine.Soundtrack
+	if withAudio {
+		a := C.sd_result_get_audio(res)
+		if a == nil || a.data == nil || a.sample_rate == 0 || fps != p.FPS {
+			return fmt.Errorf("missing soundtrack or incorrect frame rate, check the MiniMax H3 audio VAE")
+		}
+		t := a.data
+		n := int(C.sd_tensor_byte_size(t))
+		if C.sd_tensor_type(t) != C.SD_TENSOR_F32 || C.sd_tensor_rank(t) != 2 || C.sd_tensor_dim(t, 0) != 2 ||
+			n <= 0 || int(C.sd_tensor_dim(t, 1))*8 != n || C.sd_tensor_data(t) == nil {
+			return fmt.Errorf("invalid stereo audio tensor")
+		}
+		audio = &engine.Soundtrack{Rate: int(a.sample_rate), PCM: bytes.NewReader(unsafe.Slice((*byte)(C.sd_tensor_data(t)), n))}
+	}
+	return cb.Video(fps, io.MultiReader(frames...), audio)
 }

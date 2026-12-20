@@ -33,6 +33,9 @@ func build(arch, name, dir string, files map[string]string) (string, error) {
 	if p := files["diffusion_model"]; p != "" {
 		c.DiffusionModel = &manifest.Component{Path: rel(p)}
 	}
+	if p := files["audio_vae"]; p != "" {
+		c.AudioVAE = &manifest.Component{Path: rel(p)}
+	}
 	if p := files["vae"]; p != "" {
 		c.VAE = manifest.One(manifest.Component{Path: rel(p)})
 	}

@@ -17,12 +17,12 @@
     "name": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
     "architecture": {
-      "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image", "wan", "z-image", "z-image-turbo", "chroma", "hunyuan-video-1.5"]
+      "enum": ["sd1", "sdxl", "sd3", "flux-dev", "flux-kontext", "qwen-image", "qwen-image-edit", "minimax-h3-image", "minimax-h3", "minimax-h3-ref2va", "wan", "z-image", "z-image-turbo", "chroma", "hunyuan-video-1.5"]
     },
     "backend": { "enum": ["sdcpp", "torch", "mlx"], "default": "sdcpp" },
     "tasks": {
       "type": "array", "minItems": 1, "uniqueItems": true,
-      "items": { "enum": ["generate", "edit", "inpaint", "txt2vid", "img2vid"] }
+      "items": { "enum": ["generate", "edit", "inpaint", "txt2vid", "img2vid", "ref2vid"] }
     },
     "components": { "$ref": "#/$defs/components" },
     "engine_options": { "$ref": "#/$defs/engine_options" },
@@ -125,7 +125,7 @@
       "type": "object", "additionalProperties": false, "required": ["role"],
       "anyOf": [{ "required": ["path"] }, { "required": ["download"] }, { "required": ["variants"] }],
       "properties": {
-        "role": { "enum": ["clip_l", "clip_g", "t5xxl", "llm", "llm_vision", "clip_vision"] },
+        "role": { "enum": ["clip_l", "clip_g", "t5xxl", "llm", "llm_vision", "embeddings_connectors", "clip_vision"] },
         "path": { "$ref": "#/$defs/path" },
         "download": { "$ref": "#/$defs/download" },
         "variants": { "$ref": "#/$defs/variants" },
@@ -154,6 +154,7 @@
       "properties": {
         "model": { "$ref": "#/$defs/component" },
         "diffusion_model": { "$ref": "#/$defs/component" },
+        "audio_vae": { "$ref": "#/$defs/component" },
         "vae": {
           "oneOf": [
             { "$ref": "#/$defs/component" },
@@ -227,7 +228,7 @@
         { "enum": [
         "prompt", "negative_prompt", "sample_steps", "cfg_scale", "img_cfg_scale", "guidance",
         "sample_method", "scheduler", "width", "height", "seed", "batch_count", "video_frames", "fps", "strength",
-        "clip_skip", "eta", "flow_shift", "init_image", "ref_images", "mask", "loras",
+        "clip_skip", "eta", "flow_shift", "init_image", "end_image", "ref_videos", "ref_audios", "ref_video_audio", "ref_images", "mask", "loras",
         "sigmas", "hires", "hires_upscaler", "hires_scale", "hires_steps", "hires_strength", "hires_sigmas"
         ] }
       ]
@@ -255,7 +256,7 @@
       "required": ["id", "type", "bind"],
       "properties": {
         "id": { "$ref": "#/$defs/slug" },
-        "type": { "enum": ["int", "float", "bool", "text", "enum", "seed", "size", "image", "mask", "lora_stack"] },
+        "type": { "enum": ["int", "float", "bool", "text", "enum", "seed", "size", "image", "video", "audio", "mask", "lora_stack"] },
         "bind": {
           "oneOf": [
             { "$ref": "#/$defs/bindTarget" },

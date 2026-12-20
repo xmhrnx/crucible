@@ -40,6 +40,7 @@ type Components struct {
 	DiffusionModel *Component    `json:"diffusion_model,omitempty"`
 	VAE            ComponentList `json:"vae,omitzero"`
 	TextEncoders   []TextEncoder `json:"text_encoders,omitempty"`
+	AudioVAE       *Component    `json:"audio_vae,omitempty"`
 	PreviewDecoder *Component    `json:"preview_decoder,omitempty"`
 	// Upscaler is an image upscaler model (ESRGAN and the like) for the
 	// highres pass.
@@ -102,13 +103,15 @@ const (
 	TypeEnum      = "enum"
 	TypeSeed      = "seed"
 	TypeSize      = "size"
+	TypeAudio     = "audio"
+	TypeVideo     = "video"
 	TypeImage     = "image"
 	TypeMask      = "mask"
 	TypeLoRAStack = "lora_stack"
 )
 
 // InputTypes lists every input type in the order the editor offers them.
-var InputTypes = []string{TypeText, TypeInt, TypeFloat, TypeBool, TypeEnum, TypeSeed, TypeSize, TypeImage, TypeMask, TypeLoRAStack}
+var InputTypes = []string{TypeText, TypeInt, TypeFloat, TypeBool, TypeEnum, TypeSeed, TypeSize, TypeImage, TypeAudio, TypeVideo, TypeMask, TypeLoRAStack}
 
 // Input is one field of the run form.
 type Input struct {

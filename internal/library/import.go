@@ -48,6 +48,9 @@ func Import(src, dir string) (string, error) {
 	for i := range c.TextEncoders {
 		c.TextEncoders[i].Path = abs(c.TextEncoders[i].Path)
 	}
+	if c.AudioVAE != nil {
+		c.AudioVAE.Path = abs(c.AudioVAE.Path)
+	}
 	if c.PreviewDecoder != nil {
 		c.PreviewDecoder.Path = abs(c.PreviewDecoder.Path)
 	}

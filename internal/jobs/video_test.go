@@ -174,3 +174,56 @@ func TestWanOptionalStartingFrame(t *testing.T) {
 		})
 	}
 }
+
+func TestH3Plan(t *testing.T) {
+	for _, part := range []string{"fl2va", "ref2va"} {
+		doc, err := manifest.Load("../../examples/minimax-h3-" + part + ".json")
+		if err != nil || doc.ParseErr != nil {
+			t.Fatal(err, doc)
+		}
+		m := doc.Manifest
+		spec, err := LoadSpec(m, doc.Dir(), 1)
+		if err != nil || len(spec.Files["audio_vae"]) != 1 || len(spec.Files["vae"]) != 1 {
+			t.Fatal("missing audio or video VAE", spec, err)
+		}
+		v := Defaults(m)
+		v["prompt"] = "A cat purring"
+		run := func() engine.Params {
+			planned, _, err := Plan(doc, v)
+			if err != nil || len(planned) != 1 {
+				t.Fatalf("%v: %v", planned, err)
+			}
+			return planned[0].Params
+		}
+		if p := run(); p.FPS != 24 || p.VideoFrames != 56 || p.FlowShift != 12 || p.Width != 864 || p.Height != 480 {
+			t.Fatalf("invalid H3 defaults %+v", p)
+		}
+		v["video_frames"] = 33
+		if _, _, err := Plan(doc, v); err == nil {
+			t.Fatal("accepted Wan frame count")
+		}
+		v["video_frames"] = 22
+		if part == "fl2va" {
+			v["end"] = ImageValue{Mode: engine.ModeSingle, Paths: []string{"end.png"}}
+			if _, _, err := Plan(doc, v); err == nil {
+				t.Fatal("missing first frame")
+			}
+			v["init"] = ImageValue{Mode: engine.ModeSingle, Paths: []string{"start.png"}}
+			if p := run(); p.InitImage != "start.png" || p.EndImage != "end.png" {
+				t.Fatal(p)
+			}
+		} else {
+			for id, path := range map[string]string{"images": "ref.png", "ref_videos": "ref.mp4", "ref_video_audio": "track.wav", "ref_audios": "voice.wav"} {
+				v[id] = ImageValue{Mode: engine.ModeMultiRef, Paths: []string{path}}
+			}
+			p := run()
+			if p.RefImages[0] != "ref.png" || p.RefVideos[0] != "ref.mp4" || p.RefVideoAudio[0] != "track.wav" || p.RefAudios[0] != "voice.wav" {
+				t.Fatal(p)
+			}
+			delete(v, "ref_videos")
+			if _, _, err := Plan(doc, v); err == nil {
+				t.Fatal("accepted track without video")
+			}
+		}
+	}
+}

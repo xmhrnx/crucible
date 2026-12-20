@@ -137,7 +137,7 @@ function field(f) {
     }
     case "size": return sizeField(f, v);
     case "seed": return seedField(f, v);
-    case "image": return imageField(f, v);
+    case "audio": case "video": case "image": return imageField(f, v);
     case "mask": return maskField(f, v);
     case "lora_stack": return loraField(f, v);
   }
@@ -248,7 +248,7 @@ function updateHint() {
       const ownPrompts = iv && iv.mode === "batch" && Object.keys(iv.per_image || {}).length > 0;
       for (const f of d.fields) {
         if (!f.required || !visible(f)) continue;
-        if (f.type === "image" && !(S.values[f.id]?.uploads || []).length) { hint = `Add ${f.label.toLowerCase()}`; break; }
+        if (isMediaField(f) && !(S.values[f.id]?.uploads || []).length) { hint = `Add ${f.label.toLowerCase()}`; break; }
         if (f.type === "mask" && !S.values[f.id]) { hint = "Add " + f.label.toLowerCase(); break; }
         if (f.type === "text" && !String(S.values[f.id] || "").trim() && !(f.bind === "prompt" && ownPrompts)) { hint = `Fill in ${f.label}`; break; }
       }

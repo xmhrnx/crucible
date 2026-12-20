@@ -24,6 +24,19 @@ func paramList(rec jobs.Record) giode.Element {
 	if p.InitImage != "" {
 		names = append(names, filepath.Base(p.InitImage))
 	}
+	if p.EndImage != "" {
+		names = append(names, "Last frame · "+filepath.Base(p.EndImage))
+	}
+	for i, path := range p.RefVideos {
+		name := filepath.Base(path)
+		if i < len(p.RefVideoAudio) {
+			name += " + " + filepath.Base(p.RefVideoAudio[i])
+		}
+		names = append(names, name)
+	}
+	for _, path := range p.RefAudios {
+		names = append(names, filepath.Base(path))
+	}
 	var loras []giode.Element
 	for _, l := range p.LoRAs {
 		loras = append(loras, <components.KVRow label="LoRA" value={fmt.Sprintf("%s @ %.2f", filepath.Base(l.Path), l.Strength)} />)

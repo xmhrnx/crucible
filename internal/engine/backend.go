@@ -29,7 +29,7 @@ type Callbacks struct {
 	Preview  func(img *image.RGBA)
 	// Video consumes packed RGB24 frames synchronously, while the engine
 	// still owns their memory. The reader must not escape this callback.
-	Video func(fps int, rgb io.Reader) error
+	Video func(fps int, rgb io.Reader, audio *Soundtrack) error
 	// Log receives the engine's log lines (level 0 debug … 4 error).
 	Log func(level int, msg string)
 }

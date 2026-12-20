@@ -116,10 +116,10 @@ func missing(s *store.Store, f *store.Form) string {
 			continue
 		}
 		switch in.Type {
-		case manifest.TypeImage:
+		case manifest.TypeVideo, manifest.TypeAudio, manifest.TypeImage:
 			iv, _ := f.Values[in.ID].(jobs.ImageValue)
 			if in.Required && len(iv.Paths) == 0 && iv.Folder == "" {
-				return "Add an input image"
+				return "Add " + in.DisplayLabel()
 			}
 		case manifest.TypeText:
 			if s, _ := f.Values[in.ID].(string); in.Required && s == "" {

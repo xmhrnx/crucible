@@ -30,7 +30,9 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 	var p engine.Params
 	p.BatchCount = 1
 	caps, _ := engine.Lookup(m.Architecture)
-	if caps.Video {
+	if caps.Audio {
+		p.VideoFrames, p.FPS, p.FlowShift = engine.H3Frames, engine.H3FPS, 12
+	} else if caps.Video {
 		p.VideoFrames, p.FPS = engine.DefaultVideoFrames, engine.DefaultFPS
 	}
 	if err := resolvePasses(&p, m, base); err != nil {
@@ -47,7 +49,33 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 		}
 		val := v[in.ID]
 		switch in.Type {
+		case manifest.TypeVideo, manifest.TypeAudio:
+			iv, _ := val.(ImageValue)
+			if in.Required && len(iv.Paths) == 0 {
+				return p, fmt.Errorf("add files to %s", in.DisplayLabel())
+			}
+			if len(iv.Paths) > caps.MaxRefs || (in.MaxRefs > 0 && len(iv.Paths) > in.MaxRefs) {
+				return p, fmt.Errorf("too many files for %s", in.DisplayLabel())
+			}
+			switch in.Bind.First() {
+			case "ref_videos":
+				p.RefVideos = iv.Paths
+			case "ref_video_audio":
+				p.RefVideoAudio = iv.Paths
+			case "ref_audios":
+				p.RefAudios = iv.Paths
+			}
 		case manifest.TypeImage:
+			if in.Bind.First() == "end_image" {
+				iv, _ := val.(ImageValue)
+				if len(iv.Paths) > 1 || (in.Required && len(iv.Paths) == 0) {
+					return p, errors.New("select one last frame")
+				}
+				if len(iv.Paths) > 0 {
+					p.EndImage = iv.Paths[0]
+				}
+				continue
+			}
 			if len(images) == 0 && in.Required {
 				return p, fmt.Errorf("%s needs an image", in.DisplayLabel())
 			}
@@ -101,7 +129,14 @@ func Resolve(m *manifest.Manifest, base string, v Values, images []string, seed 
 		if !m.UsesSDCpp() {
 			return p, errors.New("video generation requires sdcpp")
 		}
-		if p.InitImage == "" && !slices.Contains(m.Tasks, "txt2vid") {
+		refs := len(p.RefImages)+len(p.RefVideos)+len(p.RefAudios) > 0
+		if refs && !slices.Contains(m.Tasks, "ref2vid") {
+			return p, errors.New("this checkpoint does not accept references")
+		}
+		if !refs && p.InitImage == "" && !slices.Contains(m.Tasks, "txt2vid") {
+			if slices.Contains(m.Tasks, "ref2vid") {
+				return p, errors.New("add at least one reference image, video or audio track")
+			}
 			return p, errors.New("image-to-video requires a starting image")
 		}
 		if p.InitImage != "" && !slices.Contains(m.Tasks, "img2vid") {

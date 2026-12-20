@@ -72,6 +72,9 @@ func TestResolvePath(t *testing.T) {
 }
 
 func fillPaths(m *Manifest) {
+	if m.Components.AudioVAE != nil {
+		m.Components.AudioVAE.Path = File("audio.safetensors")
+	}
 	c := &m.Components
 	if c.Model != nil {
 		c.Model.Path = File("m.gguf")

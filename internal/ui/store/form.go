@@ -90,7 +90,7 @@ func (f *Form) Mask(imageID string) *maskpaint.Mask {
 // ImageInput returns the form's first image input, if any.
 func (f *Form) ImageInput() (manifest.Input, bool) {
 	for _, in := range f.Manifest.Inputs {
-		if in.Type == manifest.TypeImage {
+		if in.Type == manifest.TypeImage && in.Bind.First() != "end_image" {
 			return in, true
 		}
 	}

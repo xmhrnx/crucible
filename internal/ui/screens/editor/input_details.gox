@@ -88,6 +88,14 @@ func inputDetails(d *Draft, i int) giode.Element {
 			       </stack>
 			       <defaultProp d={d} i={i} />
 		       </grid>
+	case manifest.TypeAudio, manifest.TypeVideo:
+		return <props.Int
+			       key={k("max_refs")}
+			       label="Max reference files"
+			       issues={is("max_refs")}
+			       get={func() int { return in.MaxRefs }}
+			       set={func(v int) { in.MaxRefs = v; d.Changed() }}
+		       />
 	case manifest.TypeImage:
 		caps, _ := engine.Lookup(d.M.Architecture)
 		var modes []string

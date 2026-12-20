@@ -138,3 +138,24 @@ test("the remove icon is centered on input and mask thumbnails", async t => {
     assert.deepEqual(offsets, [[0, 0], [0, 0], [0, 0]]);
   }
 });
+
+test("media references keep their order and reset together", async t => {
+  const { page } = await webApp(t);
+  await page.evaluate(() => {
+    const fields = ["video", "audio"].map(type => ({
+      id: type, type, label: type, modes: ["multi_ref"], max_refs: 16,
+    }));
+    S.detail = { fields };
+    S.values = { video: { mode: "multi_ref", uploads: ["v"] }, audio: { mode: "multi_ref", uploads: ["a", "b"] } };
+    for (const id of ["v", "a", "b"]) S.uploads[id] = { name: id, url: "/files/" + id };
+    renderForm();
+  });
+  assert.equal(await page.locator("#form video").count(), 1);
+  assert.equal(await page.locator("#form audio").count(), 2);
+  const tracks = page.locator(".thumb.media small");
+  await tracks.nth(2).dragTo(tracks.nth(1));
+  assert.deepEqual(await page.evaluate(() => S.values.audio.uploads), ["b", "a"]);
+  await page.click("#clear-files");
+  assert.equal(await page.locator(".thumb.media").count(), 0);
+  assert.ok(await page.isHidden("#clear-files"));
+});

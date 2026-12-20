@@ -14,7 +14,7 @@ import (
 )
 
 // safeValues turns a browser's values into the app's, with every file a
-// browser upload: images and masks name uploads, LoRAs only the
+// browser upload: media and masks name uploads, LoRAs only the
 // manifest's own, so no request can point the engine at another file on
 // this computer.
 func safeValues(m *manifest.Manifest, req webui.RunRequest) (map[string]json.RawMessage, error) {
@@ -25,7 +25,7 @@ func safeValues(m *manifest.Manifest, req webui.RunRequest) (map[string]json.Raw
 				return p, nil
 			}
 		}
-		return "", errors.New("an uploaded image is gone; add it again")
+		return "", errors.New("an uploaded file is gone; add it again")
 	}
 	for _, in := range m.Inputs {
 		data, ok := req.Values[in.ID]
@@ -33,13 +33,16 @@ func safeValues(m *manifest.Manifest, req webui.RunRequest) (map[string]json.Raw
 			continue
 		}
 		switch in.Type {
-		case manifest.TypeImage:
+		case manifest.TypeVideo, manifest.TypeAudio, manifest.TypeImage:
 			var wi webImage
 			if err := json.Unmarshal(data, &wi); err != nil {
 				return nil, fmt.Errorf("%s: %w", in.DisplayLabel(), err)
 			}
 			if wi.Mode == "" {
-				wi.Mode = engine.ModeSingle
+				wi.Mode = in.DefaultMode
+				if wi.Mode == "" {
+					wi.Mode = engine.ModeSingle
+				}
 			}
 			if len(in.Modes) > 0 && !slices.Contains(in.Modes, wi.Mode) {
 				return nil, fmt.Errorf("%s: mode %q isn't offered", in.DisplayLabel(), wi.Mode)
@@ -49,6 +52,9 @@ func safeValues(m *manifest.Manifest, req webui.RunRequest) (map[string]json.Raw
 				p, err := upload(id)
 				if err != nil {
 					return nil, err
+				}
+				if !jobs.AcceptsMedia(in.Type, p) {
+					return nil, fmt.Errorf("%s requires %s files", in.DisplayLabel(), in.Type)
 				}
 				iv.Paths = append(iv.Paths, p)
 				if o, ok := wi.PerImage[id]; ok && (o.Prompt != "" || o.NegativePrompt != "") {
@@ -74,6 +80,9 @@ func safeValues(m *manifest.Manifest, req webui.RunRequest) (map[string]json.Raw
 				if p, err = upload(id); err != nil {
 					return nil, err
 				}
+			}
+			if p != "" && !jobs.IsImage(p) {
+				return nil, errors.New("a mask must be an image")
 			}
 			b, _ := json.Marshal(p)
 			out[in.ID] = b

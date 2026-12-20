@@ -104,7 +104,7 @@ func CheckClip(m *manifest.Manifest, base string, hw hwinfo.Info, width, height,
 		switch {
 		case s.Role == "model" || s.Role == "diffusion_model":
 			dit.weights += n
-		case s.Role == "vae":
+		case s.Role == "vae" || s.Role == "audio_vae":
 			vae.weights += n
 		case s.Role == "preview_decoder" || s.Role == "upscaler" || strings.HasPrefix(s.Role, "detector:") || strings.HasPrefix(s.Role, "lora:"):
 		default:
@@ -138,9 +138,9 @@ func CheckClip(m *manifest.Manifest, base string, hw hwinfo.Info, width, height,
 		}
 	}
 	r.GPU = budget
-	if (m.Architecture == "wan" || m.Architecture == "hunyuan-video-1.5") &&
+	if caps, _ := engine.Lookup(m.Architecture); caps.Video &&
 		frames >= 5 && frames <= 161 && r.Unknown == 0 && dit.weights > 0 && opts.FlashAttention {
-		r.checkVideo(hw, opts, te, dit, vae, mp, frames)
+		r.checkVideo(hw, opts, te, dit, vae, mp, frames, caps.Audio)
 		return r
 	}
 	wm, estimated := workingMemory[m.Architecture]

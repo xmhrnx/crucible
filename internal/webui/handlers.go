@@ -312,8 +312,8 @@ func (s *Server) handleOutputAsInput(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, errors.New("unknown output"))
 		return
 	}
-	if isVideo(path) {
-		writeError(w, http.StatusBadRequest, errors.New("a video cannot be used as an input image"))
+	if isVideo(path) && r.URL.Query().Get("kind") != "video" {
+		writeError(w, http.StatusBadRequest, errors.New("choose a video input for this clip"))
 		return
 	}
 	id, err := s.uploads.register(path)
@@ -338,7 +338,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = file.Close() }()
-	id, path, size, err := s.uploads.save(file, hdr.Size)
+	id, path, size, err := s.uploads.save(file, hdr.Size, hdr.Filename, r.FormValue("kind"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return

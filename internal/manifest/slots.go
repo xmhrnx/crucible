@@ -58,6 +58,9 @@ func allSlots(m *Manifest) []Slot {
 		}
 		out = append(out, slot("vae", p, v.Path, v.Download, v.Variants, v.Optional))
 	}
+	if a := c.AudioVAE; a != nil {
+		out = append(out, slot("audio_vae", "/components/audio_vae", a.Path, a.Download, a.Variants, a.Optional))
+	}
 	for i, te := range c.TextEncoders {
 		out = append(out, slot(te.Role, fmt.Sprintf("/components/text_encoders/%d", i), te.Path, te.Download, te.Variants, te.Optional))
 	}

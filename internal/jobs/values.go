@@ -13,7 +13,7 @@ import (
 	"crucible/internal/manifest"
 )
 
-// ImageValue is the value of an image input.
+// ImageValue stores ordered input files. Audio and video fields use Paths in multi_ref mode.
 type ImageValue struct {
 	Mode      engine.Mode `json:"mode"`
 	Paths     []string    `json:"paths,omitempty"`
@@ -42,7 +42,7 @@ type SeedValue struct {
 
 // Values maps input ids to values; the Go type depends on the input type:
 // string (text, enum, size, mask), int (int), float64 (float), bool (bool),
-// SeedValue (seed), ImageValue (image), []LoRAValue (lora_stack).
+// SeedValue (seed), ImageValue (image, audio, video), []LoRAValue (lora_stack).
 type Values map[string]any
 
 // Clone copies the map and the slices inside it.
@@ -122,7 +122,7 @@ func DefaultFor(m *manifest.Manifest, in manifest.Input) any {
 			mode = "fixed"
 		}
 		return SeedValue{Seed: int64(n), Mode: mode}
-	case manifest.TypeImage:
+	case manifest.TypeVideo, manifest.TypeAudio, manifest.TypeImage:
 		mode := in.DefaultMode
 		if mode == "" {
 			mode = engine.ModeSingle
@@ -218,7 +218,7 @@ func decodeValue(m *manifest.Manifest, in manifest.Input, data []byte) (any, err
 			return nil, err
 		}
 		return SeedValue{Seed: n, Mode: "fixed"}, nil
-	case manifest.TypeImage:
+	case manifest.TypeVideo, manifest.TypeAudio, manifest.TypeImage:
 		var iv ImageValue
 		err := json.Unmarshal(data, &iv)
 		return iv, err

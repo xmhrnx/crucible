@@ -106,7 +106,7 @@ func CurrentEnv() Env {
 // roleDirs are the models-folder subfolders downloads go to, ComfyUI's
 // layout, so a models folder can be shared with it.
 var roleDirs = map[string]string{
-	"model": "checkpoints", "diffusion_model": "diffusion_models", "vae": "vae",
+	"model": "checkpoints", "diffusion_model": "diffusion_models", "vae": "vae", "audio_vae": "vae",
 	"preview_decoder": "vae_approx", "clip_vision": "clip_vision", "upscaler": "upscale_models",
 }
 

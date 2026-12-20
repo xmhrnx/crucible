@@ -13,6 +13,9 @@ func TestGenerationOptions(t *testing.T) {
 	if err := open(); err != nil {
 		t.Fatal(err)
 	}
+	if err := CheckOptions(); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		name  string
 		arch  string

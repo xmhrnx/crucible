@@ -53,6 +53,12 @@ func guessRole(path string, size int64) (string, string) {
 	switch {
 	case has("qwen3vl", "qwen3-vl", "qwen3_vl"):
 		return "llm", "Qwen3-VL text encoder"
+	case has("minimax_h3_audio_vae"):
+		return "audio_vae", "MiniMax H3 audio VAE"
+	case has("minimax_h3_fl2va", "minimax_h3_ref2va"):
+		return "diffusion_model", "MiniMax H3 video weights"
+	case has("clipproj", "text_connector"):
+		return "embeddings_connectors", "Text projection"
 	case has("minimax_h3_image", "minimax-h3-image") && !has("vae"):
 		return "diffusion_model", "MiniMax H3 Image weights"
 	case has("mmproj"):

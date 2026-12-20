@@ -67,6 +67,13 @@ func webField(m *manifest.Manifest, in manifest.Input) webui.Field {
 	for _, md := range in.Modes {
 		f.Modes = append(f.Modes, string(md))
 	}
+	if in.Type == manifest.TypeVideo || in.Type == manifest.TypeAudio {
+		f.Modes = []string{string(engine.ModeMultiRef)}
+		if f.MaxRefs == 0 {
+			caps, _ := engine.Lookup(m.Architecture)
+			f.MaxRefs = caps.MaxRefs
+		}
+	}
 	if in.Type == manifest.TypeImage && len(f.Modes) == 0 {
 		f.Modes = []string{string(engine.ModeSingle)}
 	}
@@ -97,7 +104,7 @@ func encodeWebValues(m *manifest.Manifest, v jobs.Values, keep map[string]bool) 
 		}
 		val := v[in.ID]
 		switch in.Type {
-		case manifest.TypeImage:
+		case manifest.TypeVideo, manifest.TypeAudio, manifest.TypeImage:
 			iv, _ := val.(jobs.ImageValue)
 			val = map[string]any{"mode": iv.Mode, "uploads": []string{}}
 		case manifest.TypeMask:

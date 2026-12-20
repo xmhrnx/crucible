@@ -30,11 +30,13 @@ type IndexVideo struct {
 type videoModel struct {
 	id, name, template string
 	diffusion, vae, t5 string
-	llm, vision        string
+	llm, vision, audio string
 	imageOnly          bool
 }
 
 var videoModels = []videoModel{
+	{id: "minimax-h3-fl2va", name: "MiniMax H3 · Text or keyframes with audio", template: "minimax-h3-fl2va", diffusion: "h3-fl2va", vae: "h3-video-vae", audio: "h3-audio-vae", llm: "h3-llm"},
+	{id: "minimax-h3-ref2va", name: "MiniMax H3 · Media references with audio", template: "minimax-h3-ref2va", diffusion: "h3-ref2va", vae: "h3-video-vae", audio: "h3-audio-vae", llm: "h3-llm"},
 	{id: "wan-2.1-t2v", name: "Wan 2.1 · Text to video · 1.3B", template: "wan-2.1-t2v", diffusion: "wan21-t2v", vae: "wan21-vae", t5: "umt5"},
 	{id: "wan-2.1-i2v", name: "Wan 2.1 · Image to video · 14B", template: "wan-2.1-t2v", diffusion: "wan21-i2v", vae: "wan21-vae", t5: "umt5", vision: "clip-vision", imageOnly: true},
 	{id: "wan-2.2-ti2v", name: "Wan 2.2 · Text or image to video · 5B", template: "wan-2.2-ti2v", diffusion: "wan22-ti2v", vae: "wan22-vae", t5: "umt5"},
@@ -67,6 +69,9 @@ func writeVideos(out string) ([]IndexVideo, error) {
 			case "fps":
 				entry.Options = append(entry.Options, fmt.Sprintf("%v fps", input.Default))
 			}
+		}
+		if model.audio != "" {
+			entry.Options = append(entry.Options, fmt.Sprintf("%v fps", m.Fixed["fps"]), "stereo audio")
 		}
 		dest := filepath.Join(out, entry.File)
 		doc := &manifest.Doc{Path: dest, Raw: raw, Manifest: m}
@@ -110,6 +115,9 @@ func (v videoModel) build(files map[string]*manifest.Download) (*manifest.Manife
 	m.Components = manifest.Components{
 		DiffusionModel: &manifest.Component{Download: files[v.diffusion]},
 		VAE:            manifest.One(manifest.Component{Download: files[v.vae]}),
+	}
+	if v.audio != "" {
+		m.Components.AudioVAE = &manifest.Component{Download: files[v.audio]}
 	}
 	for _, enc := range []struct{ role, key string }{{"llm", v.llm}, {"t5xxl", v.t5}, {"clip_vision", v.vision}} {
 		if enc.key != "" {

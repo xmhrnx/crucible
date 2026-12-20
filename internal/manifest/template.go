@@ -33,6 +33,9 @@ func Template(arch string) *Manifest {
 	} else {
 		m.Components.DiffusionModel = &Component{Path: File("")}
 		m.Components.VAE = One(Component{Path: File("")})
+		if caps.Audio {
+			m.Components.AudioVAE = &Component{Path: File("")}
+		}
 		for _, r := range caps.RequiredRoles {
 			m.Components.TextEncoders = append(m.Components.TextEncoders, TextEncoder{Role: r, Path: File("")})
 		}
@@ -66,13 +69,30 @@ func TemplateInputs(caps engine.Capability) []Input {
 			in = append(in, Input{ID: "mask", Type: TypeMask, Bind: Bind{"mask"}, For: "init", Optional: true})
 		}
 	}
+	if can("end_image") {
+		in[0].Label = "First frame"
+		in = append(in, Input{ID: "end", Type: TypeImage, Bind: Bind{"end_image"}, Label: "Last frame", Help: "Optional. Add a first frame to use this.", Modes: []engine.Mode{engine.ModeSingle}, DefaultMode: engine.ModeSingle, Optional: true})
+	}
+	if can("ref_videos") {
+		in[0].DefaultMode = engine.ModeMultiRef
+		media := func(id, typ, label, help string) Input {
+			return Input{ID: id, Type: typ, Bind: Bind{id}, Label: label, Help: help, Optional: true, MaxRefs: caps.MaxRefs, Modes: []engine.Mode{engine.ModeMultiRef}, DefaultMode: engine.ModeMultiRef}
+		}
+		in = append(in, media("ref_videos", TypeVideo, "Reference videos", "Includes the original sound unless replaced below."),
+			media("ref_video_audio", TypeAudio, "Replacement soundtracks", "The first track replaces the first video's audio, and so on."),
+			media("ref_audios", TypeAudio, "Reference audio", "Independent voice, music or sound references."))
+	}
 	promptLabel := "Prompt"
 	if !generates {
 		promptLabel = "Instruction"
 	}
 	in = append(in, Input{ID: "prompt", Type: TypeText, Bind: Bind{"prompt"}, Label: promptLabel, Multiline: true,
 		Placeholder: "Describe the image…", Help: caps.PromptHelp})
-	if caps.Video {
+	if caps.Audio {
+		in[len(in)-1].Placeholder = "Describe the scene, motion and soundtrack…"
+		in = append(in, Input{ID: "video_frames", Type: TypeInt, Bind: Bind{"video_frames"}, Label: "Frames at 24 fps", Min: f64(5), Max: f64(158), Step: 17, Default: engine.H3Frames, Help: "5, 22, 39, 56, 73… frames. 56 frames give 2.33 seconds of video."},
+			Input{ID: "flow_shift", Type: TypeFloat, Bind: Bind{"flow_shift"}, Label: "Flow shift", Min: f64(0.1), Max: f64(30), Step: 0.1, Default: 12, Advanced: true})
+	} else if caps.Video {
 		in[len(in)-1].Placeholder = "Describe the scene and motion…"
 		in = append(in,
 			Input{ID: "video_frames", Type: TypeInt, Bind: Bind{"video_frames"}, Label: "Frames", Min: f64(5), Max: f64(161), Step: 4, Default: engine.DefaultVideoFrames, Help: "Use 4n + 1 frames, e.g. 17, 33 or 81."},

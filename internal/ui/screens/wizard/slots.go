@@ -14,7 +14,7 @@ type slot struct {
 
 var roleLabels = map[string]string{
 	"model": "Checkpoint", "diffusion_model": "Diffusion model", "vae": "VAE", "clip_l": "CLIP-L", "clip_g": "CLIP-G",
-	"clip_vision": "CLIP Vision", "t5xxl": "T5-XXL", "llm": "Language model", "llm_vision": "Vision tower (mmproj)", "preview_decoder": "Preview decoder",
+	"embeddings_connectors": "Text connector (P-H3 or ClipProj)", "clip_vision": "CLIP Vision", "t5xxl": "T5-XXL", "llm": "Language model", "llm_vision": "Vision tower (mmproj)", "preview_decoder": "Preview decoder",
 }
 
 // slotsFor lists the files an architecture needs. Single-file
@@ -24,6 +24,9 @@ func slotsFor(c engine.Capability) []slot {
 		return []slot{{"model", roleLabels["model"], false}, {"vae", roleLabels["vae"], true}, {"preview_decoder", roleLabels["preview_decoder"], true}}
 	}
 	out := []slot{{"diffusion_model", roleLabels["diffusion_model"], false}, {"vae", roleLabels["vae"], false}}
+	if c.Audio {
+		out = append(out, slot{"audio_vae", "Audio VAE", false})
+	}
 	for _, r := range c.TextEncoders {
 		label := roleLabels[r]
 		switch c.Key {
