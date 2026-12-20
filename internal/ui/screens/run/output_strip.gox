@@ -84,6 +84,10 @@ func (o *outputStrip) clear(path string) {
 func (o *outputStrip) View(path, shown string) giode.Element {
 	o.shown = shown
 	n := len(o.recent.entries)
+	live := liveJob(o.s.Runner.Current, path)
+	if live != nil {
+		n++
+	}
 	if n == 0 {
 		return <components.Hidden />
 	}
@@ -97,10 +101,17 @@ func (o *outputStrip) View(path, shown string) giode.Element {
 				       <text style={theme.Overline()}>{fmt.Sprintf("Recent · %d", n)}</text>
 			       </box>
 			       <row style={{Gap: theme.Gap3, Align: giode.AlignCenter}}>
-				       <components.TextLink scope="strip" key="clear" label="Clear" onClick={func() { o.clear(path) }} />
+				       <visible if={len(o.recent.entries) > 0}>
+					       <components.TextLink scope="strip" key="clear" label="Clear" onClick={func() { o.clear(path) }} />
+				       </visible>
 				       <components.TextLink scope="strip" key="openfolder" label="Open folder" onClick={func() { o.s.OpenOutputFolder(m) }} />
 			       </row>
 		       </row>
-		       <box style={{Width: -1, Height: 84}}>{o.scroll}</box>
+		       <row style={{Width: -1, Height: 84, Align: giode.AlignCenter, Gap: 8, Wrap: giode.WrapNoWrap}}>
+			       <visible if={live != nil}>
+				       <currentThumb s={o.s} j={live} />
+			       </visible>
+			       <box style={{FlexGrow: 1, Height: -1}}>{o.scroll}</box>
+		       </row>
 	       </stack>
 }

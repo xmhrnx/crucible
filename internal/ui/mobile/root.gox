@@ -33,7 +33,7 @@ func newRoot(app *giode.App, runner *jobs.Runner, cfg *settings.Settings) *root 
 		store.ScreenModels:    <newModels s={s} />,
 		store.ScreenDownloads: <downloads.New s={s} />,
 		store.ScreenSettings:  <newPreferences s={s} />,
-		store.ScreenHistory:   <history.New s={s} rerun={create.Submit} />,
+		store.ScreenHistory:   <history.New s={s} rerun={create.Rerun} />,
 		store.ScreenQueue:     <queue.New s={s} />,
 	}}
 	r.settings = <giode.IconButton

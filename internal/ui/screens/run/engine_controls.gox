@@ -95,10 +95,13 @@ func (c *engineControls) status(f *store.Form) (string, giode.Color) {
 	return "Engine off", theme.Subtle
 }
 
-// warming reports a warm-up for the manifest running or waiting.
+// warming covers an ordinary job loading weights and explicit preloads.
 func (c *engineControls) warming(path string) bool {
 	r := c.s.Runner
-	for _, j := range append([]*jobs.Job{r.Current}, r.Queue...) {
+	if j := r.Current; j != nil && j.ManifestPath == path && r.LoadingModel() {
+		return true
+	}
+	for _, j := range r.Queue {
 		if j != nil && j.Warmup && j.ManifestPath == path {
 			return true
 		}

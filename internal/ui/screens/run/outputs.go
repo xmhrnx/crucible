@@ -59,3 +59,11 @@ func beforeOf(e jobs.HistoryEntry) string {
 	}
 	return e.Record.Params.InitImage
 }
+
+// A live tile is transient. It is never counted as a completed history item.
+func liveJob(j *jobs.Job, path string) *jobs.Job {
+	if j == nil || j.Warmup || j.ManifestPath != path {
+		return nil
+	}
+	return j
+}

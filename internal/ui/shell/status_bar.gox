@@ -25,7 +25,7 @@ func NewStatusBar(s *store.Store) *StatusBar {
 func (b *StatusBar) View() giode.Element {
 	r := b.s.Runner
 	model := "no model loaded"
-	if r.Loading {
+	if r.LoadingModel() {
 		model = "loading model…"
 	} else if r.Loaded != nil {
 		model = fmt.Sprintf("%s · loaded in %.1fs", r.Loaded.Name, r.Loaded.LoadTime.Seconds())

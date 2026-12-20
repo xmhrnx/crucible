@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 
+	"crucible/internal/engine"
 	"crucible/internal/jobs"
 )
 
@@ -21,6 +23,19 @@ func (s *Store) RestoreFromPNG(path string) error {
 // RestoreRecord uses the saved parameters directly, including those of
 // videos, which have a history record but no embedded PNG metadata.
 func (s *Store) RestoreRecord(rec jobs.Record) error {
+	f, err := s.RecordForm(rec)
+	if err != nil {
+		return err
+	}
+	s.Select(f.Path)
+	s.ActiveForm().Replace(f.Values)
+	s.Go(ScreenRun)
+	return nil
+}
+
+// RecordForm builds a separate form for replay. Running an old job should
+// not change the model, prompt or settings the user is currently editing.
+func (s *Store) RecordForm(rec jobs.Record) (*Form, error) {
 	e := s.Entry(rec.ManifestPath)
 	if e == nil {
 		for _, x := range s.Entries {
@@ -31,24 +46,52 @@ func (s *Store) RestoreRecord(rec jobs.Record) error {
 		}
 	}
 	if e == nil {
-		return fmt.Errorf("the manifest %q that made this output isn't in the library", rec.ManifestID)
+		return nil, fmt.Errorf("the manifest %q that made this output isn't in the library", rec.ManifestID)
 	}
-	f := s.Form(e)
-	if f == nil {
-		return fmt.Errorf("cannot restore parameters: invalid manifest %q", e.Doc.Path)
+	if e.Doc.Manifest == nil {
+		return nil, fmt.Errorf("cannot restore parameters: invalid manifest %q", e.Doc.Path)
 	}
+	f := newForm(&manifestEntry{path: e.Doc.Path, m: e.Doc.Manifest, raw: string(e.Doc.Raw)})
 	vals, err := jobs.DecodeValues(f.Manifest, rec.Values)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, in := range f.Manifest.Inputs {
 		if in.Type == "seed" {
 			vals[in.ID] = jobs.SeedValue{Seed: rec.Seed, Mode: "fixed"}
 		}
 	}
-	f.Replace(vals)
-	s.Select(e.Doc.Path)
-	s.Screen = ScreenRun
+	f.Values = vals
+	return f, nil
+}
+
+// UseAsInput replaces only the active image. The file may come from a
+// different model or a manifest that no longer exists.
+func (s *Store) UseAsInput(path string) error {
+	f := s.ActiveForm()
+	if f == nil {
+		return fmt.Errorf("choose a model with an image input first")
+	}
+	in, ok := f.ImageInput()
+	if !ok {
+		return fmt.Errorf("%s has no image input", f.Manifest.Name)
+	}
+	if path == "" || IsVideo(path) {
+		return fmt.Errorf("choose an image to use as input")
+	}
+	iv := f.Images()
+	iv.Paths, iv.Folder, iv.PerImage = []string{path}, "", nil
+	if iv.Mode == "" || iv.Mode == engine.ModeBatch {
+		iv.Mode = engine.ModeSingle
+		if len(in.Modes) > 0 && !slices.Contains(in.Modes, iv.Mode) {
+			iv.Mode = in.Modes[0]
+		}
+	}
+	f.SetImages(iv)
+	delete(f.Masks, in.ID)
+	f.Rev++
+	s.Viewing, s.Painting = "", false
+	s.Go(ScreenRun)
 	return nil
 }
 

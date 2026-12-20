@@ -38,9 +38,9 @@ func newStageToolbar(s *store.Store) *stageToolbar {
 		            <option value="Side by side" />
 		            <option value="Result" />
 	            </giode.Input.Segmented>
-	t.useIn = <components.NewIconAction icon="rotate" tip="Use as input (chain another edit)" onClick={func() { useAsInput(s, t.entry.Path) }} />
+	t.useIn = <components.NewIconAction icon="rotate" tip="Use as input (chain another edit)" onClick={func() { s.Error(s.UseAsInput(t.entry.Path)) }} />
 	t.play = <components.NewIconAction icon="play" tip="Play video" onClick={func() { s.PlayVideo(t.entry.Path) }} />
-	t.params = <components.NewIconAction icon="sliders" tip="Send parameters to the form" onClick={func() { s.Error(s.RestoreRecord(t.entry.Record)) }} />
+	t.params = <components.NewIconAction icon="sliders" tip="Use params" onClick={func() { s.Error(s.RestoreRecord(t.entry.Record)) }} />
 	t.reveal = <components.NewIconAction icon="external" tip={store.RevealLabel()} onClick={func() { s.Reveal(t.entry.Path) }} />
 	t.copy = <components.NewIconAction
 		         icon="hash"
@@ -51,28 +51,6 @@ func newStageToolbar(s *store.Store) *stageToolbar {
 		         }}
 	         />
 	return t
-}
-
-// useAsInput puts an output into the active form's image input.
-func useAsInput(s *store.Store, path string) {
-	f := s.ActiveForm()
-	if f == nil {
-		return
-	}
-	in, ok := f.ImageInput()
-	if !ok {
-		s.Toast(giode.ToastInfo, "This model takes no input image")
-		return
-	}
-	iv := f.Images()
-	iv.Paths, iv.Folder = []string{path}, ""
-	if iv.Mode == "" || iv.Mode == "batch" {
-		iv.Mode = "single"
-	}
-	f.Values[in.ID] = iv
-	f.Rev++
-	s.Viewing = ""
-	s.Toast(giode.ToastSuccess, "Output set as the input image")
 }
 
 // View lays out the toolbar for the shown output (entry.Path "" when the

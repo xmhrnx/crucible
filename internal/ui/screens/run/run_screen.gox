@@ -24,5 +24,8 @@ func New(s *store.Store) *Screen {
 // Submit runs or queues the form (keyboard shortcuts).
 func (sc *Screen) Submit(now bool) { sc.form.bar.Submit(now) }
 
+// Rerun submits a history snapshot without replacing the current form.
+func (sc *Screen) Rerun(f *store.Form) error { return submit(sc.s, f, true) }
+
 // View lays the screen out.
 func (sc *Screen) View() giode.Element { return sc.split }

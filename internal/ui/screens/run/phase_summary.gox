@@ -2,6 +2,7 @@ package run
 
 import (
 	"strings"
+	"time"
 
 	"github.com/xmhrnx/giode/v2"
 
@@ -13,13 +14,20 @@ var phaseShort = map[string]string{"load": "load", "encode": "encode", "sample":
 
 // phaseSummary lists the finished phases with their times.
 func phaseSummary(j *jobs.Job) giode.Element {
-	var parts []string
+	var parts, order []string
+	totals := map[string]time.Duration{}
 	for _, p := range j.Phases {
-		parts = append(parts, phaseShort[p.Phase]+" "+dur(p.Took))
+		if _, ok := totals[p.Phase]; !ok {
+			order = append(order, p.Phase)
+		}
+		totals[p.Phase] += p.Took
+	}
+	for _, phase := range order {
+		parts = append(parts, phaseShort[phase]+" "+dur(totals[phase]))
 	}
 	text := "No phase finished yet"
 	if len(parts) > 0 {
 		text = strings.Join(parts, "  ·  ")
 	}
-	return <text style={{FontSize: theme.SizeXS, Color: theme.Subtle}}>{text}</text>
+	return <text style={{FontSize: theme.SizeXS, Color: theme.Subtle, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{text}</text>
 }

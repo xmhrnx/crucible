@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"crucible/internal/engine"
 	"crucible/internal/jobs"
 	"crucible/internal/library"
 	"crucible/internal/webui"
@@ -43,7 +44,7 @@ func (h *WebHost) State(f webui.Files) webui.State {
 		Paused:  r.Paused,
 		Engine: webui.Engine{
 			State:   [...]string{"stopped", "starting", "ready", "crashed"}[r.State],
-			Backend: r.Backend, Device: r.Device, Loading: r.Loading,
+			Backend: r.Backend, Device: r.Device, Loading: r.LoadingModel(),
 			Notice: r.Notice, Crash: r.CrashMsg,
 		},
 		Queue:  []webui.JobView{},
@@ -84,10 +85,14 @@ func (h *WebHost) State(f webui.Files) webui.State {
 func jobView(f webui.Files, j *jobs.Job) webui.JobView {
 	v := webui.JobView{
 		ID: j.ID, Model: j.Manifest.Name, ModelID: webID(j.ManifestPath),
-		Status: j.Status.String(), Phase: j.Phase, Activity: j.Activity,
+		Status: j.Status.String(), Phase: j.DisplayPhase(), Activity: j.Activity,
 		Step: j.Step, Total: j.Total, Fraction: j.Fraction(), ETA: j.ETA().Seconds(),
 		Prompt: j.Params.Prompt, Input: j.InputName, Error: j.Err,
 		GroupIndex: j.GroupIndex, GroupSize: j.GroupSize, Cancelling: j.Cancelling,
+	}
+	if v.Phase == engine.PhaseLoad {
+		v.Activity = ""
+		v.Step, v.Total = 0, 0
 	}
 	if j.Status == jobs.Running && !j.Started.IsZero() {
 		v.Elapsed = time.Since(j.Started).Seconds()

@@ -21,9 +21,10 @@ func progressCard(r *jobs.Runner) giode.Element {
 		return <components.Hidden />
 	}
 	stepFrac := 0.0
-	switch j.Phase {
+	phase := j.DisplayPhase()
+	switch phase {
 	case engine.PhaseLoad:
-		if j.LoadTotal > 0 {
+		if j.LoadTotal > 1 {
 			stepFrac = float64(j.LoadDone) / float64(j.LoadTotal)
 		}
 	case engine.PhaseSample:
@@ -33,34 +34,40 @@ func progressCard(r *jobs.Runner) giode.Element {
 	case engine.PhaseDecode:
 		stepFrac = 1
 	}
-	right := dur(j.PhaseElapsed())
-	if j.Reading != nil {
-		right = ""
-	} else if j.Phase == engine.PhaseSample && j.ETA() > 0 {
+	right := dur(phaseElapsed(j))
+	if phase == engine.PhaseSample && j.ETA() > 0 {
 		right = "ETA " + dur(j.ETA())
 	}
 	done, total := groupProgress(r, j)
+	label, detail := phaseLabel(j), progressDetail(j)
 	return <stack style={{Width: -1, Gap: 8, Padding: giode.UniformInset(12), Background: theme.Raised,
 		       BorderRadius: theme.RadiusLG, BorderColor: theme.Border, BorderWidth: 1}}>
 		       <row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.Gap2, Wrap: giode.WrapNoWrap}}>
+			       <visible if={phase == engine.PhaseLoad}>
+				       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
+			       </visible>
 			       <box style={{FlexGrow: 1}}>
-				       <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text}}>{phaseLabel(j)}</text>
+				       <text style={{FontSize: theme.SizeSM, FontWeight: giode.FontWeightMedium, Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{label}</text>
 			       </box>
 			       <text style={{FontSize: theme.SizeXS, Color: theme.Muted}}>{right}</text>
 		       </row>
-		       <components.ProgressBar label={phaseLabel(j)} fraction={stepFrac} height={6} />
-		       <visible if={j.Activity != ""}>
-			       <text style={theme.Mono(11, giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})}>{j.Activity}</text>
+		       <components.ProgressBar label={label} fraction={stepFrac} height={6} />
+		       <visible if={detail != ""}>
+			       <text style={theme.Mono(11, giode.Styles{Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})}>{detail}</text>
 		       </visible>
-		       <progressLine label="Job" frac={j.Fraction()} right={fmt.Sprintf("%s elapsed", dur(time.Since(j.Started)))} />
-		       <phaseSummary j={j} />
+		       <visible if={phase != engine.PhaseLoad}>
+			       <progressLine label="Job" frac={j.Fraction()} right={fmt.Sprintf("%s elapsed", dur(time.Since(j.Started)))} />
+			       <phaseSummary j={j} />
+		       </visible>
 		       <visible if={total > 1}>
 			       <progressLine label="Batch" frac={(float64(done) + j.Fraction()) / float64(total)} right={fmt.Sprintf("%d of %d", done+1, total)} />
 		       </visible>
-		       <visible if={r.Notice != ""}>
+		       <visible if={phase != engine.PhaseLoad && r.Notice != ""}>
 			       <text style={{FontSize: theme.SizeXS, Color: theme.Warning}}>{r.Notice}</text>
 		       </visible>
-		       <segmentWarning j={j} />
+		       <visible if={phase != engine.PhaseLoad}>
+			       <segmentWarning j={j} />
+		       </visible>
 	       </stack>
 }
 

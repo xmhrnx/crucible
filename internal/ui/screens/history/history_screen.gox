@@ -24,8 +24,8 @@ type Screen struct {
 	folder      *giode.ButtonElement
 }
 
-// New builds the screen; rerun submits the restored form.
-func New(s *store.Store, rerun func()) *Screen {
+// New builds the screen; rerun submits a separate copy of the saved job.
+func New(s *store.Store, rerun func(*store.Form) error) *Screen {
 	sc := &Screen{
 		s:       s,
 		grids:   make(map[string]*giode.LazyGridElement),

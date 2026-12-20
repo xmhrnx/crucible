@@ -31,7 +31,7 @@ func currentJobCard(s *store.Store, cancel *giode.ButtonElement) giode.Element {
 		       </components.Section>
 	}
 	phase := map[string]string{engine.PhaseLoad: "Loading model", engine.PhaseEncode: "Encoding prompt",
-		engine.PhaseSample: fmt.Sprintf("Step %d of %d", j.Step, j.Total), engine.PhaseDecode: "Decoding"}[j.Phase]
+		engine.PhaseSample: fmt.Sprintf("Step %d of %d", j.Step, j.Total), engine.PhaseDecode: "Decoding"}[j.DisplayPhase()]
 	if phase == "" {
 		phase = "Starting"
 	}

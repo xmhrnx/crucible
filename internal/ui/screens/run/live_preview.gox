@@ -18,10 +18,7 @@ func livePreview(s *store.Store, j *jobs.Job) giode.Element {
 	if img == nil && len(j.InputImages) > 0 {
 		img = s.Images.Thumb(j.InputImages[0], 512)
 	}
-	label := phaseLabel(j)
-	if j.Reading == nil {
-		label += " · " + dur(j.PhaseElapsed())
-	}
+	label := phaseLabel(j) + " · " + dur(phaseElapsed(j))
 	badge := <row style={{Position: giode.PositionAbsolute, Top: 14, Left: 14, Gap: 8, Align: giode.AlignCenter,
 		         Padding: giode.SymmetricInset(12, 6), BorderRadius: 99, Background: "#000000b0"}}>
 		         <giode.Spinner style={{Width: 12, Height: 12, Color: "#ffffff"}} />

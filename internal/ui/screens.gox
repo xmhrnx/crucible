@@ -18,7 +18,7 @@ func addScreens(r *Root) {
 	r.wizard = <wizard.New s={r.s} />
 	r.report = <shell.NewImportReport s={r.s} />
 	r.screens[store.ScreenQueue] = <queue.New s={r.s} />
-	r.screens[store.ScreenHistory] = <history.New s={r.s} rerun={func() { r.run.Submit(true) }} />
+	r.screens[store.ScreenHistory] = <history.New s={r.s} rerun={r.run.Rerun} />
 	r.screens[store.ScreenEditor] = <editor.New s={r.s} onNew={r.newManifest} />
 	r.screens[store.ScreenSettings] = <settings.New s={r.s} />
 	r.screens[store.ScreenLogs] = <logs.New s={r.s} />

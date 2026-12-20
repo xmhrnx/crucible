@@ -1,0 +1,35 @@
+package run
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// Keep the source photo visible throughout an edit, even if the user
+// selects a finished output or changes the input for the next job.
+func currentThumb(s *store.Store, j *jobs.Job) giode.Element {
+	path := first(j.InputImages)
+	if path == "" {
+		path = j.Preview
+	}
+	img := s.Images.Thumb(path, 160)
+	return <components.Clickable scope="live-output" key={j.ID} onClick={func(giode.ClickEvent) {
+		       s.Viewing = ""
+		       s.Painting = false
+	       }} render={func(ps giode.PressState) giode.Element {
+		       border := theme.Border
+		       if s.Viewing == "" && !s.Painting || ps.Hovered {
+			       border = theme.Primary
+		       }
+		       return <box style={{Width: 72, Height: 72, BorderRadius: theme.RadiusMD, BorderWidth: 2, BorderColor: border, Overflow: giode.OverflowHidden, Background: theme.Sunken}}>
+			              <components.ImageFrame img={img} loading={img == nil} />
+			              <box style={{Position: giode.PositionAbsolute, Left: 3, Bottom: 3, Padding: giode.SymmetricInset(4, 1), BorderRadius: 4, Background: theme.Primary}}>
+				              <text style={{FontSize: 10, FontWeight: giode.FontWeightSemiBold, Color: theme.OnPrimary}}>Live</text>
+			              </box>
+		              </box>
+	       }} />
+}
