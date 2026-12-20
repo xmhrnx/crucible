@@ -113,12 +113,13 @@ function renderState() {
   renderStage(st);
   renderQueue(st);
   renderNotices(st);
-  // New outputs: refresh the gallery's first page.
+  // The initial model selection already requests its gallery.
   const key = st.recent.map((j) => j.id + ":" + (j.outputs || []).length).slice(0, 3).join(",");
   if (key !== S.lastRecent) {
     const first = S.lastRecent === null;
     S.lastRecent = key;
-    if (!first || S.scope === "all" || !S.modelId) loadGallery(true);
+    if (!first) loadGallery("refresh");
+    else if (S.scope === "all" || !S.modelId) loadGallery("reset");
   }
   updateHint();
 }

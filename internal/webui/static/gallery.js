@@ -5,48 +5,138 @@
 for (const b of document.querySelectorAll(".seg [data-scope]")) {
   b.classList.toggle("on", b.dataset.scope === S.scope);
   b.addEventListener("click", () => {
+    if (S.scope === b.dataset.scope) return;
     S.scope = b.dataset.scope;
     store.set("scope", S.scope);
     for (const x of document.querySelectorAll(".seg [data-scope]")) x.classList.toggle("on", x === b);
-    loadGallery(true);
+    loadGallery("reset");
   });
 }
 
-let galleryReq = 0;
-async function loadGallery(reset) {
-  const req = ++galleryReq;
-  const offset = reset ? 0 : S.gallery.length;
-  const model = S.scope === "model" ? S.modelId || "" : "";
-  try {
-    const page = await api(`/api/history?model=${encodeURIComponent(model)}&offset=${offset}&limit=48`);
-    if (req !== galleryReq) return;
-    const viewed = S.gallery[S.lightbox];
-    S.gallery = reset ? page.items : S.gallery.concat(page.items);
-    S.galleryTotal = page.total;
-    renderGallery(offset);
-    if (viewed) {
-      const index = S.gallery.findIndex((it) => it.id === viewed.id);
-      if (index < 0) closeLightbox();
-      else openLightbox(index);
+const galleryPageSize = 48;
+let galleryView;
+
+// Serialize pagination and live updates within one filter. Changing filters
+// starts a new queue immediately, even if the previous request is slow.
+function loadGallery(mode) {
+  if (mode === "reset") {
+    galleryView?.controller.abort();
+    galleryView = { model: S.scope === "model" ? S.modelId || "" : "",
+      controller: new AbortController(), tail: Promise.resolve(), initial: true };
+  }
+  const view = galleryView;
+  if (view[mode]) return view[mode];
+  const task = view.tail.then(async () => {
+    // Coalesce events arriving during a fetch into one follow-up refresh.
+    if (mode === "refresh") delete view.refresh;
+    if (view !== galleryView) return;
+    try {
+      await updateGallery(view, mode === "more");
+    } catch (e) {
+      if (view === galleryView) fail(e);
+    } finally {
+      if (mode !== "refresh") delete view[mode];
     }
-    if (S.state && !S.state.current) renderStage(S.state);
-  } catch (e) { fail(e); }
+  });
+  view[mode] = view.tail = task;
+  return task;
 }
 
-function renderGallery(offset) {
+async function readGallery(view, offset, limit = galleryPageSize) {
+  const page = await api(`/api/history?model=${encodeURIComponent(view.model)}&offset=${offset}&limit=${limit}`,
+    { signal: view.controller.signal });
+  view.controller.signal.throwIfAborted();
+  return page;
+}
+
+async function updateGallery(view, more) {
+  // If a new result shifted the requested offset, catch up at the front
+  // before retrying Load more. Never append an overlapping page.
+  if (more && !view.initial) {
+    const page = await readGallery(view, S.gallery.length);
+    if (page.total === S.galleryTotal) {
+      S.gallery.push(...page.items);
+      $("#gallery").append(...page.items.map(galleryTile));
+      updateGalleryControls();
+      return;
+    }
+  }
+  const { items, total } = await readGallery(view, 0);
+  const added = total - S.galleryTotal;
+  const matches = () => !view.initial && S.gallery.length && added >= 0 && items[added]?.id === S.gallery[0].id;
+  // On reconnect even a whole page might be new. Read only up to the
+  // previous first ID. If it moved or disappeared, recover the loaded depth.
+  const depth = view.initial ? 0 : Math.min(total, S.gallery.length + Math.max(0, added));
+  while (!matches() && items.length < depth) {
+    const end = items.length <= added ? added + 1 : depth;
+    const page = await readGallery(view, items.length, Math.min(200, end - items.length));
+    if (page.total !== total) return updateGallery(view, more);
+    if (!page.items.length) throw new Error("Incomplete gallery page");
+    items.push(...page.items);
+  }
+  if (matches()) {
+    if (added) prependGallery(view, items.slice(0, added));
+  } else {
+    const viewed = S.gallery[S.lightbox];
+    S.gallery = items;
+    $("#gallery").replaceChildren(...items.map(galleryTile));
+    view.anchor = null;
+    if (viewed) {
+      S.lightbox = items.findIndex(it => it.id === viewed.id);
+      if (S.lightbox < 0) closeLightbox();
+    }
+  }
+  view.initial = false;
+  S.galleryTotal = total;
+  updateGalleryControls();
+  if (more && S.gallery.length < total) await updateGallery(view, true);
+}
+
+function updateGalleryControls() {
+  $("#gallery-empty").hidden = !S.gallery.length;
+  $("#more-btn").hidden = S.gallery.length >= S.galleryTotal;
+  if (S.lightbox >= 0) updateLightboxNav();
+  if (S.state && !S.state.current) renderStage(S.state);
+}
+
+// Keep the same tile in view across successive completions, even when
+// adding one item at a time eventually pushes it onto a different row.
+function galleryAnchor(grid, previous) {
+  if (grid.getBoundingClientRect().top >= 0) return null;
+  const tiles = grid.children;
+  for (const tile of [tiles[S.lightbox], previous]) {
+    const rect = tile?.getBoundingClientRect();
+    if (rect && rect.bottom > 0 && rect.top < innerHeight) return tile;
+  }
+  // Find the first visible row without scanning a long history.
+  let lo = 0, hi = tiles.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (tiles[mid].getBoundingClientRect().bottom <= 0) lo = mid + 1;
+    else hi = mid;
+  }
+  return tiles[lo];
+}
+
+function prependGallery(view, items) {
   const grid = $("#gallery");
-  if (!offset) grid.replaceChildren();
-  // Appending another page should not re-fetch the previous thumbnails.
-  // Videos load only when opened, not for every tile in the grid.
-  grid.append(...S.gallery.slice(offset).map((it, i) => h("button", {
-    type: "button", title: it.prompt || it.model, onclick: () => openLightbox(offset + i),
+  view.anchor = galleryAnchor(grid, view.anchor);
+  const top = view.anchor?.getBoundingClientRect().top;
+  S.gallery = items.concat(S.gallery);
+  if (S.lightbox >= 0) S.lightbox += items.length;
+  grid.prepend(...items.map(galleryTile));
+  if (view.anchor) window.scrollBy(0, view.anchor.getBoundingClientRect().top - top);
+}
+
+function galleryTile(it) {
+  return h("button", {
+    type: "button", title: it.prompt || it.model,
+    onclick: () => openLightbox(S.gallery.indexOf(it)),
   }, isVideo(it.image)
     ? h("span", { class: "video-tile" }, icon("play"), it.model, "MP4")
-    : h("img", { src: it.image + "?w=384", alt: it.prompt || it.model, loading: "lazy" }))));
-  $("#gallery-empty").hidden = S.gallery.length > 0;
-  $("#more-btn").hidden = S.gallery.length >= S.galleryTotal;
+    : h("img", { src: it.image + "?w=384", alt: it.prompt || it.model, loading: "lazy" }));
 }
-$("#more-btn").addEventListener("click", () => loadGallery(false));
+$("#more-btn").addEventListener("click", () => loadGallery("more"));
 
 // ---------- lightbox ----------
 
@@ -75,10 +165,13 @@ function openLightbox(i) {
     ["Made", when.toLocaleString() + (it.duration ? ` · ${fmtTime(it.duration)}` : "")],
   ].filter(Boolean);
   $("#lb-info").replaceChildren(...rows.map(([k, v, cls]) => h("div", {}, h("div", { class: "k", text: k }), h("div", { class: cls || "", text: v }))));
-  $("#lb-prev").disabled = i === 0;
-  $("#lb-next").disabled = i >= S.galleryTotal - 1;
+  updateLightboxNav();
   const img = S.detail?.fields.find((f) => f.type === "image");
   $("#lb-input").hidden = !img || video;
+}
+function updateLightboxNav() {
+  $("#lb-prev").disabled = S.lightbox === 0;
+  $("#lb-next").disabled = S.lightbox >= S.galleryTotal - 1;
 }
 function closeLightbox() {
   $("#lightbox").hidden = true;
@@ -88,7 +181,7 @@ function closeLightbox() {
 $("#lb-close").addEventListener("click", closeLightbox);
 $("#lb-prev").addEventListener("click", () => openLightbox(S.lightbox - 1));
 $("#lb-next").addEventListener("click", async () => {
-  if (S.lightbox >= S.gallery.length - 2 && S.gallery.length < S.galleryTotal) await loadGallery(false);
+  if (S.lightbox >= S.gallery.length - 2 && S.gallery.length < S.galleryTotal) await loadGallery("more");
   if (S.lightbox !== -1) openLightbox(S.lightbox + 1);
 });
 $("#lightbox").addEventListener("click", (e) => { if (e.target.classList.contains("lb-image")) closeLightbox(); });

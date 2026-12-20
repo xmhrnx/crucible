@@ -148,7 +148,7 @@ details.advanced > div { display: flex; flex-direction: column; gap: 14px; }
 .thumb { position: relative; display: flex; gap: 8px; }
 .thumb img { width: 84px; height: 84px; object-fit: cover; border-radius: var(--radius-sm); background: var(--stage); flex: none; }
 .thumbs:not(.batch) .thumb img { width: 100%; height: auto; aspect-ratio: 1; }
-.thumb .x { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #000a; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.thumb .x { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 0; background: #000a; color: #fff; display: grid; place-items: center; cursor: pointer; }
 .thumbs:not(.batch) .thumb .x { left: auto; right: 4px; }
 .thumb textarea { min-height: 84px; font-size: 12px; }
 .thumb.uploading img { opacity: .4; }

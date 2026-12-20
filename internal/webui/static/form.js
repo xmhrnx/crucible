@@ -14,7 +14,7 @@ async function selectModel(id, values) {
   $("#presets").hidden = true;
   $("#model-info").replaceChildren();
   updateHint();
-  if (S.scope === "model") loadGallery(true);
+  if (S.scope === "model") loadGallery("reset");
   if (!id) return false;
   try {
     const detail = await api("/api/models/" + id);
