@@ -1,7 +1,6 @@
 package editor
 
 import (
-	"fmt"
 	"sort"
 	"strconv"
 
@@ -40,20 +39,16 @@ func fixedSection(d *Draft, add *giode.ButtonElement) giode.Element {
 					                    set={func(v string) {
 						                    val := d.M.Fixed[key]
 						                    delete(d.M.Fixed, key)
+						                    if options := engine.SamplingChoices(d.M.Backend, v); v != key && len(options) > 0 {
+							                    val = options[0]
+						                    }
 						                    d.M.Fixed[v] = val
 						                    d.Structural()
 					                    }}
 				                    />
 			                    </box>
 			                    <box style={{FlexGrow: 1}}>
-				                    <props.Mono
-					                    key={d.Key(ptr + "/v")}
-					                    label="Value"
-					                    placeholder=""
-					                    issues={nil}
-					                    get={func() string { return fmt.Sprint(d.M.Fixed[key]) }}
-					                    set={func(v string) { d.M.Fixed[key] = parseScalar(v); d.Changed() }}
-				                    />
+				                    <fixedValue d={d} key={key} ptr={ptr} />
 			                    </box>
 			                    <box style={{Padding: giode.Inset{Top: components.FieldHeadingHeight}}}>
 				                    <removeRow key={d.Key(ptr)} del={func() { delete(d.M.Fixed, key); d.Structural() }} />
@@ -75,6 +70,9 @@ func addFixed(d *Draft) {
 	for _, b := range append([]string{"flow_shift", "cfg_scale"}, caps.Binds...) {
 		if _, taken := d.M.Fixed[b]; !taken && caps.HasBind(b) {
 			d.M.Fixed[b] = 1.0
+			if options := engine.SamplingChoices(d.M.Backend, b); len(options) > 0 {
+				d.M.Fixed[b] = options[0]
+			}
 			d.Structural()
 			return
 		}

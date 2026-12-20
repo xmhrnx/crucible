@@ -2,8 +2,13 @@
 
 A **model manifest** is a JSON file that tells the app where a model's files are and which
 controls the run form shows. The app validates every manifest against
-[`schema/manifest.schema.json`](../schema/manifest.schema.json) when it loads it, when you
-save it, and before every run. Each error is shown next to the field it belongs to.
+[`schema/manifest.schema.json`](../schema/manifest.schema.json) when loading, editing and before every run.
+The editor saves automatically after a short pause. If the JSON is incomplete, the last
+readable version stays on disk. Use **Revert** to discard pending changes.
+
+For sampler and scheduler inputs, choose the options to expose on Create or use **Select all**.
+Choosing a default adds it to the options. The list includes the extra PyTorch choices
+when the manifest uses that backend. Fixed parameters use the same lists.
 
 This page lists every field the schema accepts and what it does.
 

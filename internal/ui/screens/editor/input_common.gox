@@ -43,7 +43,7 @@ func inputCommon(d *Draft, i int) giode.Element {
 			         values={append(binds, keepUnknown(binds, in.Bind.First())...)}
 			         labels={nil}
 			         get={func() string { return in.Bind.First() }}
-			         set={func(v string) { in.Bind = manifest.Bind{v}; d.Changed() }}
+			         set={func(v string) { setBind(in, d.M.Backend, v); d.Structural() }}
 		         />
 	}
 	return <stack style={{Width: -1, Gap: theme.Gap3}}>

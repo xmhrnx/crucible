@@ -1,6 +1,8 @@
 package store
 
 import (
+	"slices"
+
 	"crucible/internal/jobs"
 	"crucible/internal/library"
 	"crucible/internal/manifest"
@@ -144,6 +146,12 @@ func (s *Store) Form(e *library.Entry) *Form {
 func carry(old, f *Form) {
 	for _, in := range f.Manifest.Inputs {
 		if oi, ok := old.Input(in.ID); ok && oi.Type == in.Type {
+			if in.Type == manifest.TypeEnum {
+				selected, _ := old.Values[in.ID].(string)
+				if !slices.Equal(oi.Bind, in.Bind) || old.IsDefault(in.ID) || !slices.ContainsFunc(in.Options, func(o manifest.EnumOption) bool { return o.Value == selected }) {
+					continue
+				}
+			}
 			f.Values[in.ID] = old.Values[in.ID]
 		}
 	}

@@ -238,12 +238,16 @@ func badChoice(backend, bind, v string) string {
 	if _, _, field, ok := engine.PassBind(bind); ok {
 		bind = field
 	}
-	var valid, torch []string
 	switch bind {
-	case "sample_method":
-		valid, torch = engine.Samplers, engine.TorchSamplers
-	case "scheduler":
-		valid, torch = engine.Schedulers, engine.TorchSchedulers
+	case "sample_method", "scheduler":
+		valid := engine.SamplingChoices(backend, bind)
+		if containsStr(valid, v) {
+			return ""
+		}
+		if backend != "torch" && containsStr(engine.SamplingChoices("torch", bind), v) {
+			return fmt.Sprintf("%q is a ComfyUI %s only the PyTorch backend has", v, bindNoun(bind))
+		}
+		return fmt.Sprintf("%q isn't a known %s; valid: %s", v, bindNoun(bind), strings.Join(valid, ", "))
 	case "hires_upscaler":
 		if !containsStr(engine.HiresUpscalers, v) {
 			return fmt.Sprintf("%q isn't a highres upscaler; valid: %s", v, strings.Join(engine.HiresUpscalers, ", "))
@@ -257,19 +261,6 @@ func badChoice(backend, bind, v string) string {
 	default:
 		return ""
 	}
-	switch {
-	case containsStr(valid, v):
-		return ""
-	case containsStr(torch, v) && backend == "torch":
-		return ""
-	case containsStr(torch, v):
-		return fmt.Sprintf("%q is a ComfyUI %s only the PyTorch backend has", v, bindNoun(bind))
-	}
-	all := valid
-	if backend == "torch" {
-		all = append(append([]string{}, valid...), torch...)
-	}
-	return fmt.Sprintf("%q isn't a known %s; valid: %s", v, bindNoun(bind), strings.Join(all, ", "))
 }
 
 func bindNoun(bind string) string {

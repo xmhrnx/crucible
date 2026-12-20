@@ -1,6 +1,8 @@
 package editor
 
 import (
+	"slices"
+
 	"crucible/internal/engine"
 	"crucible/internal/manifest"
 )
@@ -62,4 +64,32 @@ func deref(v *float64) float64 {
 		return 0
 	}
 	return *v
+}
+
+func setSamplingOptions(in *manifest.Input, values []string) {
+	in.Options = keepLabels(in.Options, values)
+	if def, ok := in.Default.(string); ok && !slices.Contains(values, def) {
+		in.Default = nil
+	}
+}
+
+func setSamplingDefault(in *manifest.Input, value string) {
+	if value == "" {
+		in.Default = nil
+		return
+	}
+	if !slices.Contains(optionValues(in.Options), value) {
+		in.Options = append(in.Options, manifest.EnumOption{Value: value})
+	}
+	in.Default = value
+}
+
+func setBind(in *manifest.Input, backend, bind string) {
+	if in.Bind.First() == bind {
+		return
+	}
+	in.Bind = manifest.Bind{bind}
+	if options := engine.SamplingChoices(backend, bind); len(options) > 0 {
+		setSamplingOptions(in, options)
+	}
 }

@@ -44,7 +44,11 @@ func (s *Store) ReloadLibrary() {
 			if checked == nil {
 				continue
 			}
-			s.App.Post(func() { s.replaceEntry(checked) })
+			s.App.Post(func() {
+				if s.Entry(e.Doc.Path) == e {
+					s.replaceEntry(checked)
+				}
+			})
 		}
 		s.App.Post(func() {
 			s.scanning = false
@@ -56,11 +60,26 @@ func (s *Store) ReloadLibrary() {
 // Scanning reports whether a library scan runs.
 func (s *Store) Scanning() bool { return s.scanning }
 
+// ManifestSaved publishes the new form immediately. File and model header
+// checks can take longer and stay off the UI goroutine.
+func (s *Store) ManifestSaved(path string) {
+	if e := library.LoadEntry(path, false); e != nil {
+		s.replaceEntry(e)
+	}
+	if s.App != nil {
+		s.RefreshEntry(path)
+	}
+}
+
 // RefreshEntry re-reads and re-checks one manifest file.
 func (s *Store) RefreshEntry(path string) {
+	previous := s.Entry(path)
 	go func() {
 		e := library.LoadEntry(path, true)
 		s.App.Post(func() {
+			if current := s.Entry(path); current != previous && (current == nil || previous == nil || string(current.Doc.Raw) != string(previous.Doc.Raw)) {
+				return
+			}
 			if e == nil {
 				s.removeEntry(path)
 				return

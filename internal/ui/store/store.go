@@ -38,10 +38,11 @@ type Store struct {
 	// Web serves the app to browsers (nil until StartWeb).
 	Web *webui.Server
 
-	Screen  Screen
-	Entries []*library.Entry
-	Active  string // path of the selected manifest
-	Editing string // path of the manifest open in the editor
+	FlushEditor func() error
+	Screen      Screen
+	Entries     []*library.Entry
+	Active      string // path of the selected manifest
+	Editing     string // path of the manifest open in the editor
 
 	// LastOutput is the newest image output path, for "use last output".
 	LastOutput string
@@ -120,6 +121,9 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings, toasts *giode.Toa
 // manifest selected in the sidebar; editor drafts of others keep their
 // unsaved changes.
 func (s *Store) Go(sc Screen) {
+	if s.Screen == ScreenEditor && sc != s.Screen && s.FlushEditor != nil {
+		s.Error(s.FlushEditor())
+	}
 	if sc == ScreenEditor && s.Active != "" {
 		s.Editing = s.Active
 	}
@@ -182,6 +186,9 @@ func (s *Store) Error(err error) {
 
 // Select makes a manifest the active one and remembers it.
 func (s *Store) Select(path string) {
+	if s.Screen == ScreenEditor && path != s.Active && s.FlushEditor != nil {
+		s.Error(s.FlushEditor())
+	}
 	s.Active = path
 	s.Viewing = ""
 	s.Settings.LastManifest = path

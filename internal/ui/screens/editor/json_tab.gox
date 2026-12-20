@@ -20,7 +20,7 @@ func newJSONTab() *jsonTab {
 		          style={theme.Field(theme.Mono(12), giode.Styles{Height: -1, Background: theme.Sunken})}
 		          multiline={true}
 		          onChange={func(s string) {
-			          if t.draft != nil {
+			          if t.draft != nil && s != t.shown {
 				          t.shown = s
 				          t.draft.SetJSON(s)
 			          }

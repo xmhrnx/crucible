@@ -24,11 +24,11 @@ const (
 type Screen struct {
 	s      *store.Store
 	drafts map[string]*Draft
+	post   func(func())
 	tabs   *giode.SegmentedElement
 	form   *formTab
 	json   *jsonTab
 	issues *issuesPanel
-	save   *giode.ButtonElement
 	revert *giode.ButtonElement
 	more   *giode.MenuElement
 	moreEl giode.Element
@@ -48,7 +48,10 @@ func New(s *store.Store, onNew func()) *Screen {
 		          <option value="JSON" />
 		          <option value="Issues" />
 	          </giode.Input.Segmented>
-	sc.save = <components.NewButton kind={components.ButtonPrimary} label="Save" icon="save" onClick={sc.saveDraft} />
+	s.FlushEditor = sc.Flush
+	if s.App != nil {
+		sc.post = s.App.Post
+	}
 	sc.revert = <components.NewButton
 		            kind={components.ButtonGhost}
 		            label="Revert"
@@ -67,24 +70,11 @@ func New(s *store.Store, onNew func()) *Screen {
 	return sc
 }
 
-func (sc *Screen) saveDraft() {
-	d := sc.cur
-	if d == nil {
-		return
-	}
-	if err := d.Save(); err != nil {
+func (sc *Screen) export() {
+	if err := sc.save(sc.cur); err != nil {
 		sc.s.Error(err)
 		return
 	}
-	sc.s.RefreshEntry(d.Path)
-	if d.Issues.HasErrors() {
-		sc.s.Toast(giode.ToastWarning, "Saved, with errors to fix")
-		return
-	}
-	sc.s.Toast(giode.ToastSuccess, "Saved")
-}
-
-func (sc *Screen) export() {
 	e := sc.s.Entry(sc.cur.Path)
 	if e == nil {
 		return
@@ -114,17 +104,17 @@ func (sc *Screen) draft() *Draft {
 	}
 	d := sc.drafts[path]
 	raw := string(e.Doc.Raw)
-	// Reload only when the file changed elsewhere: right after a save the
-	// library still holds the old text until its re-check lands.
-	if d == nil || (!d.Dirty() && raw != d.Disk && raw != d.Saved) {
+	if d == nil || (!d.Dirty() && raw != d.Saved) {
 		d = d.reload(e.Doc)
 		sc.drafts[path] = d
+	}
+	if d.onEdit == nil && sc.post != nil {
+		d.onEdit = sc.schedule
 	}
 	switch {
 	case d.Dirty():
 		d.FileIssues = nil
 	case raw == d.Saved:
-		d.Disk = raw
 		d.FileIssues = fileIssues(e.Issues)
 	}
 	return d
@@ -142,11 +132,6 @@ func fileIssues(all manifest.Issues) manifest.Issues {
 	return out
 }
 
-// shortcuts registers Save while the editor is open.
-func (sc *Screen) shortcuts() {
-	giode.Shortcuts(giode.Shortcut("Mod+S", sc.saveDraft))
-}
-
 // View lays the screen out.
 func (sc *Screen) View() giode.Element {
 	d := sc.draft()
@@ -161,13 +146,6 @@ func (sc *Screen) View() giode.Element {
 				               {sc.create}
 			               </row>}
 		       />
-	}
-	sc.shortcuts()
-	sc.save.Disabled(!d.Dirty())
-	if d.Dirty() {
-		sc.save.Styles(theme.PrimaryButton())
-	} else {
-		sc.save.Styles(theme.PrimaryButton(giode.Styles{Opacity: 0.4}))
 	}
 	sc.revert.Disabled(!d.Dirty())
 	count := len(d.Issues) + len(d.FileIssues)
@@ -201,7 +179,6 @@ func (sc *Screen) View() giode.Element {
 	return <stack style={{Width: -1, Height: -1}}>
 		       <editorHeader d={d} tabs={sc.tabs}>
 			       {sc.revert}
-			       {sc.save}
 			       {sc.moreEl}
 			       {sc.more}
 		       </editorHeader>
@@ -211,13 +188,17 @@ func (sc *Screen) View() giode.Element {
 
 func (sc *Screen) revertDraft() {
 	s := sc.s
-	if e := s.Entry(sc.cur.Path); e != nil {
+	if e := s.FreshEntry(sc.cur.Path); e != nil {
 		sc.drafts[sc.cur.Path] = sc.cur.reload(e.Doc)
 	}
 }
 
 func (sc *Screen) duplicate() {
 	s := sc.s
+	if err := sc.save(sc.cur); err != nil {
+		s.Error(err)
+		return
+	}
 	if e := s.Entry(sc.cur.Path); e != nil {
 		p, err := library.Duplicate(e.Doc)
 		if err != nil {

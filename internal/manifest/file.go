@@ -41,12 +41,15 @@ func Load(path string) (*Doc, error) {
 func Parse(raw []byte) (*Manifest, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
-	var m Manifest
+	var m *Manifest
 	if err := dec.Decode(&m); err != nil {
 		return nil, fmt.Errorf("invalid JSON: %w", err)
 	}
-	normalizeModel(&m)
-	return &m, nil
+	if m == nil || len(bytes.TrimSpace(raw[dec.InputOffset():])) != 0 {
+		return nil, fmt.Errorf("invalid JSON: expected one complete manifest object")
+	}
+	normalizeModel(m)
+	return m, nil
 }
 
 // normalizeModel reads a components.model path on an architecture without

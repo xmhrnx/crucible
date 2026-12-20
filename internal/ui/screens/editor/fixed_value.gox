@@ -1,0 +1,34 @@
+package editor
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/ui/screens/editor/props"
+)
+
+func fixedValue(d *Draft, key, ptr string) giode.Element {
+	get := func() string { return fmt.Sprint(d.M.Fixed[key]) }
+	if choices := engine.SamplingChoices(d.M.Backend, key); len(choices) > 0 {
+		return <props.Select
+			       key={d.Key(ptr + "/v")}
+			       label="Value"
+			       issues={nil}
+			       values={append(slices.Clip(choices), keepUnknown(choices, get())...)}
+			       labels={nil}
+			       get={get}
+			       set={func(v string) { d.M.Fixed[key] = v; d.Changed() }}
+		       />
+	}
+	return <props.Mono
+		       key={d.Key(ptr + "/v")}
+		       label="Value"
+		       placeholder=""
+		       issues={nil}
+		       get={get}
+		       set={func(v string) { d.M.Fixed[key] = parseScalar(v); d.Changed() }}
+	       />
+}

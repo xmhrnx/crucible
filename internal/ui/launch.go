@@ -67,8 +67,14 @@ func Launch() error {
 		OnFileDrop: func(paths []string) { root.dropFiles(paths) },
 		// Stop the engine with the window, whatever it is doing, so it can't
 		// keep the GPU busy after the app is gone.
-		OnShutdown:    func() { killWorker() },
-		OnBeforeClose: func() { killWorker() },
+		OnShutdown: killWorker,
+		OnBeforeClose: func() {
+			// Giode exits from the window loop without returning from Run.
+			if err := root.s.FlushEditor(); err != nil {
+				fmt.Fprintln(os.Stderr, "Saving manifest:", err)
+			}
+			killWorker()
+		},
 	})
 
 	exe, err := os.Executable()

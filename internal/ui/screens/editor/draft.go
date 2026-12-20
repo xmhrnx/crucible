@@ -4,6 +4,7 @@ package editor
 
 import (
 	"fmt"
+	"time"
 
 	"crucible/internal/engine"
 	"crucible/internal/manifest"
@@ -16,17 +17,21 @@ type Draft struct {
 	M     *manifest.Manifest
 	JSON  string
 	Saved string
-	// Disk is the file as the library last read it, to tell a change made
-	// elsewhere from the library not having caught up with a save yet.
-	Disk   string
-	Rev    int
-	Issues manifest.Issues
+	// Canonical form of the saved text, computed once per save so typing
+	// does not have to parse and re-encode the original on every edit.
+	canonical string
+	Rev       int
+	Issues    manifest.Issues
 	// FileIssues are missing-file and header findings from the last
 	// saved version (the editor doesn't stat files on every keystroke).
 	FileIssues manifest.Issues
 	// ParseErr is set while the JSON tab holds text that doesn't parse;
 	// the last good manifest is kept until parsing succeeds.
 	ParseErr error
+	saveErr  error
+	timer    *time.Timer
+	change   uint64
+	onEdit   func(*Draft)
 
 	// Keep navigation local to this draft, outside the saved manifest.
 	section  int
@@ -43,21 +48,20 @@ func (d *Draft) openInputs() []bool {
 
 // NewDraft starts editing a document.
 func NewDraft(doc *manifest.Doc) *Draft {
-	d := &Draft{Path: doc.Path, JSON: string(doc.Raw), Saved: string(doc.Raw), Disk: string(doc.Raw)}
+	d := &Draft{Path: doc.Path, JSON: string(doc.Raw), Saved: string(doc.Raw)}
 	if doc.Manifest != nil {
 		d.M = manifest.Clone(doc.Manifest)
 		if d.M.EngineOptions == nil {
 			d.M.EngineOptions = &engine.Options{}
 		}
+		// Ignore empty optional slots from older wizards in the form.
+		// Only write the cleanup along with an actual edit.
+		manifest.PruneEmptyOptional(d.M)
+		d.rememberSaved()
 	} else {
 		d.ParseErr = doc.ParseErr
 	}
 	d.validate()
-	// Older wizards saved optional encoder slots with empty paths, which
-	// fail validation; drop them so a save fixes the file.
-	if d.M != nil && manifest.PruneEmptyOptional(d.M) {
-		d.Changed()
-	}
 	return d
 }
 
@@ -66,6 +70,8 @@ func NewDraft(doc *manifest.Doc) *Draft {
 func (d *Draft) reload(doc *manifest.Doc) *Draft {
 	next := NewDraft(doc)
 	if d != nil {
+		d.cancelSave()
+		d.onEdit = nil
 		next.section = d.section
 		next.Rev = d.Rev + 1
 	}
@@ -83,6 +89,7 @@ func (d *Draft) Changed() {
 	if d.M == nil {
 		return
 	}
+	defer d.changed()
 	data, err := manifest.Encode(d.M)
 	if err != nil {
 		d.ParseErr = err
@@ -91,10 +98,8 @@ func (d *Draft) Changed() {
 	d.JSON, d.ParseErr = string(data), nil
 	// An edit that leaves the manifest as saved keeps the saved text, so
 	// hand formatting isn't flagged as a change.
-	if saved, err := manifest.Parse([]byte(d.Saved)); err == nil {
-		if again, err := manifest.Encode(saved); err == nil && string(again) == d.JSON {
-			d.JSON = d.Saved
-		}
+	if d.JSON == d.canonical {
+		d.JSON = d.Saved
 	}
 	d.validate()
 }
@@ -108,6 +113,7 @@ func (d *Draft) Structural() {
 
 // SetJSON takes text from the JSON tab.
 func (d *Draft) SetJSON(text string) {
+	defer d.changed()
 	d.JSON = text
 	m, err := manifest.Parse([]byte(text))
 	d.ParseErr = err
@@ -132,15 +138,8 @@ func (d *Draft) AllIssues() manifest.Issues {
 	return append(append(manifest.Issues{}, d.Issues...), d.FileIssues...)
 }
 
-// Save writes the JSON text as it is (so formatting typed in the JSON tab
-// is kept).
-func (d *Draft) Save() error {
-	if d.ParseErr != nil {
-		return fmt.Errorf("fix the JSON first: %w", d.ParseErr)
-	}
-	if err := manifest.WriteAtomic(d.Path, []byte(d.JSON)); err != nil {
-		return err
-	}
+func (d *Draft) rememberSaved() {
 	d.Saved = d.JSON
-	return nil
+	encoded, _ := manifest.Encode(d.M)
+	d.canonical = string(encoded)
 }

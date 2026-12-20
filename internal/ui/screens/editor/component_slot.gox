@@ -40,7 +40,7 @@ func componentSlot(s *store.Store, d *Draft, pointer, label, help string, get fu
 				       onClick={func() {
 					       d.M.Backend = "torch"
 					       d.Structural()
-					       s.Toast(giode.ToastInfo, "Backend set to PyTorch. Save the manifest to use it.")
+					       s.Toast(giode.ToastInfo, "Backend set to PyTorch.")
 				       }}
 			       />
 		})

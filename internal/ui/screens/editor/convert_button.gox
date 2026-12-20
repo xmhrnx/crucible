@@ -55,7 +55,7 @@ func (c *convertButton) View(s *store.Store, src string, done func(path string))
 					return
 				}
 				done(dst)
-				s.Toast(giode.ToastSuccess, "Converted to %s. Save the manifest to use it.", filepath.Base(dst))
+				s.Toast(giode.ToastSuccess, "Converted to %s.", filepath.Base(dst))
 			})
 		}()
 	}

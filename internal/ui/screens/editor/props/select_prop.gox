@@ -1,6 +1,8 @@
 package props
 
 import (
+	"slices"
+
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/manifest"
@@ -9,28 +11,33 @@ import (
 )
 
 type selectProp struct {
-	sel    *giode.SelectElement
-	values []string
-	set    func(string)
+	sel            *giode.SelectElement
+	values, labels []string
+	set            func(string)
 }
 
 // Select picks one of values; labels may be nil to show the values.
 func Select(key, label string, issues manifest.Issues, values, labels []string, get func() string, set func(string)) giode.Element {
+	if labels == nil {
+		labels = values
+	}
 	p := giode.Keyed("prop-select", key, func() *selectProp {
-		p := &selectProp{values: values}
-		if labels == nil {
-			labels = values
-		}
-		p.sel = <giode.Input.Select style={theme.Field()} options={labels} hoverColor={theme.Hover} onChange={func(i int) { p.set(p.values[i]) }} />
-		cur := get()
-		for i, v := range values {
-			if v == cur {
-				p.sel.SetSelected(i)
-			}
-		}
+		p := &selectProp{values: values, labels: labels}
+		p.sel = <giode.Input.Select style={theme.Field()} options={labels} hoverColor={theme.Hover} onChange={func(i int) {
+			        if i >= 0 && i < len(p.values) {
+				        p.set(p.values[i])
+			        }
+		        }} />
 		return p
 	})
-	p.set = set
+	p.set, p.values = set, values
+	if !slices.Equal(p.labels, labels) {
+		p.labels = labels
+		p.sel.SetOptions(labels...)
+	}
+	if i := slices.Index(values, get()); i >= 0 && p.sel.Selected() != i {
+		p.sel.SetSelected(i)
+	}
 	if label == "" {
 		return p.sel
 	}
