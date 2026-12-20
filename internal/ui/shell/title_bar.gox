@@ -2,14 +2,14 @@ package shell
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/elements"
 
 	"crucible/internal/appinfo"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
 
-// WindowFrame uses the system caption controls with Giode's integrated title.
+// WindowFrame keeps the whole Windows caption native. Drawing under it
+// would stop the app's background and bottom border at the first button.
 func WindowFrame(platform giode.Platform) giode.NativeFrame {
 	return giode.NativeFrame{
 		Appearance:           giode.FrameAppearanceTheme,
@@ -17,7 +17,7 @@ func WindowFrame(platform giode.Platform) giode.NativeFrame {
 		TitleText:            theme.Muted,
 		Border:               theme.Border,
 		Corners:              giode.FrameCornersRound,
-		ContentUnderTitleBar: platform == giode.PlatformMacOS || platform == giode.PlatformWindows,
+		ContentUnderTitleBar: platform == giode.PlatformMacOS,
 	}
 }
 
@@ -25,28 +25,19 @@ func WindowFrame(platform giode.Platform) giode.NativeFrame {
 type TitleBar struct {
 	s    *store.Store
 	bar  *giode.TitleBarElement
-	mac  bool
 	last string
 }
 
 // NewTitleBar creates the bar.
 func NewTitleBar(s *store.Store) *TitleBar {
-	return <newTitleBar s={s} platform={giode.CurrentPlatform} />
-}
-
-func newTitleBar(s *store.Store, platform giode.Platform) *TitleBar {
 	if !s.App.NativeFrame().ContentUnderTitleBar {
 		return &TitleBar{s: s}
 	}
-	variant := giode.TitleBarWindows
-	if platform == giode.PlatformMacOS {
-		variant = giode.TitleBarMac
-	}
-	bar := <giode.TitleBar window={s.App} title={appinfo.Name} variant={variant} style={{
+	bar := <giode.TitleBar window={s.App} title={appinfo.Name} variant={giode.TitleBarMac} style={{
 		       Background: theme.Surface, Color: theme.Muted, FontSize: theme.SizeSM,
 		       BorderWidth: 1, BorderColor: theme.Border,
 	       }} nativeButtons={} titleMaxWidth={560} />
-	return &TitleBar{s: s, bar: bar, mac: variant == giode.TitleBarMac}
+	return &TitleBar{s: s, bar: bar}
 }
 
 var screenTitles = map[store.Screen]string{
@@ -87,8 +78,7 @@ func (t *TitleBar) View() giode.Element {
 			t.bar.Title(title)
 		}
 	}
-	// Windows keeps the entire caption on versions without integrated controls.
-	if t.bar == nil || (!t.mac && elements.CaptionButtons().Empty()) {
+	if t.bar == nil {
 		return <box />
 	}
 	return t.bar
