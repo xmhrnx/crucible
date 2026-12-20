@@ -34,7 +34,10 @@ while read -r url size sha; do
   actual_sha=$(awk 'tolower($1)=="x-linked-etag:" {print $2}' "$tmp/headers" | tr -d '"\r' | tail -1)
   [[ $actual_size =~ ^[1-9][0-9]+$ && $actual_sha =~ ^[a-f0-9]{64}$ ]]
   echo "$name $actual_size $actual_sha"
-  if [[ ${1:-} == --catalog && -z $size && -z $sha ]]; then continue; fi
+  if [[ ${1:-} == --catalog && -z $size && -z $sha ]]; then
+    echo "::notice title=New model file::$name $actual_size $actual_sha"
+    continue
+  fi
   if [[ $size != "$actual_size" || $sha != "$actual_sha" ]]; then
     echo "::error::Size or SHA-256 changed for $name"
     exit 1
