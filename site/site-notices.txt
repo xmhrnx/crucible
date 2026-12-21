@@ -1,0 +1,3 @@
+Source: https://github.com/xmhrnx/crucible
+Prepared for Cloudflare with local fonts and hosting updates. Font licenses are included under fonts/.
+When served through Cloudflare, Cloudflare processes visitor request data including IP addresses. See https://www.cloudflare.com/privacypolicy/.
