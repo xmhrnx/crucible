@@ -1,23 +1,18 @@
-# Builds the website (site/) with freshly generated presets and publishes it
-# to GitHub Pages. Run it by hand from the Actions tab ("Run workflow").
-# Needs Settings → Pages → Build and deployment → Source: GitHub Actions.
-name: Website
+name: Build website
 
 on:
   workflow_dispatch:
     inputs:
       check_catalog:
-        description: Check video weight links and report file metadata without publishing
+        description: Check video weight links and report file metadata only
         type: boolean
         default: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: website-build
   cancel-in-progress: true
 
 jobs:
@@ -44,56 +39,36 @@ jobs:
           go run ./cmd/presetgen -out site/presets
       - name: Check mobile and video weight downloads
         run: bash .github/scripts/check-model-links.sh
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
-      - name: Verify published mobile presets and preview
-        env:
-          SITE: ${{ steps.deployment.outputs.page_url }}
+      - name: Verify mobile presets and preview
+        working-directory: site
         run: |
-          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/?rev=$GITHUB_SHA" -o index.html
           grep -Fq 'id="mobile"' index.html
-          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/mobile.png?rev=$GITHUB_SHA" -o mobile.png
           file mobile.png | grep -F "PNG image data"
           for arch in sd1 sdxl; do
             grep -Fq "href=\"presets/mobile/$arch.json\"" index.html
-            curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/mobile/$arch.json?rev=$GITHUB_SHA" -o mobile.json
             jq -e --arg arch "$arch" '.architecture == $arch and .backend == "sdcpp" and
-              (.components.model.download.url | startswith("https://"))' mobile.json
+              (.components.model.download.url | startswith("https://"))' "presets/mobile/$arch.json"
           done
-      - name: Verify published video manifests
-        env:
-          SITE: ${{ steps.deployment.outputs.page_url }}
+      - name: Verify video manifests
+        working-directory: site
+        shell: bash
         run: |
-          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/?rev=$GITHUB_SHA" -o index.html
-          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/index.json?rev=$GITHUB_SHA" -o index.json
           jq -e '(.tiers | map(.id) | sort) as $tiers |
             (.videos | length >= 7) and ([.videos[].id] | contains(["minimax-h3-fl2va","minimax-h3-ref2va"])) and
-            all(.videos[]; (.presets | keys) == $tiers)' index.json
-          for file in $(jq -r '.videos[].file' index.json); do
+            all(.videos[]; (.presets | keys) == $tiers)' presets/index.json
+          for file in $(jq -r '.videos[].file' presets/index.json); do
             grep -Fq "href=\"presets/$file\"" index.html
-            curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/presets/$file?rev=$GITHUB_SHA" -o manifest.json
             jq -e '(.tasks | any(. == "img2vid" or . == "txt2vid")) and
               ([.components | .diffusion_model, .vae, (.audio_vae // empty), .text_encoders[]] |
-                all(.download.size > 0 and (.download.sha256 | length == 64)))' manifest.json
-            echo "Verified $file"
+                all(.download.size > 0 and (.download.sha256 | length == 64)))' "presets/$file"
           done
-          # Verify every selectable preset against its published model and tier.
           jq -r '.videos[] | .id as $id | .presets | to_entries[] |
-            [.value.file, ($id + "-" + .key)] | @tsv' index.json |
-            xargs -n2 -P6 bash -e -o pipefail -c '
-              curl -fsSL --retry 4 --retry-all-errors "${SITE%/}/presets/$1?rev=$GITHUB_SHA" |
-                jq -se --arg id "$2" "length == 1 and .[0].id == \$id" >/dev/null
-              echo "Verified $1"
-            ' check
+            [.value.file, ($id + "-" + .key)] | @tsv' presets/index.json |
+            while read -r file id; do
+              jq -se --arg id "$id" 'length == 1 and .[0].id == $id' "presets/$file" >/dev/null
+            done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: site
+          if-no-files-found: error
