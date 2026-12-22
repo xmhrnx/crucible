@@ -7,11 +7,14 @@ import (
 	"crucible/internal/manifest"
 )
 
+// The signed macOS build supplies a dedicated native library host.
+var launchWorker = runWorker
+
 // cli runs a subcommand; handled is false when the arguments are for the UI.
 func cli(args []string) (code int, handled bool) {
 	switch args[0] {
 	case "--worker":
-		return runWorker(args[1:]), true
+		return launchWorker(args[1:]), true
 	case "validate":
 		return validate(args[1:]), true
 	case "run":

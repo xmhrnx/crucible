@@ -149,6 +149,14 @@ Installers, with artwork in the app's look (`assets/installer`, drawn by
 giode build -arch arm64 dmg        # macOS disk image: the app, an arrow to Applications
 ```
 
+For a Developer ID release, set `GIODE_MACOS_IDENTITY` to the full signing
+identity and run `scripts/build-macos.sh`. It builds and signs a native
+worker for each architecture before Giode packages the universal app. Only
+the worker has permission to load independently signed Metal libraries.
+The script submits the workers for notarization when Giode’s notary
+credentials are set. The release workflow tests the packaged worker
+against the pinned Metal download before uploading the DMG.
+
 ```bash
 giode build windows-installer      # Windows setup program with Crucible's welcome and header art
 ```

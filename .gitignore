@@ -14,3 +14,7 @@ release.keystore
 
 # Duplicate skill copies the skills installer writes for other agents
 agent/
+
+# Thin signed helpers staged only while Giode builds the macOS disk image.
+cmd/app/zz_worker_darwin_*.go
+cmd/app/sdcpp-worker-*.bin
