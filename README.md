@@ -17,15 +17,9 @@ Published builds check GitHub at launch and every six hours. Direct builds
 download and install verified updates automatically. Store copies check
 release metadata only. Android and Linux may ask for system approval.
 
-### Manual desktop updates
-
-In **Settings → App updates**, choose **Check for updates** to check the latest stable
-GitHub release. Choose **Download update** (DEB or RPM on Linux) to save it in the
-Crucible folder inside Downloads. You can cancel while it downloads.
-
-Crucible checks the file size and SHA-256 against the release before saving it.
-Choose **Open installer** when you're ready to install. Windows portable users can
-reveal the downloaded executable, quit Crucible and replace their old executable.
+Choose **Settings → App updates → Check for updates** to run the same check
+immediately. If an update is already running, the button shows its result.
+You can cancel a manual check from Settings.
 
 ## Desktop engines
 

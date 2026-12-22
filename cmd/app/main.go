@@ -21,7 +21,8 @@ func main() {
 		}
 	}
 	servePprof()
-	defer selfupdate.Config().Start().Stop()
+	selfupdate.Updates.SetEnabled(true)
+	defer selfupdate.Updates.Stop()
 	if err := ui.Launch(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

@@ -23,3 +23,6 @@ func Config() autoupdate.Config {
 		},
 	}
 }
+
+// Updates handles both scheduled checks and user requests in this process.
+var Updates = Config().NewService()

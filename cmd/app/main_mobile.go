@@ -11,7 +11,8 @@ import (
 )
 
 func main() {
-	defer selfupdate.Config().Start().Stop()
+	selfupdate.Updates.SetEnabled(true)
+	defer selfupdate.Updates.Stop()
 	if err := mobile.Launch(); err != nil {
 		log.Print(err)
 	}

@@ -12,7 +12,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/elements"
 
-	"crucible/internal/appupdate"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
@@ -42,18 +41,11 @@ func TestUpdateControls(t *testing.T) {
 			t.Errorf("want %q without %q, got %v", want, hidden, labels)
 		}
 	}
-	file := appupdate.File{Name: "installer.deb", Size: 12e6}
-	u.offer([]appupdate.File{file, {Name: "installer.rpm", Size: 11e6}})
-	check("Download DEB · 12 MB", "Cancel")
-	check("Download RPM · 11 MB", "Open installer")
-	u.file, u.done, u.cancel = file, 3e6, func() {}
-	check("Cancel", "Download DEB · 12 MB")
+	check("Check for updates", "Open installer")
+	u.cancel = func() {}
+	check("Cancel", "Check for updates")
 	u.cancel = nil
-	check("Download DEB · 12 MB", "Cancel")
-	u.offers, u.path = nil, "installer.deb"
-	check("Open installer", "Download DEB · 12 MB")
-	u.file.Name, u.path = "Crucible.exe", "Crucible.exe"
-	check(store.RevealLabel(), "Open installer")
+	check("Check for updates", "Cancel")
 }
 
 func TestEngineUpdateControls(t *testing.T) {

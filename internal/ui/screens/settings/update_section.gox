@@ -5,38 +5,23 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
-	"crucible/internal/appupdate"
 	"crucible/internal/jobs"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
-	"crucible/internal/ui/theme"
 )
 
 type updateSection struct {
-	s                     *store.Store
-	cancel                context.CancelFunc
-	status, problem, path string
-	file                  appupdate.File
-	done                  int64
-
-	check, stop, reveal, open *giode.ButtonElement
-	offers                    []giode.Element
+	s           *store.Store
+	cancel      context.CancelFunc
+	status      string
+	check, stop *giode.ButtonElement
 }
 
 func newUpdateSection(s *store.Store) *updateSection {
-	u := &updateSection{s: s, status: "Check for the latest stable release."}
+	u := &updateSection{s: s, status: "Direct installs update automatically. Store installs only check for new releases."}
 	u.check = <components.NewButton kind={components.ButtonSecondary} label="Check for updates" icon="refresh" onClick={u.checkRelease} />
 	u.stop = <components.NewButton kind={components.ButtonOutline} label="Cancel" icon="stop" onClick={u.cancelRequest} />
-	u.reveal = <components.NewButton kind={components.ButtonOutline} label={store.RevealLabel()} icon="folder-open" onClick={func() { s.Reveal(u.path) }} />
-	u.open = <components.NewButton kind={components.ButtonPrimary} label="Open installer" icon="" onClick={u.openInstaller} />
 	return u
-}
-
-func (u *updateSection) offer(files []appupdate.File) {
-	u.offers = nil
-	for _, file := range files {
-		u.offers = append(u.offers, <components.NewButton kind={components.ButtonPrimary} label={downloadLabel(file)} icon="download" onClick={func() { u.download(file) }} />)
-	}
 }
 
 func (u *updateSection) View() giode.Element {
@@ -47,20 +32,5 @@ func (u *updateSection) View() giode.Element {
 				       <visible if={u.cancel == nil}>{u.check}</visible>
 			       </row>
 		       </settingRow>
-		       <visible if={u.cancel == nil && len(u.offers) > 0}>
-			       <row style={{Gap: 8}}>{...u.offers}</row>
-		       </visible>
-		       <visible if={u.cancel != nil && u.file.Size > 0}>
-			       <components.ProgressBar label="Downloading Crucible" fraction={float64(u.done) / float64(u.file.Size)} height={4} />
-		       </visible>
-		       <visible if={u.path != ""}>
-			       <row style={{Gap: 8}}>
-				       <visible if={!u.file.Portable()}>{u.open}</visible>
-				       {u.reveal}
-			       </row>
-		       </visible>
-		       <visible if={u.problem != ""}>
-			       <text style={{FontSize: theme.SizeXS, Color: theme.Danger}}>{u.problem}</text>
-		       </visible>
 	       </components.Section>
 }
