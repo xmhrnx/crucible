@@ -6,6 +6,7 @@
 package main
 
 import (
+	"crucible/internal/selfupdate"
 	"fmt"
 	"os"
 
@@ -20,6 +21,7 @@ func main() {
 		}
 	}
 	servePprof()
+	defer selfupdate.Config().Start().Stop()
 	if err := ui.Launch(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

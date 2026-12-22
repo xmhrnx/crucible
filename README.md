@@ -11,7 +11,13 @@ The [Android, iPhone and iPad preview](docs/mobile.md) bundles the engine for
 on-device image generation. Start with Stable Diffusion 1.5 or import your own
 checkpoint. The guide covers hardware, installation and signing.
 
-## Desktop app updates
+## App updates
+
+Published builds check GitHub at launch and every six hours. Direct builds
+download and install verified updates automatically. Store copies check
+release metadata only. Android and Linux may ask for system approval.
+
+### Manual desktop updates
 
 In **Settings → App updates**, choose **Check for updates** to check the latest stable
 GitHub release. Choose **Download update** (DEB or RPM on Linux) to save it in the

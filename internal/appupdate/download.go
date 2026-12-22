@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"github.com/xmhrnx/giode/autoupdate"
 	"io"
 	"os"
 	"path/filepath"
@@ -19,6 +20,9 @@ import (
 // Download only publishes a verified file to Downloads. Giode resolves the
 // native folder and preserves any previous file with the same name.
 func (f File) Download(ctx context.Context, app *giode.App, progress func(int64)) (string, error) {
+	if autoupdate.Managed() {
+		return "", errors.New("updates are managed by your store")
+	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
 	dir, err := os.MkdirTemp("", "crucible-update-")

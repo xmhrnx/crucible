@@ -3,6 +3,7 @@
 package main
 
 import (
+	"crucible/internal/selfupdate"
 	"log"
 
 	_ "crucible/internal/engine/sdcpp"
@@ -10,6 +11,7 @@ import (
 )
 
 func main() {
+	defer selfupdate.Config().Start().Stop()
 	if err := mobile.Launch(); err != nil {
 		log.Print(err)
 	}

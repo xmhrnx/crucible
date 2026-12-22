@@ -31,6 +31,11 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -55,7 +60,7 @@ jobs:
           if [[ "$GIODE_VERSION" != *.*.*.* ]]; then export GIODE_BUILD=$GITHUB_RUN_NUMBER; fi
           if [[ -n "$KEYSTORE" && -n "$GIODE_KEYSTORE_PASS" ]]; then
             echo "$KEYSTORE" | base64 -d > release.keystore
-            giode build -release android
+            go run github.com/xmhrnx/giode/autoupdate/cmd/directapk giode build -release android
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             giode build android
@@ -89,6 +94,11 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod

@@ -3,6 +3,7 @@ package settings
 import (
 	"context"
 	"errors"
+	"github.com/xmhrnx/giode/autoupdate"
 	"path/filepath"
 	"strings"
 
@@ -53,7 +54,9 @@ func (u *updateSection) checkRelease() {
 				u.status = "Crucible is up to date."
 			default:
 				u.status = "Crucible " + release.Version + " is available."
-				u.offer(release.Files)
+				if !autoupdate.Managed() {
+					u.offer(release.Files)
+				}
 			}
 		})
 	}()
