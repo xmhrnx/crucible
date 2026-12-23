@@ -159,6 +159,11 @@ The script submits the workers for notarization when Giode’s notary
 credentials are set. The release workflow tests the packaged worker
 against the pinned Metal download before uploading the DMG.
 
+The Windows x64 installer needs MinGW-w64 and NSIS on your PATH. Giode uses
+`x86_64-w64-mingw32-gcc` to compile the native engine bridge. On macOS, run
+`brew install mingw-w64 makensis` once. On Debian or Ubuntu, run
+`sudo apt install gcc-mingw-w64-x86-64 nsis`.
+
 ```bash
 giode build windows-installer      # Windows setup program with Crucible's welcome and header art
 ```
