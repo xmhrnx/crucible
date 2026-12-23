@@ -74,6 +74,14 @@
           <button type="button" data-scope="all">All</button>
         </div>
       </div>
+      <div id="gallery-actions" role="group" aria-label="Selected outputs" hidden>
+        <strong id="gallery-count" aria-live="polite"></strong>
+        <button type="button" class="btn ghost small" id="gallery-all">Select loaded</button>
+        <button type="button" class="btn ghost small" id="gallery-clear">Clear</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn primary small" id="gallery-use">Use as input</button>
+        <button type="button" class="btn danger small" id="gallery-delete">Delete</button>
+      </div>
       <div class="grid" id="gallery"></div>
       <button class="btn ghost wide" id="more-btn" type="button" hidden>Load more</button>
       <p class="empty" id="gallery-empty" hidden>No outputs yet.</p>

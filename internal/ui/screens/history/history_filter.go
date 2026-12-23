@@ -54,7 +54,14 @@ func (sc *Screen) syncFilter() {
 	sc.ids = sc.ids[:0]
 	sc.indexes = map[string][]int{"": make([]int, 0, len(h.Entries))}
 	names := []string{"All models"}
+	for path := range sc.selection.checked {
+		sc.selection.checked[path] = false
+	}
 	for i := range h.Entries {
+		path := h.Entries[i].Path
+		if _, ok := sc.selection.checked[path]; ok {
+			sc.selection.checked[path] = true
+		}
 		id := h.Entries[i].Record.ManifestID
 		sc.indexes[""] = append(sc.indexes[""], i)
 		if id == "" {
@@ -66,6 +73,13 @@ func (sc *Screen) syncFilter() {
 		}
 		sc.indexes[id] = append(sc.indexes[id], i)
 	}
+	sc.selection.paths = slices.DeleteFunc(sc.selection.paths, func(path string) bool {
+		if sc.selection.checked[path] {
+			return false
+		}
+		delete(sc.selection.checked, path)
+		return true
+	})
 	for _, idx := range sc.indexes {
 		slices.Reverse(idx)
 	}

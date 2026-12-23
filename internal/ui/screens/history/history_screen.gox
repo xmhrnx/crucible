@@ -12,16 +12,19 @@ import (
 
 // Screen is the History screen.
 type Screen struct {
-	s           *store.Store
-	filter      *giode.SelectElement
-	ids         []string
-	indexes     map[string][]int
-	revision    uint64
-	grids       map[string]*giode.LazyGridElement
-	activeModel string
-	visible     map[string]bool
-	detail      *detailDialog
-	folder      *giode.ButtonElement
+	s                       *store.Store
+	filter                  *giode.SelectElement
+	ids                     []string
+	indexes                 map[string][]int
+	revision                uint64
+	grids                   map[string]*giode.LazyGridElement
+	activeModel             string
+	visible                 map[string]bool
+	detail                  *detailDialog
+	folder                  *giode.ButtonElement
+	selection               selection
+	confirm                 *components.ConfirmDialog
+	all, clear, use, remove *giode.ButtonElement
 }
 
 // New builds the screen; rerun submits a separate copy of the saved job.
@@ -41,6 +44,11 @@ func New(s *store.Store, rerun func(*store.Form) error) *Screen {
 		            icon="folder-open"
 		            onClick={func() { s.OpenOutputFolder(sc.selectedManifest()) }}
 	            />
+	sc.confirm = <components.NewConfirmDialog />
+	sc.all = <components.NewButton kind={components.ButtonGhost} label="Select all" icon="" onClick={sc.selectAll} />
+	sc.clear = <components.NewButton kind={components.ButtonGhost} label="Clear" icon="" onClick={sc.clearSelection} />
+	sc.use = <components.NewButton kind={components.ButtonPrimary} label="Use as input" icon="rotate" onClick={sc.useSelection} />
+	sc.remove = <components.NewButton kind={components.ButtonDanger} label="Delete" icon="trash" onClick={sc.deleteSelection} />
 	s.OnHistory = sc.focus
 	return sc
 }
@@ -48,7 +56,11 @@ func New(s *store.Store, rerun func(*store.Form) error) *Screen {
 // View lays the screen out.
 func (sc *Screen) View() giode.Element {
 	sc.syncFilter()
+	if sc.selection.model != sc.selectedID() {
+		sc.clearSelection()
+	}
 	n := len(sc.entries())
+	selecting := len(sc.selection.paths) > 0
 	if sc.s.Mobile {
 		if sc.detail.open {
 			giode.HandleBack(func() { sc.detail.open = false })
@@ -57,6 +69,10 @@ func (sc *Screen) View() giode.Element {
 		return <stack style={{Width: -1, Height: -1, Gap: 12, Padding: giode.UniformInset(14)}}>
 			       <text style={theme.Title()}>History</text>
 			       {sc.filter}
+			       <visible if={selecting}>
+				       <sc.selectionBar />
+			       </visible>
+			       <sc.confirm.View />
 			       <visible if={n == 0}>
 				       <text style={theme.Caption()}>No outputs yet</text>
 			       </visible>
@@ -73,6 +89,12 @@ func (sc *Screen) View() giode.Element {
 			       {sc.folder}
 			       {sc.filter}
 		       </components.ScreenHeader>
+		       <visible if={selecting}>
+			       <box style={{Width: -1, Padding: giode.Inset{Left: 24, Right: 24, Bottom: 12}}}>
+				       <sc.selectionBar />
+			       </box>
+		       </visible>
+		       <sc.confirm.View />
 		       <box style={{FlexGrow: 1, Width: -1, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}}}>
 			       <visible if={n == 0}>
 				       <components.EmptyState icon="images" title="No outputs yet" body="Everything you generate lands here, with the parameters to make it again." action={nil} />

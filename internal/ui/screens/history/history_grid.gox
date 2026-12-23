@@ -45,5 +45,5 @@ func (sc *Screen) tile(id string, i int) giode.Element {
 			}
 		}
 	}
-	return <historyTile s={sc.s} e={e} open={sc.detail.show} />
+	return <sc.historyTile props={e} />
 }

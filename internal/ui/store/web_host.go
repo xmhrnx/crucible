@@ -51,6 +51,9 @@ func (h *WebHost) State(f webui.Files) webui.State {
 		Recent: []webui.JobView{},
 		Models: []webui.Model{},
 	}
+	if r.History != nil {
+		st.HistoryRevision = r.History.Revision()
+	}
 	if r.Loaded != nil {
 		st.Engine.Loaded = r.Loaded.Name
 	}

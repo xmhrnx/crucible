@@ -101,16 +101,28 @@ func (h *History) Add(e HistoryEntry) error {
 
 // Remove deletes an entry from the list and rewrites the file.
 func (h *History) Remove(path string) error {
+	return h.RemoveMany(map[string]bool{path: true})
+}
+
+// RemoveMany rewrites history once, regardless of the number of selected files.
+func (h *History) RemoveMany(paths map[string]bool) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	kept := h.Entries[:0]
-	for _, e := range h.Entries {
-		if e.Path != path {
-			kept = append(kept, e)
+	kept := 0
+	for i := range h.Entries {
+		if paths[h.Entries[i].Path] {
+			continue
 		}
+		if i != kept {
+			h.Entries[kept] = h.Entries[i]
+		}
+		kept++
 	}
-	clear(h.Entries[len(kept):])
-	h.Entries = kept
+	if kept == len(h.Entries) {
+		return nil
+	}
+	clear(h.Entries[kept:])
+	h.Entries = h.Entries[:kept]
 	h.revision++
 	return h.rewrite()
 }
@@ -124,8 +136,8 @@ func (h *History) rewrite() error {
 	}
 	tmp := f.Name()
 	enc := json.NewEncoder(f)
-	for _, e := range h.Entries {
-		if err := enc.Encode(e); err != nil {
+	for i := range h.Entries {
+		if err := enc.Encode(&h.Entries[i]); err != nil {
 			_ = f.Close()
 			_ = os.Remove(tmp)
 			return err

@@ -41,6 +41,8 @@ func (s *Server) routes() http.Handler {
 	api("POST /api/run", s.handleRun)
 	api("POST /api/jobs/{id}/cancel", s.handleCancel)
 	api("GET /api/history", s.handleHistory)
+	api("POST /api/history/inputs", s.handleHistoryInputs)
+	api("POST /api/history/delete", s.handleHistoryDelete)
 	api("GET /api/outputs/{id}/settings", s.handleOutputSettings)
 	api("POST /api/outputs/{id}/input", s.handleOutputAsInput)
 	api("POST /api/uploads", s.handleUpload)

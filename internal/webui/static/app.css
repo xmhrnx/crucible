@@ -197,7 +197,13 @@ details.advanced > div { display: flex; flex-direction: column; gap: 14px; }
 .notice.error { color: var(--danger); }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.grid button { position: relative; padding: 0; border: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--stage); aspect-ratio: 1; cursor: zoom-in; }
+#gallery-actions { position: sticky; top: calc(46px + max(10px, env(safe-area-inset-top))); z-index: 3;
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 8px 0; background: var(--surface); font-size: 13px; }
+.gallery-tile { position: relative; min-width: 0; aspect-ratio: 1; }
+.gallery-tile:has(input:checked) button { outline: 2px solid var(--primary); outline-offset: -2px; }
+.gallery-check { position: absolute; top: 0; left: 0; padding: 9px; display: flex; cursor: pointer; }
+.gallery-check input[type=checkbox] { width: 19px; height: 19px; cursor: pointer; margin: 0; box-shadow: 0 0 0 4px #0009; border-radius: 3px; }
+.grid button { width: 100%; height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; position: relative; padding: 0; border: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--stage); aspect-ratio: 1; cursor: zoom-in; }
 .grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
 .video-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; overflow-wrap: anywhere; font-size: 12px; }
 .video-tile .ic { color: var(--primary); width: 26px; height: 26px; }

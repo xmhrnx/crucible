@@ -114,7 +114,7 @@ function renderState() {
   renderQueue(st);
   renderNotices(st);
   // The initial model selection already requests its gallery.
-  const key = st.recent.map((j) => j.id + ":" + (j.outputs || []).length).slice(0, 3).join(",");
+  const key = (st.history_revision || 0) + "/" + st.recent.map((j) => j.id + ":" + (j.outputs || []).length).slice(0, 3).join(",");
   if (key !== S.lastRecent) {
     const first = S.lastRecent === null;
     S.lastRecent = key;

@@ -25,6 +25,10 @@ type Host interface {
 	Cancel(jobID string) error
 	// History is a page of outputs, newest first; model "" lists all.
 	History(f Files, model string, offset, limit int) HistoryPage
+	// ValidateOutputs checks membership before using a batch of opaque file IDs.
+	ValidateOutputs(paths []string) error
+	// DeleteOutputs removes only completed history outputs.
+	DeleteOutputs(paths []string) error
 	// Settings is a history output's model and form values.
 	Settings(path string) (OutputSettings, error)
 }
@@ -37,13 +41,14 @@ type Files interface {
 
 // State is what the browser shows besides the form and the gallery.
 type State struct {
-	Version string    `json:"version"`
-	Engine  Engine    `json:"engine"`
-	Paused  bool      `json:"paused"`
-	Current *JobView  `json:"current,omitempty"`
-	Queue   []JobView `json:"queue"`
-	Recent  []JobView `json:"recent"`
-	Models  []Model   `json:"models"`
+	HistoryRevision uint64    `json:"history_revision"`
+	Version         string    `json:"version"`
+	Engine          Engine    `json:"engine"`
+	Paused          bool      `json:"paused"`
+	Current         *JobView  `json:"current,omitempty"`
+	Queue           []JobView `json:"queue"`
+	Recent          []JobView `json:"recent"`
+	Models          []Model   `json:"models"`
 	// Active is the model selected in the app.
 	Active string `json:"active,omitempty"`
 }

@@ -14,22 +14,26 @@ import (
 )
 
 // historyTile is one output in the grid; hovering shows its model and seed.
-func historyTile(s *store.Store, e jobs.HistoryEntry, open func(jobs.HistoryEntry)) giode.Element {
+func (sc *Screen) historyTile(e jobs.HistoryEntry) giode.Element {
+	s := sc.s
 	return <components.Clickable
 		       scope="histtile"
 		       key={e.Path}
-		       onClick={func(giode.ClickEvent) { open(e) }}
+		       onClick={func(giode.ClickEvent) { sc.detail.show(e) }}
 		       render={func(ps giode.PressState) giode.Element {
 			       border := theme.Border
-			       if ps.Hovered {
+			       if ps.Hovered || sc.selection.checked[e.Path] {
 				       border = theme.Primary
 			       }
 			       return <box style={{Width: -1, Height: -1, BorderRadius: theme.RadiusLG, Overflow: giode.OverflowHidden,
 				              Background: theme.Sunken, BorderColor: border, BorderWidth: 1}}>
 				              <preview cache={s.Images} path={e.Path} side={historyThumbSide} spinner={false} />
-				              <components.DeleteBadge key={"hist:" + e.Path} tileHovered={ps.Hovered} onDelete={func() { s.DeleteOutput(e.Path) }} />
-				              <visible if={store.IsVideo(e.Path)}>
-					              <box style={{Position: giode.PositionAbsolute, Left: 8, Top: 8, Padding: giode.UniformInset(5), BorderRadius: theme.RadiusMD, Background: "#000000b0"}}>
+				              <sc.selectionCheck props={e.Path} />
+				              <visible if={len(sc.selection.paths) == 0}>
+					              <components.DeleteBadge key={"hist:" + e.Path} tileHovered={ps.Hovered} onDelete={func() { s.DeleteOutput(e.Path) }} />
+				              </visible>
+				              <visible if={store.IsVideo(e.Path) && !ps.Hovered}>
+					              <box style={{Position: giode.PositionAbsolute, Left: 8, Bottom: 8, Padding: giode.UniformInset(5), BorderRadius: theme.RadiusMD, Background: "#000000b0"}}>
 						              <theme.Icon name="play" size={14} color="#ffffff" />
 					              </box>
 				              </visible>

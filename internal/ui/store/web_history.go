@@ -54,6 +54,16 @@ func (h *WebHost) History(f webui.Files, model string, offset, limit int) webui.
 	return page
 }
 
+func (h *WebHost) ValidateOutputs(paths []string) error { return h.s.ValidateOutputs(paths) }
+
+func (h *WebHost) DeleteOutputs(paths []string) error {
+	if err := h.s.DeleteOutputs(paths); err != nil {
+		// Filesystem errors can contain local paths.
+		return errors.New("could not delete all selected outputs, check history and try again")
+	}
+	return nil
+}
+
 // Settings is what made a history output, for the browser's form.
 func (h *WebHost) Settings(path string) (webui.OutputSettings, error) {
 	var rec *jobs.Record

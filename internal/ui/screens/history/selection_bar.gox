@@ -1,0 +1,22 @@
+package history
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+func (sc *Screen) selectionBar() giode.Element {
+	n := len(sc.selection.paths)
+	return <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+		       <text style={theme.Label()}>{fmt.Sprintf("%d selected", n)}</text>
+		       <visible if={n < len(sc.entries())}>{sc.all}</visible>
+		       {sc.clear}
+		       <components.Spacer />
+		       {sc.use}
+		       {sc.remove}
+	       </row>
+}

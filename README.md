@@ -219,6 +219,13 @@ the same after that long without a job (the process stays when "Keep the worker 
 
 ### Prompts per image
 
+In **History** or the web **Gallery**, check outputs in the order you want them.
+**Use as input** replaces the image list and keeps your current prompt and generation settings.
+With multiple images it chooses Batch when available. Models that only take references
+use them together, up to the model's limit. Select videos separately to add video references.
+**Delete** asks once before permanently removing the selected files from disk and history.
+The web gallery's **Select loaded** includes only the pages you've opened.
+
 In batch mode an image input runs one job per image. **Prompts per image** (under the image input)
 opens a page with every image of the batch and a prompt box for each; an empty box uses the form's
 prompt. Once images have their own prompts the form's prompt is optional: with it empty, images

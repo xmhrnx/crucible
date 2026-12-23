@@ -159,3 +159,73 @@ test("media references keep their order and reset together", async t => {
   assert.equal(await page.locator(".thumb.media").count(), 0);
   assert.ok(await page.isHidden("#clear-files"));
 });
+
+test("checked outputs become a batch in check order without importing settings", async t => {
+  const { page, finish, loaded } = await webApp(t);
+  await finish(65);
+  await loaded(48);
+  await page.route("**/api/history/inputs", route => {
+    const ids = route.request().postDataJSON().ids;
+    return route.fulfill({ json: ids.map(id => ({ id: "input" + id, url: "/files/" + id, name: id })) });
+  });
+  await page.evaluate(() => {
+    S.detail = { fields: [{ type: "image", label: "Image", id: "img", modes: ["single", "batch"] },
+      { type: "mask", label: "Mask", id: "mask", for: "img" }] };
+    S.values = { img: { mode: "single", uploads: ["old"] }, mask: "m", prompt: "keep this", seed: 42 };
+    S.uploads = { old: { url: "/files/old" }, m: { url: "/files/m" } };
+    renderForm();
+  });
+  const check = id => page.locator('.gallery-tile[title="' + id + '"] input');
+  await check(42).check();
+  assert.ok(await page.isHidden("#lightbox"));
+  await page.click("#more-btn");
+  await loaded(65);
+  await check(7).check();
+  await finish(1);
+  await loaded(66);
+  assert.ok(await check(42).isChecked() && await check(7).isChecked());
+  await check(58).check();
+  await page.click("#gallery-use");
+  await page.waitForFunction(() => S.values.img.mode === "batch");
+  assert.deepEqual(await page.evaluate(() => S.values), {
+    img: { mode: "batch", uploads: ["input42", "input7", "input58"], per_image: {} },
+    mask: "", prompt: "keep this", seed: 42,
+  });
+  assert.ok(await page.isHidden("#gallery-actions"));
+  assert.equal(await page.locator("#gallery input:checked").count(), 0);
+});
+
+test("gallery deletion requires confirmation and only deletes checked files", async t => {
+  const { page, history, finish, loaded } = await webApp(t);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await finish(6);
+  await loaded(6);
+  const requests = [];
+  await page.route("**/api/history/delete", route => {
+    const ids = route.request().postDataJSON().ids;
+    requests.push(ids);
+    for (const id of ids) history.splice(history.findIndex(it => it.id === id), 1);
+    return route.fulfill({ json: { deleted: ids.length } });
+  });
+  const boxes = page.locator("#gallery input");
+  await boxes.nth(1).check();
+  await page.click("#gallery-all");
+  assert.equal(await page.locator("#gallery input:checked").count(), 6);
+  await page.click("#gallery-clear");
+  await boxes.nth(1).check();
+  await boxes.nth(4).check();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.click("#gallery-delete");
+  assert.equal(requests.length, 0);
+  assert.equal(await page.textContent("#gallery-count"), "2 selected");
+  page.once("dialog", dialog => dialog.accept());
+  await page.click("#gallery-delete");
+  await loaded(4);
+  assert.deepEqual(requests, [["4", "1"]]);
+  assert.ok(await page.isHidden("#gallery-actions"));
+  await boxes.first().check();
+  await page.click('[data-scope="all"]');
+  await page.waitForFunction(() => !document.querySelector("#gallery input:checked"));
+  assert.ok(await page.isHidden("#gallery-actions"));
+});

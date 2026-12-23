@@ -49,6 +49,18 @@ func (h *fakeHost) History(f Files, _ string, _, _ int) HistoryPage {
 	url := f.URL(h.output)
 	return HistoryPage{Items: []HistoryItem{{ID: idOf(url), Image: url}}, Total: 1}
 }
+func (h *fakeHost) ValidateOutputs(paths []string) error {
+	if len(paths) != 1 || paths[0] != h.output {
+		return errors.New("not in history")
+	}
+	return nil
+}
+func (h *fakeHost) DeleteOutputs(paths []string) error {
+	if err := h.ValidateOutputs(paths); err != nil {
+		return err
+	}
+	return os.Remove(paths[0])
+}
 func (h *fakeHost) Settings(string) (OutputSettings, error) { return OutputSettings{Model: "m1"}, nil }
 
 func writePNG(t *testing.T, path string) {
@@ -284,5 +296,41 @@ func TestVirtualAdapters(t *testing.T) {
 		if got := isVirtual(name); got != want {
 			t.Errorf("isVirtual(%q) = %v, want %v", name, got, want)
 		}
+	}
+}
+
+func TestHistoryActionsOnlyAcceptOutputIDs(t *testing.T) {
+	ts, s, host := newTest(t, "")
+	c := client(t)
+	output := s.files.id(host.output)
+	preview := filepath.Join(t.TempDir(), "preview.png")
+	writePNG(t, preview)
+	for _, endpoint := range []string{"inputs", "delete"} {
+		url := ts.URL + "/api/history/" + endpoint
+		for _, ids := range [][]string{nil, {host.output}, {output, s.files.id(preview)}} {
+			resp, _ := do(t, c, "POST", url, map[string]any{"ids": ids})
+			if resp.StatusCode < 400 {
+				t.Fatalf("%s accepted %v", endpoint, ids)
+			}
+		}
+		resp, data := do(t, c, "POST", url, map[string]any{"ids": []string{output}})
+		if resp.StatusCode != 200 || bytes.Contains(data, []byte(host.output)) {
+			t.Fatalf("response %d %s", resp.StatusCode, data)
+		}
+		if endpoint == "inputs" {
+			var items []struct{ ID string }
+			if err := json.Unmarshal(data, &items); err != nil || len(items) != 1 {
+				t.Fatalf("registration: %s", data)
+			}
+			if path, ok := s.uploads.path(items[0].ID); !ok || path != host.output {
+				t.Fatal("input missing")
+			}
+		}
+	}
+	if _, err := os.Stat(host.output); !os.IsNotExist(err) {
+		t.Fatal("output still present")
+	}
+	if _, err := os.Stat(preview); err != nil {
+		t.Fatal("removed preview")
 	}
 }

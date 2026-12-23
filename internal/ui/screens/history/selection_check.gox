@@ -1,0 +1,15 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+func (sc *Screen) selectionCheck(path string) giode.Element {
+	check := giode.Keyed(sc, path, func() *giode.CheckboxElement {
+		return <giode.Input.Checkbox label="" style={{Width: 20, Height: 20, BorderColor: "#ffffff", Background: theme.Primary}} onChange={func(on bool) { sc.selection.set(path, on) }} />
+	})
+	check.SetChecked(sc.selection.checked[path])
+	return <box style={{Position: giode.PositionAbsolute, Top: 6, Left: 6, ZIndex: 2, Padding: giode.UniformInset(4), Background: "#000000b0", BorderRadius: theme.RadiusMD}}>{check}</box>
+}

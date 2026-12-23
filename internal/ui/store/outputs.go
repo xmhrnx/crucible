@@ -3,7 +3,6 @@ package store
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"slices"
 
 	"crucible/internal/engine"
@@ -68,21 +67,43 @@ func (s *Store) RecordForm(rec jobs.Record) (*Form, error) {
 // UseAsInput replaces the active image or appends a video reference. The file may come from a
 // different model or a manifest that no longer exists.
 func (s *Store) UseAsInput(path string) error {
+	return s.UseAsInputs([]string{path})
+}
+
+// UseAsInputs stages a complete selection without importing any saved settings.
+func (s *Store) UseAsInputs(paths []string) error {
+	if len(paths) == 0 {
+		return fmt.Errorf("select an output first")
+	}
+	video := IsVideo(paths[0])
+	for _, path := range paths {
+		if path == "" {
+			return fmt.Errorf("choose a file to use as input")
+		}
+		if IsVideo(path) != video {
+			return fmt.Errorf("select images or videos separately to use as input")
+		}
+	}
 	f := s.ActiveForm()
 	if f == nil {
 		return fmt.Errorf("choose a model with an image input first")
 	}
-	if IsVideo(path) {
+	if video {
 		for _, in := range f.Manifest.Inputs {
-			if in.Bind.First() != "ref_videos" {
+			if in.Bind.First() != "ref_videos" || !jobs.Visible(in, f.Values) {
 				continue
 			}
 			iv, _ := f.Values[in.ID].(jobs.ImageValue)
-			if in.MaxRefs > 0 && len(iv.Paths) >= in.MaxRefs {
-				return fmt.Errorf("up to %d video references", in.MaxRefs)
+			limit := in.MaxRefs
+			if limit == 0 {
+				caps, _ := engine.Lookup(f.Manifest.Architecture)
+				limit = caps.MaxRefs
+			}
+			if limit > 0 && len(iv.Paths)+len(paths) > limit {
+				return fmt.Errorf("up to %d video references", limit)
 			}
 			iv.Mode = engine.ModeMultiRef
-			iv.Paths = append(slices.Clone(iv.Paths), path)
+			iv.Paths = append(slices.Clone(iv.Paths), paths...)
 			f.Set(in.ID, iv)
 			f.Rev++
 			s.Viewing, s.Painting = "", false
@@ -92,15 +113,23 @@ func (s *Store) UseAsInput(path string) error {
 		return fmt.Errorf("choose a model with a video reference input first")
 	}
 	in, ok := f.ImageInput()
-	if !ok {
-		return fmt.Errorf("%s has no image input", f.Manifest.Name)
+	if !ok || !jobs.Visible(in, f.Values) {
+		return fmt.Errorf("%s has no active image input", f.Manifest.Name)
 	}
-	if path == "" {
-		return fmt.Errorf("choose an image to use as input")
-	}
-	iv := f.Images()
-	iv.Paths, iv.Folder, iv.PerImage = []string{path}, "", nil
-	if iv.Mode == "" || iv.Mode == engine.ModeBatch {
+	iv := jobs.ImageValue{Mode: f.Images().Mode, Paths: slices.Clone(paths)}
+	if len(paths) > 1 {
+		switch {
+		case slices.Contains(in.Modes, engine.ModeBatch):
+			iv.Mode = engine.ModeBatch
+		case slices.Contains(in.Modes, engine.ModeMultiRef):
+			if len(paths) > max(in.MaxRefs, 1) {
+				return fmt.Errorf("this model accepts up to %d reference images", max(in.MaxRefs, 1))
+			}
+			iv.Mode = engine.ModeMultiRef
+		default:
+			return fmt.Errorf("choose a model that supports batch images")
+		}
+	} else if iv.Mode == "" || iv.Mode == engine.ModeBatch {
 		iv.Mode = engine.ModeSingle
 		if len(in.Modes) > 0 && !slices.Contains(in.Modes, iv.Mode) {
 			iv.Mode = in.Modes[0]
@@ -108,6 +137,9 @@ func (s *Store) UseAsInput(path string) error {
 	}
 	f.SetImages(iv)
 	delete(f.Masks, in.ID)
+	if mask, ok := f.MaskInput(in.ID); ok {
+		f.Set(mask.ID, "")
+	}
 	f.Rev++
 	s.Viewing, s.Painting = "", false
 	s.Go(ScreenRun)
@@ -121,21 +153,4 @@ func RecordJSON(rec jobs.Record) string {
 		return err.Error()
 	}
 	return string(b)
-}
-
-// DeleteOutput removes an output's file and its history entry.
-func (s *Store) DeleteOutput(path string) {
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		s.Error(err)
-		return
-	}
-	if err := s.Runner.History.Remove(path); err != nil {
-		s.Error(err)
-	}
-	if s.Viewing == path {
-		s.Viewing = ""
-	}
-	if s.LastOutput == path {
-		s.LastOutput = LatestImage(s.Runner.History.Entries)
-	}
 }
