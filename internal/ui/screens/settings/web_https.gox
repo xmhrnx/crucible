@@ -1,0 +1,65 @@
+package settings
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// webHTTPS displays only the public part of the running server's identity.
+type webHTTPS struct {
+	s       *store.Store
+	enabled *giode.SwitchElement
+}
+
+func newWebHTTPS(s *store.Store) *webHTTPS {
+	h := &webHTTPS{s: s}
+	h.enabled = <giode.Input.Switch label="" setChecked={s.Settings.Web.HTTPS} onChange={h.toggle} />
+	return h
+}
+
+func (h *webHTTPS) toggle(on bool) {
+	s := h.s
+	previous := s.Settings.Web.HTTPS
+	s.Settings.Web.HTTPS = on
+	if err := s.Settings.Save(); err != nil {
+		s.Settings.Web.HTTPS = previous
+		h.enabled.SetChecked(previous)
+		s.Error(err)
+		return
+	}
+	s.ApplyWeb()
+}
+
+func (h *webHTTPS) View() giode.Element {
+	s := h.s
+	desc := "Encrypt web access with a certificate Crucible generates automatically."
+	fingerprint := ""
+	if s.Settings.Web.HTTPS {
+		desc = "Crucible creates a self-signed certificate when the server starts. Your browser may show a warning."
+		if s.Web != nil {
+			fingerprint = s.Web.Fingerprint()
+		}
+	}
+	return <stack style={{Width: -1, Gap: theme.Gap2}}>
+		       <settingRow title="Use HTTPS" desc={desc} control={h.enabled} />
+		       <visible if={fingerprint != ""}>
+			       <components.KVRow label="SHA-256 fingerprint" value={fingerprint} />
+			       <row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.Gap3}}>
+				       <box style={{FlexGrow: 1}}>
+					       <text style={theme.Caption()}>Compare this fingerprint with the certificate in your browser before signing in.</text>
+				       </box>
+				       <components.TextLink scope="settings" key="copywebcert" label="Copy certificate" onClick={h.copyCertificate} />
+			       </row>
+		       </visible>
+	       </stack>
+}
+
+func (h *webHTTPS) copyCertificate() {
+	if pem := h.s.Web.CertificatePEM(); pem != "" {
+		h.s.App.SetClipboard(pem)
+		h.s.Toast(giode.ToastSuccess, "Copied public certificate in PEM format")
+	}
+}

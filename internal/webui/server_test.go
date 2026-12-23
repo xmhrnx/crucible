@@ -88,7 +88,7 @@ func newTest(t *testing.T, password string) (*httptest.Server, *Server, *fakeHos
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.auth.setHash(hash)
+		s.auth.setAccess(hash, false)
 	}
 	ts := httptest.NewServer(s.routes())
 	t.Cleanup(ts.Close)

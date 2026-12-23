@@ -20,6 +20,7 @@ type webSection struct {
 	lan      *giode.SwitchElement
 	port     *giode.NumberInputElement
 	password *webPassword
+	https    *webHTTPS
 	firewall *firewallRow
 	// portRev ignores port changes superseded within the debounce.
 	portRev   int
@@ -59,6 +60,7 @@ func newWebSection(s *store.Store) *webSection {
 		         onChange={w.changePort}
 	         />
 	w.password = <newWebPassword s={s} />
+	w.https = <newWebHTTPS s={s} />
 	return w
 }
 
@@ -66,6 +68,7 @@ func (w *webSection) View() giode.Element {
 	s, cfg := w.s, w.s.Settings.Web
 	urls, localOnly := w.addresses.urls(s.Web, time.Now())
 	return <components.Section title="Web access" trailing={<w.links props={urls} />}>
+		       <w.https.View />
 		       <w.password.View />
 		       <settingRow title="Web server" desc={w.status(urls, localOnly)} control={w.enabled} />
 		       <settingRow
@@ -119,6 +122,9 @@ func (w *webSection) status(urls []string, localOnly bool) string {
 	}
 	if err := web.Err(); err != nil {
 		return "Couldn't start: " + err.Error() + "."
+	}
+	if w.addresses.err != nil {
+		return "Couldn’t renew the HTTPS certificate. " + w.addresses.err.Error()
 	}
 	if !web.Running() || len(urls) == 0 {
 		return "Starting…"

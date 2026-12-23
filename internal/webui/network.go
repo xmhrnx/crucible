@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // isAddrInUse reports whether a listen error means the port is taken.
@@ -25,12 +26,12 @@ func isAddrInUse(err error) bool {
 	return false
 }
 
-// Addresses are the URLs other devices on the network can open, best
+// lanIPs lists addresses other devices on the network can open, best
 // guess first: private IPv4 addresses of interfaces that are up, without
 // the virtual adapters of WSL, Hyper-V, Docker and virtual machines,
 // home-network ranges (192.168.x.x) before 10.x.x.x before 172.16-31.x.x,
 // which is where virtual adapters usually sit.
-func Addresses(port int) []string {
+func lanIPs() []net.IP {
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil
@@ -55,11 +56,41 @@ func Addresses(port int) []string {
 		}
 	}
 	slices.SortStableFunc(ips, func(a, b net.IP) int { return rank(a) - rank(b) })
+	return ips
+}
+
+// Addresses returns the server's browser links, preferring LAN addresses
+// when allowed. Use the same interfaces for the URLs and certificate.
+func (s *Server) Addresses() ([]string, bool, error) {
+	s.mu.Lock()
+	cfg, cert, running := s.cfg, s.cert, s.srv != nil
+	s.mu.Unlock()
+	if !running {
+		return nil, true, nil
+	}
+	var ips []net.IP
+	if cfg.LAN {
+		ips = lanIPs()
+	}
+	localOnly := len(ips) == 0
+	if localOnly {
+		ips = []net.IP{net.IPv4(127, 0, 0, 1)}
+	}
+	scheme := "http://"
+	if cert != nil {
+		scheme = "https://"
+		cert.mu.Lock()
+		err := cert.ensure(time.Now(), ips)
+		cert.mu.Unlock()
+		if err != nil {
+			return nil, localOnly, err
+		}
+	}
 	out := make([]string, 0, len(ips))
 	for _, ip := range ips {
-		out = append(out, "http://"+net.JoinHostPort(ip.String(), strconv.Itoa(port)))
+		out = append(out, scheme+net.JoinHostPort(ip.String(), strconv.Itoa(cfg.Port)))
 	}
-	return out
+	return out, localOnly, nil
 }
 
 // virtualNames are parts of the names of adapters other devices can't

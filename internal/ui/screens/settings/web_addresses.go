@@ -1,17 +1,18 @@
 package settings
 
 import (
-	"fmt"
 	"time"
 
 	"crucible/internal/webui"
 )
 
 // Keep interface enumeration out of the render loop. A change of port or
-// network scope invalidates the links immediately, even during a restart.
+// protocol or network scope invalidates the links immediately, even during a restart.
 type webAddresses struct {
 	port      int
 	lan       bool
+	https     bool
+	err       error
 	refresh   time.Time
 	links     []string
 	localOnly bool
@@ -26,15 +27,10 @@ func (a *webAddresses) urls(server *webui.Server, now time.Time) ([]string, bool
 	if port == 0 {
 		return nil, true
 	}
-	if a.port != port || a.lan != lan || !now.Before(a.refresh) {
-		*a = webAddresses{port: port, lan: lan, refresh: now.Add(5 * time.Second)}
-		if lan {
-			a.links = webui.Addresses(port)
-		}
-		if len(a.links) == 0 {
-			a.localOnly = true
-			a.links = []string{fmt.Sprintf("http://127.0.0.1:%d", port)}
-		}
+	https := server.Fingerprint() != ""
+	if a.port != port || a.lan != lan || a.https != https || !now.Before(a.refresh) {
+		*a = webAddresses{port: port, lan: lan, https: https, refresh: now.Add(5 * time.Second)}
+		a.links, a.localOnly, a.err = server.Addresses()
 	}
 	return a.links, a.localOnly
 }

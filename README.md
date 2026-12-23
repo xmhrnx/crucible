@@ -264,10 +264,19 @@ follow the queue, browse history or open files. Crucible saves only a salted pas
 hash. **Change password** signs out all browsers. To remove protection, turn off
 **Require password** and confirm the removal.
 
-Turn on **Web server** and open the address shown in Settings. The default port is
-7880. With **Allow other devices** on, phones and other computers on the same network
-can connect. With it off, only this computer can connect. Use a trusted network.
-The server uses plain HTTP, so passwords and traffic are unencrypted in transit.
+Turn on **Use HTTPS** to encrypt passwords, prompts and files in transit. Then turn on
+**Web server** and open the address shown in Settings. The default port is 7880.
+With **Allow other devices** on, phones and other computers on the same network can
+connect. With it off, only this computer can connect. Switching between HTTP and HTTPS
+signs browsers out. HTTP is the default and sends traffic in plain text.
+
+Crucible automatically creates a self-signed certificate for HTTPS. If the browser
+shows a trust warning, compare the certificate’s SHA-256 fingerprint with the one in
+**Web access** before entering your password. Stop if they differ. **Copy certificate**
+copies the public certificate in PEM format for clients that accept it. Crucible keeps
+the private key in its settings directory and leaves your system trust settings alone.
+It reuses the certificate across restarts and renews it near expiry or when a new
+network address needs coverage. Verify the new fingerprint after renewal.
 
 **Remove all input files** cancels pending uploads and clears selected images, masks
 and per-image prompts. It keeps the main prompt, other settings, queued jobs and outputs.

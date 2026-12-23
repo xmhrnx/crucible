@@ -133,7 +133,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	tok, err := s.auth.signIn(req.Password)
+	tok, err := s.auth.signIn(req.Password, r.TLS != nil)
 	if errors.Is(err, errPassword) {
 		time.Sleep(500 * time.Millisecond) // slows down guessing
 		writeError(w, http.StatusUnauthorized, err)
@@ -143,10 +143,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
-	// Secure only over TLS: the server is plain HTTP on the local network,
-	// where a Secure cookie would never be sent back.
+	// Plain HTTP clients cannot send a Secure cookie.
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: see above
-		Name: sessionCookie, Value: tok, Path: "/", HttpOnly: true,
+		Name: sessionCookie(r), Value: tok, Path: "/", HttpOnly: true,
 		SameSite: http.SameSiteStrictMode, MaxAge: int(sessionLife.Seconds()),
 		Secure: r.TLS != nil,
 	})
@@ -154,11 +153,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(sessionCookie); err == nil {
+	if c, err := r.Cookie(sessionCookie(r)); err == nil {
 		s.auth.drop(c.Value)
 	}
-	//nolint:gosec // G124: clears the cookie set over plain HTTP
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	//nolint:gosec // G124: match the transport used at sign-in
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie(r), Path: "/", MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode})
 	writeJSON(w, map[string]bool{"signed_in": false})
 }
 

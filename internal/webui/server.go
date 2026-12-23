@@ -2,6 +2,7 @@ package webui
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -21,6 +22,9 @@ type Config struct {
 	// LAN listens on every network interface; otherwise only this
 	// computer can connect.
 	LAN bool
+	// HTTPS serves TLS only. TLSDir holds the persistent, private identity.
+	HTTPS  bool
+	TLSDir string
 	// PasswordHash is HashPassword's result for the password browsers
 	// sign in with; "" lets anyone who can connect in.
 	PasswordHash string
@@ -39,10 +43,11 @@ type Server struct {
 
 	mu   sync.Mutex
 	cfg  Config
+	cert *webCertificate
 	srv  *http.Server
 	addr string
 	err  error
-	stop context.CancelFunc
+	stop func()
 }
 
 // New creates a stopped server. post runs a function on the UI goroutine;
@@ -68,8 +73,9 @@ func (s *Server) Apply(cfg Config, enabled bool) error {
 	if cfg.Port <= 0 {
 		cfg.Port = DefaultPort
 	}
-	s.auth.setHash(cfg.PasswordHash)
-	if enabled && s.srv != nil && cfg.Port == s.cfg.Port && cfg.LAN == s.cfg.LAN {
+	s.auth.setAccess(cfg.PasswordHash, cfg.HTTPS)
+	if enabled && s.srv != nil && cfg.Port == s.cfg.Port && cfg.LAN == s.cfg.LAN &&
+		cfg.HTTPS == s.cfg.HTTPS && cfg.TLSDir == s.cfg.TLSDir {
 		s.cfg = cfg
 		return nil
 	}
@@ -78,6 +84,15 @@ func (s *Server) Apply(cfg Config, enabled bool) error {
 	s.err = nil
 	if !enabled {
 		return nil
+	}
+	var cert *webCertificate
+	if cfg.HTTPS {
+		var err error
+		cert, err = openCertificate(cfg.TLSDir, cfg.LAN)
+		if err != nil {
+			s.err = fmt.Errorf("preparing HTTPS certificate: %w", err)
+			return s.err
+		}
 	}
 	host := "127.0.0.1"
 	if cfg.LAN {
@@ -95,10 +110,26 @@ func (s *Server) Apply(cfg Config, enabled bool) error {
 		IdleTimeout:       2 * time.Minute,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
-	s.srv, s.addr, s.stop = srv, ln.Addr().String(), cancel
+	if cert != nil {
+		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: cert.get}
+	}
+	s.srv, s.addr, s.cert = srv, ln.Addr().String(), cert
+	s.stop = func() {
+		cancel() // end active event streams
+		_ = srv.Close()
+		// A quick protocol switch can occur before ServeTLS or Serve
+		// registers the listener with srv. Always release the port.
+		_ = ln.Close()
+	}
 	go s.hub.run(ctx, s.buildState)
 	go func() {
-		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		var err error
+		if cert != nil {
+			err = srv.ServeTLS(ln, "", "")
+		} else {
+			err = srv.Serve(ln)
+		}
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.mu.Lock()
 			if s.srv == srv {
 				s.err = err
@@ -128,9 +159,8 @@ func (s *Server) stopLocked() {
 	if s.srv == nil {
 		return
 	}
-	s.stop() // ends the event streams
-	_ = s.srv.Close()
-	s.srv, s.addr, s.stop = nil, "", nil
+	s.stop()
+	s.srv, s.addr, s.stop, s.cert = nil, "", nil, nil
 }
 
 // Running reports whether the server listens.

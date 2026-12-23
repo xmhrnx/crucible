@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"crucible/internal/settings"
 	"crucible/internal/webui"
 )
 
@@ -20,7 +21,10 @@ func (s *Store) ApplyWeb() {
 		return
 	}
 	cfg := s.Settings.Web
-	err := s.Web.Apply(webui.Config{Port: cfg.Port, LAN: cfg.LAN, PasswordHash: cfg.PasswordHash}, cfg.Enabled)
+	err := s.Web.Apply(webui.Config{
+		Port: cfg.Port, LAN: cfg.LAN, PasswordHash: cfg.PasswordHash,
+		HTTPS: cfg.HTTPS, TLSDir: filepath.Join(settings.Dir(), "web-tls"),
+	}, cfg.Enabled)
 	if err != nil {
 		s.Error(fmt.Errorf("web server: %w", err))
 	}

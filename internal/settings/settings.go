@@ -54,6 +54,7 @@ type Settings struct {
 
 // Web is the web server's settings.
 type Web struct {
+	HTTPS   bool `json:"https,omitempty"`
 	Enabled bool `json:"enabled"`
 	Port    int  `json:"port"`
 	// LAN lets other devices on the network connect; otherwise only this

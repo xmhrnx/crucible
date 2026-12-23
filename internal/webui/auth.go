@@ -15,10 +15,18 @@ import (
 )
 
 const (
-	sessionCookie = "crucible_session"
-	sessionLife   = 30 * 24 * time.Hour
-	maxSessions   = 256
+	sessionLife = 30 * 24 * time.Hour
+	maxSessions = 256
 )
+
+// Separate cookie names let a browser return to HTTP without overwriting
+// a Secure cookie. HTTPS cookies are host-only and restricted to TLS.
+func sessionCookie(r *http.Request) string {
+	if r.TLS != nil {
+		return "__Host-crucible_session"
+	}
+	return "crucible_session"
+}
 
 // authenticator checks the password and remembers signed-in browsers.
 // Sessions live in memory: restarting the app signs everyone out.
@@ -27,6 +35,7 @@ type authenticator struct {
 	hash     string               // HashPassword's form; "" lets everyone in
 	sessions map[string]time.Time // token → expiry
 	changed  chan struct{}
+	https    bool
 }
 
 // pbkdf2Iterations makes each guess cost tens of milliseconds.
@@ -82,12 +91,12 @@ func (a *authenticator) notifyLocked() {
 	a.changed = make(chan struct{})
 }
 
-func (a *authenticator) setHash(hash string) {
+func (a *authenticator) setAccess(hash string, https bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if hash != a.hash {
+	if hash != a.hash || https != a.https {
 		clear(a.sessions)
-		a.hash = hash
+		a.hash, a.https = hash, https
 		a.notifyLocked()
 	}
 }
@@ -96,7 +105,7 @@ var errPassword = errors.New("wrong password")
 
 // signIn verifies the password outside the lock. Recheck which password
 // is active before issuing a session in case Settings changed meanwhile.
-func (a *authenticator) signIn(pw string) (string, error) {
+func (a *authenticator) signIn(pw string, https bool) (string, error) {
 	a.mu.Lock()
 	hash := a.hash
 	a.mu.Unlock()
@@ -110,7 +119,7 @@ func (a *authenticator) signIn(pw string) (string, error) {
 	tok := hex.EncodeToString(b)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if hash != a.hash {
+	if hash != a.hash || https != a.https {
 		return "", errPassword
 	}
 	now := time.Now()
@@ -143,7 +152,7 @@ func (a *authenticator) allowed(r *http.Request) bool {
 	if a.hash == "" {
 		return true
 	}
-	c, err := r.Cookie(sessionCookie)
+	c, err := r.Cookie(sessionCookie(r))
 	if err != nil {
 		return false
 	}
