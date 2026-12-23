@@ -53,10 +53,6 @@ text_size = 13
 app_position = [165, 200]
 applications_position = [495, 200]
 
-[windows]
-# Giode enables cgo for the sd.cpp bridge when a Windows compiler is set.
-cc = "x86_64-w64-mingw32-gcc"
-
 [windows.installer]
 desktop_shortcut = true
 welcome_image = "assets/installer/windows-welcome.png"
