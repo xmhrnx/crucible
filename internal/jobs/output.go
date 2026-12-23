@@ -93,28 +93,19 @@ func unique(path string) string {
 
 // Finalize saves a worker output. PNGs also carry an embedded job record.
 func Finalize(raw string, dest string, rec Record) error {
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
 	if rec.Params.VideoFrames > 0 {
 		return saveVideo(raw, dest)
-	}
-	data, err := os.ReadFile(raw)
-	if err != nil {
-		return err
 	}
 	meta, err := json.Marshal(rec)
 	if err != nil {
 		return err
 	}
-	out, err := pngmeta.Insert(data, string(meta))
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(dest, out, 0o644); err != nil {
-		return err
-	}
-	return os.Remove(raw)
+	return saveOutput(raw, dest, func(out io.Writer, src io.Reader) error {
+		return pngmeta.InsertTo(out, src, string(meta))
+	})
 }
 
 // ReadRecord reads the job record from an output PNG.
@@ -133,14 +124,20 @@ func ReadRecord(path string) (Record, error) {
 // saveVideo streams a completed MP4 to the output directory, which may
 // live on a different volume. Leave the source available for a retry.
 func saveVideo(raw, dest string) error {
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return err
-	}
 	// Avoid copying large files on the UI thread when both directories
 	// support hard links. Link also refuses to replace existing outputs.
 	if err := os.Link(raw, dest); err == nil {
 		return os.Remove(raw)
 	}
+	return saveOutput(raw, dest, func(out io.Writer, src io.Reader) error {
+		_, err := io.Copy(out, src)
+		return err
+	})
+}
+
+// saveOutput never overwrites an existing file. On failure, discard only
+// the partial destination and keep the worker output available for retry.
+func saveOutput(raw, dest string, write func(io.Writer, io.Reader) error) error {
 	src, err := os.Open(raw)
 	if err != nil {
 		return err
@@ -150,7 +147,7 @@ func saveVideo(raw, dest string) error {
 		src.Close()
 		return err
 	}
-	_, err = io.Copy(out, src)
+	err = write(out, src)
 	src.Close()
 	if closeErr := out.Close(); err == nil {
 		err = closeErr

@@ -20,7 +20,7 @@ func (c *ImageCache) diskName(path, stamp string, side int) string {
 	return filepath.Join(c.disk, hex.EncodeToString(sum[:12]))
 }
 
-func (c *ImageCache) readDisk(path, stamp string, side int) image.Image {
+func (c *ImageCache) readDisk(path, stamp string, side int) *Frame {
 	if c.disk == "" || side <= 0 || stamp == "" {
 		return nil
 	}
@@ -36,14 +36,14 @@ func (c *ImageCache) readDisk(path, stamp string, side int) image.Image {
 			return nil
 		}
 		rgba, _ := scaleTo(img, 0)
-		return rgba
+		return newFrame(rgba)
 	}
 	return nil
 }
 
 // writeDisk keeps a downscaled copy: JPEG when it's opaque (small and
 // quick to read), PNG to keep transparency.
-func (c *ImageCache) writeDisk(path, stamp string, side int, img *image.RGBA) {
+func (c *ImageCache) writeDisk(path, stamp string, side int, img *Frame) {
 	if c.disk == "" || stamp == "" {
 		return
 	}
@@ -52,7 +52,7 @@ func (c *ImageCache) writeDisk(path, stamp string, side int, img *image.RGBA) {
 	}
 	name := c.diskName(path, stamp, side)
 	ext := ".png"
-	if img.Opaque() {
+	if !img.Transparent {
 		ext = ".jpg"
 	}
 	tmp, err := os.CreateTemp(c.disk, "tmp-*")
@@ -61,9 +61,9 @@ func (c *ImageCache) writeDisk(path, stamp string, side int, img *image.RGBA) {
 	}
 	w := bufio.NewWriter(tmp)
 	if ext == ".jpg" {
-		err = jpeg.Encode(w, img, &jpeg.Options{Quality: 90})
+		err = jpeg.Encode(w, img.RGBA, &jpeg.Options{Quality: 90})
 	} else {
-		err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, img)
+		err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, img.RGBA)
 	}
 	if err == nil {
 		err = w.Flush()

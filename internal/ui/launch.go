@@ -7,6 +7,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -28,6 +29,13 @@ import (
 
 // Launch opens the window and blocks until it closes.
 func Launch() error {
+	// A frame can temporarily allocate tens of MiB of decoded pixels.
+	// Reclaim them sooner in the desktop UI, leaving engine workers and
+	// explicit runtime settings alone.
+	if os.Getenv("GOGC") == "" && os.Getenv("GOMEMLIMIT") == "" {
+		previous := debug.SetGCPercent(50)
+		defer debug.SetGCPercent(previous)
+	}
 	cfg, cfgErr := settings.Load()
 	if err := theme.RegisterFonts(); err != nil {
 		return err

@@ -26,7 +26,7 @@ func TestVideoPoster(t *testing.T) {
 	cache := NewImageCache(nil, 5)
 	cache.disk = t.TempDir()
 	s := stamp(path)
-	images, err := cache.load(path, s, []int{32, DisplaySide})
+	images, _, err := cache.load(&decodeRequest{path: path, stamp: s}, []int{32, DisplaySide})
 	if err != nil {
 		t.Fatal(err)
 	}

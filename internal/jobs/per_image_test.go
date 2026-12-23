@@ -70,8 +70,9 @@ func TestPerImagePrompts(t *testing.T) {
 			if j.Params.Prompt != want[i].prompt || j.Params.NegativePrompt != want[i].neg || j.Params.SampleSteps != want[i].steps {
 				t.Errorf("prompt input %v, job %d: %q / %q / %d, want %+v", withPrompt, i, j.Params.Prompt, j.Params.NegativePrompt, j.Params.SampleSteps, want[i])
 			}
-			if iv := j.Values["image"].(ImageValue); iv.PerImage != nil {
-				t.Errorf("job %d keeps the whole batch's prompts in its values", i)
+			iv := j.Values["image"].(ImageValue)
+			if iv.PerImage != nil || len(iv.Paths) != 1 || iv.Paths[0] != imgs[i] {
+				t.Errorf("job %d should keep only its own input, got %+v", i, iv)
 			}
 		}
 		if withPrompt && js[0].Values["prompt"] != "make it night" {
@@ -161,5 +162,33 @@ func TestPerImagePromptsSkipEmpty(t *testing.T) {
 	v["image"] = iv
 	if _, _, err := Plan(doc, v); err == nil {
 		t.Error("an empty form prompt and no prompt anywhere should still be an error")
+	}
+}
+
+func TestBatchRecordKeepsOnlyResolvedFile(t *testing.T) {
+	dir, paths := images(t, "a.png", "b.png")
+	m := batchManifest(true)
+	v := Defaults(m)
+	v["prompt"] = "shared"
+	v["image"] = ImageValue{Mode: engine.ModeBatch, Folder: dir, Glob: "*.png", Recursive: true}
+	js, _, err := Plan(&manifest.Doc{Path: filepath.Join(dir, "model.json"), Manifest: m}, v)
+	if err != nil || len(js) != len(paths) {
+		t.Fatalf("planned %d jobs: %v", len(js), err)
+	}
+	for i, j := range js {
+		rec, err := NewRecord(j, Output{}, "torch", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var iv ImageValue
+		if err := json.Unmarshal(rec.Values["image"], &iv); err != nil {
+			t.Fatal(err)
+		}
+		if len(iv.Paths) != 1 || iv.Paths[0] != paths[i] || iv.Folder != "" || iv.Recursive || iv.Glob != "" {
+			t.Fatalf("record %d would restore other inputs: %+v", i, iv)
+		}
+	}
+	if v["image"].(ImageValue).Folder != dir {
+		t.Fatal("planning mutated the original form")
 	}
 }

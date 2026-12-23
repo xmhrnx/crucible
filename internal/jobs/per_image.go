@@ -114,19 +114,17 @@ func EncodePromptSheet(base string, images []string, per map[string]ImageOverrid
 	return append(data, '\n'), err
 }
 
-// applyOverride returns the values for one batch image: the form's with
-// the image's prompt and values put in. Prompts with no input bound to
-// them are returned to be set on the parameters directly.
-func applyOverride(m *manifest.Manifest, v Values, o ImageOverride) (Values, string, string, error) {
-	out := v.Clone()
+// applyOverride updates a job's private copy of the form. Prompts with
+// no input bound to them are returned to set on the parameters directly.
+func applyOverride(m *manifest.Manifest, out Values, o ImageOverride) (string, string, error) {
 	for id, raw := range o.Values {
 		in, ok := findInput(m, id)
 		if !ok {
-			return nil, "", "", fmt.Errorf("per-image value %q isn't an input of %s", id, m.Name)
+			return "", "", fmt.Errorf("per-image value %q isn't an input of %s", id, m.Name)
 		}
 		val, err := decodeValue(m, in, raw)
 		if err != nil {
-			return nil, "", "", fmt.Errorf("per-image %s: %w", id, err)
+			return "", "", fmt.Errorf("per-image %s: %w", id, err)
 		}
 		out[id] = val
 	}
@@ -143,7 +141,7 @@ func applyOverride(m *manifest.Manifest, v Values, o ImageOverride) (Values, str
 			negative = text
 		}
 	}
-	return out, prompt, negative, nil
+	return prompt, negative, nil
 }
 
 // UsesOwnPrompts reports whether any image of a batch has its own prompt.

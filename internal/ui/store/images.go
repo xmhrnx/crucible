@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"image"
 	"image/draw"
+	"maps"
 	"os"
 	"runtime"
+	"slices"
 	"sync"
 	"time"
 
@@ -44,8 +46,19 @@ type ImageCache struct {
 	workers int
 }
 
+// Frame holds immutable display pixels. Check transparency once on the
+// decoder goroutine so opaque images need only one draw call per frame.
+type Frame struct {
+	*image.RGBA
+	Transparent bool
+}
+
+func newFrame(img *image.RGBA) *Frame {
+	return &Frame{RGBA: img, Transparent: !img.Opaque()}
+}
+
 type cached struct {
-	img     image.Image
+	img     *Frame
 	err     error
 	loading bool
 	stamp   string
@@ -60,11 +73,12 @@ type decodeRequest struct {
 	stamp  string
 	sides  map[int]bool
 	wanted time.Time
+	active bool
 }
 
-// imageBudget is the decoded pixels the UI keeps: a few dozen full-screen
-// images or several hundred thumbnails.
-const imageBudget = 512 << 20
+// Two 2048² images for comparison take 32 MiB. Leave room for recent
+// thumbnails, but don't retain hundreds of MiB of past results.
+const imageBudget = 64 << 20
 
 const (
 	// recheck is how often a shown file is checked for changes.
@@ -76,7 +90,7 @@ const (
 // NewImageCache keeps at most limit decoded images.
 func NewImageCache(post func(func()), limit int) *ImageCache {
 	return &ImageCache{post: post, entries: map[imageKey]*cached{}, limit: limit, budget: imageBudget,
-		pending: map[string]*decodeRequest{}, workers: min(max(runtime.NumCPU()/2, 1), 4)}
+		pending: map[string]*decodeRequest{}, workers: min(max(runtime.NumCPU()/2, 1), 2)}
 }
 
 // SetDiskCache keeps downscaled copies in dir.
@@ -88,11 +102,31 @@ func (c *ImageCache) SetDiskCache(dir string) {
 // Bytes is the decoded pixel memory the cache holds.
 func (c *ImageCache) Bytes() int64 { return c.bytes }
 
+// GridSide leaves half the pixel budget for the detail preview, recents
+// and other controls. Step down on wide screens so visible tiles don't
+// evict each other. Leave headroom before stepping back up so a partially
+// visible row appearing during scroll doesn't keep changing the size.
+func (c *ImageCache) GridSide(visible, current, preferred int) int {
+	for _, side := range []int{768, 512, 384, 320, 256, 192, 160} {
+		if side > preferred {
+			continue
+		}
+		cost := int64(visible) * int64(side*side*4)
+		if current > 0 && side > current {
+			cost *= 2
+		}
+		if cost <= c.budget/2 {
+			return side
+		}
+	}
+	return 160
+}
+
 // Get returns the full-size image at path.
-func (c *ImageCache) Get(path string) image.Image { return c.get(path, 0) }
+func (c *ImageCache) Get(path string) *Frame { return c.get(path, 0) }
 
 // Thumb returns the image scaled so its longer side is at most side px.
-func (c *ImageCache) Thumb(path string, side int) image.Image { return c.get(path, side) }
+func (c *ImageCache) Thumb(path string, side int) *Frame { return c.get(path, side) }
 
 // Err returns the decode error for a path, if any.
 func (c *ImageCache) Err(path string) error {
@@ -122,7 +156,7 @@ func stamp(path string) string {
 	return fmt.Sprintf("%d-%d", st.Size(), st.ModTime().UnixNano())
 }
 
-func (c *ImageCache) get(path string, side int) image.Image {
+func (c *ImageCache) get(path string, side int) *Frame {
 	if path == "" {
 		return nil
 	}
@@ -162,6 +196,10 @@ func (c *ImageCache) request(path string, side int, s string) {
 	if r == nil || r.stamp != s {
 		r = &decodeRequest{path: path, stamp: s, sides: map[int]bool{}}
 		c.pending[path] = r
+	} else if r.active {
+		// The full source is still being decoded for another size.
+		r.sides[side] = true
+		return
 	} else {
 		c.unqueue(r)
 	}
@@ -198,7 +236,7 @@ func (c *ImageCache) CancelThumb(path string, side int) {
 		return
 	}
 	delete(r.sides, side)
-	if len(r.sides) == 0 {
+	if len(r.sides) == 0 && !r.active {
 		c.unqueue(r)
 		delete(c.pending, path)
 	}
@@ -230,18 +268,22 @@ func (c *ImageCache) work() {
 		}
 		r := c.queue[len(c.queue)-1]
 		c.queue = c.queue[:len(c.queue)-1]
-		delete(c.pending, r.path)
 		stale := time.Since(r.wanted) > staleAfter
+		sides := slices.Collect(maps.Keys(r.sides))
+		// Video posters are decoded at the requested resolution, so a
+		// later, larger size must get its own FFmpeg request.
+		if !stale && !IsVideo(r.path) && c.pending[r.path] == r {
+			r.active = true
+			clear(r.sides)
+		} else if c.pending[r.path] == r {
+			delete(c.pending, r.path)
+		}
 		c.mu.Unlock()
 
-		sides := make([]int, 0, len(r.sides))
-		for s := range r.sides {
-			sides = append(sides, s)
-		}
-		var imgs map[int]image.Image
+		var imgs map[int]*Frame
 		var err error
 		if !stale {
-			imgs, err = c.load(r.path, r.stamp, sides)
+			imgs, sides, err = c.load(r, sides)
 		}
 		c.post(func() { c.done(r.path, sides, imgs, err, stale) })
 	}
@@ -249,7 +291,7 @@ func (c *ImageCache) work() {
 
 // done stores a decode's results on the UI goroutine. A stale request
 // stores nothing: the next Get asks again.
-func (c *ImageCache) done(path string, sides []int, imgs map[int]image.Image, err error, stale bool) {
+func (c *ImageCache) done(path string, sides []int, imgs map[int]*Frame, err error, stale bool) {
 	for _, side := range sides {
 		e := c.entries[key(path, side)]
 		if e == nil {
@@ -264,7 +306,7 @@ func (c *ImageCache) done(path string, sides []int, imgs map[int]image.Image, er
 		e.err = err
 		if img := imgs[side]; img != nil {
 			c.bytes -= e.size
-			e.img, e.size = img, pixelBytes(img)
+			e.img, e.size, e.err = img, pixelBytes(img), nil
 			c.bytes += e.size
 		}
 		c.evict(e)
@@ -298,33 +340,50 @@ func (c *ImageCache) evict(keep *cached) {
 	}
 }
 
-// load returns path at each side: from the disk cache where it can, else
-// from one decode of the file.
-func (c *ImageCache) load(path, stamp string, sides []int) (map[int]image.Image, error) {
-	out := map[int]image.Image{}
+// load serves the requested sizes from disk or one decode. A thumbnail
+// requested while decoding a full image can share the same source pixels.
+func (c *ImageCache) load(r *decodeRequest, sides []int) (map[int]*Frame, []int, error) {
+	out := map[int]*Frame{}
 	var missing []int
 	for _, side := range sides {
-		if img := c.readDisk(path, stamp, side); img != nil {
+		if img := c.readDisk(r.path, r.stamp, side); img != nil {
 			out[side] = img
 		} else {
 			missing = append(missing, side)
 		}
 	}
-	if len(missing) == 0 {
-		return out, nil
+	var src image.Image
+	var err error
+	if len(missing) > 0 {
+		src, err = decodeFile(r.path, missing)
 	}
-	src, err := decodeFile(path, missing)
+	if r.active {
+		c.mu.Lock()
+		if c.pending[r.path] == r {
+			delete(c.pending, r.path)
+		}
+		for side := range r.sides {
+			sides = append(sides, side)
+			missing = append(missing, side)
+		}
+		c.mu.Unlock()
+		// All initial requests hit the disk cache, but another size
+		// arrived during the lookup.
+		if src == nil && err == nil && len(missing) > 0 {
+			src, err = decodeFile(r.path, missing)
+		}
+	}
 	if err != nil {
-		return nil, err
+		return out, sides, err
 	}
 	for _, side := range missing {
 		img, scaled := scaleTo(src, side)
-		out[side] = img
-		if scaled || (side > 0 && IsVideo(path)) {
-			c.writeDisk(path, stamp, side, img)
+		out[side] = newFrame(img)
+		if scaled || (side > 0 && IsVideo(r.path)) {
+			c.writeDisk(r.path, r.stamp, side, out[side])
 		}
 	}
-	return out, nil
+	return out, sides, nil
 }
 
 func decodeFile(path string, sides []int) (image.Image, error) {
@@ -354,6 +413,12 @@ func decodeFile(path string, sides []int) (image.Image, error) {
 func scaleTo(img image.Image, side int) (*image.RGBA, bool) {
 	b := img.Bounds()
 	if side <= 0 || (b.Dx() <= side && b.Dy() <= side) {
+		// The PNG decoder already returns tightly packed RGBA for RGB
+		// images. Don't allocate a second full-size pixel array for Gio.
+		if rgba, ok := img.(*image.RGBA); ok && b.Min == (image.Point{}) &&
+			rgba.Stride == 4*b.Dx() && cap(rgba.Pix) == rgba.Stride*b.Dy() {
+			return rgba, false
+		}
 		rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 		draw.Draw(rgba, rgba.Bounds(), img, b.Min, draw.Src)
 		return rgba, false

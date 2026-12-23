@@ -185,3 +185,89 @@ func TestThumbnailRecoversWhenFileAppears(t *testing.T) {
 		t.Fatal("repaired thumbnail did not load")
 	}
 }
+
+func TestScaleToReusesOnlyPackedRGBA(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 120, 80))
+	got, scaled := scaleTo(src, DisplaySide)
+	if got != src || scaled {
+		t.Fatal("unscaled RGB output should share the decoder's pixels")
+	}
+	crop := src.SubImage(image.Rect(0, 0, 120, 40)).(*image.RGBA)
+	if got, _ := scaleTo(crop, DisplaySide); got == crop || cap(got.Pix) != 120*40*4 {
+		t.Fatal("a crop should not keep the full source alive")
+	}
+}
+
+func TestInFlightStageAndThumbnail(t *testing.T) {
+	c := NewImageCache(nil, 8)
+	path := filepath.Join(t.TempDir(), "photo.png")
+	writePNG(t, path, 96, 64)
+	// Reproduce a request from the strip after the worker has taken the
+	// stage request, before it finishes decoding the same file.
+	r := &decodeRequest{path: path, stamp: stamp(path), active: true, sides: map[int]bool{}}
+	c.pending[path] = r
+	c.Thumb(path, 32)
+	c.Thumb(path, 16)
+	c.CancelThumb(path, 16)
+	if len(c.queue) != 0 || !r.sides[32] || r.sides[16] {
+		t.Fatal("expected only the wanted thumbnail on the running decode")
+	}
+	imgs, sides, err := c.load(r, []int{DisplaySide})
+	if err != nil || len(sides) != 2 || len(c.pending) != 0 {
+		t.Fatalf("load: sides %v, pending %d, error %v", sides, len(c.pending), err)
+	}
+	if imgs[DisplaySide].Bounds().Dx() != 96 || imgs[32].Bounds().Dx() != 32 || imgs[32].Transparent || imgs[DisplaySide].Transparent {
+		t.Fatal("expected two opaque frames from the same source")
+	}
+}
+
+func TestTransparentFrameOnDisk(t *testing.T) {
+	c := NewImageCache(nil, 4)
+	c.disk = t.TempDir()
+	frame := newFrame(image.NewRGBA(image.Rect(0, 0, 8, 8)))
+	c.writeDisk("alpha", "1", 8, frame)
+	got := c.readDisk("alpha", "1", 8)
+	if !frame.Transparent || got == nil || !got.Transparent {
+		t.Fatal("a cached frame must preserve its transparent background")
+	}
+}
+
+func TestGridSideFitsVisibleThumbnails(t *testing.T) {
+	c := NewImageCache(nil, 300)
+	for _, maxSide := range []int{320, 768} {
+		if side := c.GridSide(8, 0, maxSide); side != maxSide {
+			t.Fatalf("small grid size %d, want %d", side, maxSide)
+		}
+		side := c.GridSide(220, maxSide, maxSide)
+		if int64(220*side*side*4) > c.budget/2 {
+			t.Fatal("visible thumbnails would evict each other")
+		}
+		if c.GridSide(200, side, maxSide) != side {
+			t.Fatal("scrolling by a row changed the thumbnail size")
+		}
+	}
+}
+
+func TestStageMemoryWithRecentStrip(t *testing.T) {
+	c := NewImageCache(nil, 300)
+	// Reuse the fixture pixels. The cache accounts for each entry by
+	// its dimensions, as it would for different generated outputs.
+	full := newFrame(image.NewRGBA(image.Rect(0, 0, DisplaySide, DisplaySide)))
+	thumb := newFrame(image.NewRGBA(image.Rect(0, 0, 160, 160)))
+	for i := range 25 {
+		path := string(rune('a' + i))
+		for _, side := range []int{DisplaySide, 160} {
+			c.tick++
+			c.entries[key(path, side)] = &cached{loading: true, used: c.tick, checked: time.Now()}
+		}
+		c.done(path, []int{DisplaySide, 160}, map[int]*Frame{DisplaySide: full, 160: thumb}, nil, false)
+		for j := range i + 1 {
+			if c.Thumb(string(rune('a'+j)), 160) == nil {
+				t.Fatalf("visible thumbnail %d evicted at output %d", j, i)
+			}
+		}
+		if c.Bytes() > 64<<20 || c.entries[key(path, DisplaySide)] == nil {
+			t.Fatalf("stage at output %d: %d bytes", i, c.Bytes())
+		}
+	}
+}

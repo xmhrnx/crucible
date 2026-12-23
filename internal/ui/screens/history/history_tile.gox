@@ -27,7 +27,7 @@ func (sc *Screen) historyTile(e jobs.HistoryEntry) giode.Element {
 			       }
 			       return <box style={{Width: -1, Height: -1, BorderRadius: theme.RadiusLG, Overflow: giode.OverflowHidden,
 				              Background: theme.Sunken, BorderColor: border, BorderWidth: 1}}>
-				              <preview cache={s.Images} path={e.Path} side={historyThumbSide} spinner={false} />
+				              <preview cache={s.Images} path={e.Path} side={sc.thumbSide} spinner={false} />
 				              <sc.selectionCheck props={e.Path} />
 				              <visible if={len(sc.selection.paths) == 0}>
 					              <components.DeleteBadge key={"hist:" + e.Path} tileHovered={ps.Hovered} onDelete={func() { s.DeleteOutput(e.Path) }} />

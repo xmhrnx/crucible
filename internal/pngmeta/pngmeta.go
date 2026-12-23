@@ -3,110 +3,149 @@
 package pngmeta
 
 import (
+	"bufio"
 	"bytes"
-	"crucible/internal/appinfo"
 	"encoding/binary"
 	"errors"
 	"hash/crc32"
 	"io"
 	"os"
+	"strings"
+
+	"crucible/internal/appinfo"
 )
 
 // Keyword is the tEXt keyword the job JSON is stored under.
 const Keyword = appinfo.ID + "-job"
+const prefix = Keyword + "\x00"
 
 var signature = []byte("\x89PNG\r\n\x1a\n")
 
 // ErrNoMetadata means the PNG has no job chunk.
 var ErrNoMetadata = errors.New("no job metadata in this PNG")
 
-// Insert returns png with a tEXt chunk holding text added before IEND,
-// replacing an existing chunk with the same keyword.
+// Insert returns png with the job metadata added or replaced.
 func Insert(png []byte, text string) ([]byte, error) {
-	chunks, err := split(png)
-	if err != nil {
-		return nil, err
-	}
 	var out bytes.Buffer
-	out.Write(signature)
-	for _, c := range chunks {
-		if c.typ == "tEXt" && bytes.HasPrefix(c.data, []byte(Keyword+"\x00")) {
-			continue
-		}
-		if c.typ == "IEND" {
-			writeChunk(&out, "tEXt", append([]byte(Keyword+"\x00"), text...))
-		}
-		writeChunk(&out, c.typ, c.data)
+	out.Grow(len(png) + len(text) + len(prefix) + 12)
+	if err := InsertTo(&out, bytes.NewReader(png), text); err != nil {
+		return nil, err
 	}
 	return out.Bytes(), nil
 }
 
+// InsertTo streams the original chunks and their CRCs unchanged, replacing
+// any previous job chunks with one tEXt chunk just before IEND.
+func InsertTo(dst io.Writer, src io.Reader, text string) error {
+	w := bufio.NewWriterSize(dst, 64<<10)
+	_, err := process(src, w, text)
+	if err != nil {
+		return err
+	}
+	return w.Flush()
+}
+
 // Read returns the job text stored in png.
 func Read(png []byte) (string, error) {
-	chunks, err := split(png)
-	if err != nil {
-		return "", err
-	}
-	for _, c := range chunks {
-		if c.typ == "tEXt" && bytes.HasPrefix(c.data, []byte(Keyword+"\x00")) {
-			return string(c.data[len(Keyword)+1:]), nil
-		}
-	}
-	return "", ErrNoMetadata
+	return process(bytes.NewReader(png), nil, "")
 }
 
 // ReadFile reads the job text from a PNG file.
 func ReadFile(path string) (string, error) {
-	data, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if err != nil {
 		return "", err
 	}
-	return Read(data)
+	defer f.Close()
+	return process(f, nil, "")
 }
 
-type chunk struct {
-	typ  string
-	data []byte
-}
-
-func split(png []byte) ([]chunk, error) {
-	if !bytes.HasPrefix(png, signature) {
-		return nil, errors.New("not a PNG file")
+// process reads metadata when dst is nil, otherwise it rewrites the PNG.
+// Keep only a fixed-size buffer and the job text, even for large IDATs.
+func process(src io.Reader, dst *bufio.Writer, text string) (string, error) {
+	r := bufio.NewReaderSize(src, 64<<10)
+	var header [8]byte
+	if _, err := io.ReadFull(r, header[:]); err != nil || !bytes.Equal(header[:], signature) {
+		return "", errors.New("not a PNG file")
 	}
-	r := bytes.NewReader(png[len(signature):])
-	var out []chunk
+	if dst != nil {
+		dst.Write(signature)
+	}
+	var job strings.Builder
+	found := false
 	for {
-		var n uint32
-		if err := binary.Read(r, binary.BigEndian, &n); err != nil {
-			if errors.Is(err, io.EOF) {
-				return out, nil
+		if _, err := io.ReadFull(r, header[:]); err != nil {
+			return "", err
+		}
+		n := int64(binary.BigEndian.Uint32(header[:4]))
+		if n > 1<<31-1 {
+			return "", errors.New("invalid PNG chunk length")
+		}
+		typ := string(header[4:])
+		isJob := false
+		if typ == "tEXt" && n >= int64(len(prefix)) {
+			b, err := r.Peek(len(prefix))
+			if err != nil {
+				return "", err
 			}
-			return nil, err
+			isJob = string(b) == prefix
 		}
-		hdr := make([]byte, 4)
-		if _, err := io.ReadFull(r, hdr); err != nil {
-			return nil, err
+		if isJob && dst == nil && !found {
+			found = true
+			r.Discard(len(prefix))
+			if _, err := io.CopyN(&job, r, n-int64(len(prefix))); err != nil {
+				return "", err
+			}
+			n = 0
 		}
-		data := make([]byte, n)
-		if _, err := io.ReadFull(r, data); err != nil {
-			return nil, err
+		var out io.Writer
+		if dst != nil && !isJob {
+			if typ == "IEND" {
+				writeJob(dst, text)
+			}
+			if _, err := dst.Write(header[:]); err != nil {
+				return "", err
+			}
+			out = dst
 		}
-		if _, err := r.Seek(4, io.SeekCurrent); err != nil { // CRC
-			return nil, err
+		if err := transfer(r, out, n+4); err != nil { // data and CRC
+			return "", err
 		}
-		out = append(out, chunk{string(hdr), data})
-		if string(hdr) == "IEND" {
-			return out, nil
+		if typ == "IEND" {
+			if dst == nil && !found {
+				return "", ErrNoMetadata
+			}
+			return job.String(), nil
 		}
 	}
 }
 
-func writeChunk(w *bytes.Buffer, typ string, data []byte) {
-	_ = binary.Write(w, binary.BigEndian, uint32(len(data)))
-	w.WriteString(typ)
+// transfer copies or skips exactly n bytes without allocating per chunk.
+func transfer(r *bufio.Reader, dst io.Writer, n int64) error {
+	for n > 0 {
+		size := int(min(n, int64(r.Size())))
+		b, err := r.Peek(size)
+		if err != nil {
+			return err
+		}
+		if dst != nil {
+			if _, err := dst.Write(b); err != nil {
+				return err
+			}
+		}
+		r.Discard(size)
+		n -= int64(size)
+	}
+	return nil
+}
+
+// The buffered writer reports any write errors on the next write or Flush.
+func writeJob(w *bufio.Writer, text string) {
+	data := []byte("tEXt" + prefix + text)
+	var word [4]byte
+	binary.BigEndian.PutUint32(word[:], uint32(len(data)-4))
+	w.Write(word[:])
 	w.Write(data)
-	crc := crc32.NewIEEE()
-	crc.Write([]byte(typ))
-	crc.Write(data)
-	_ = binary.Write(w, binary.BigEndian, crc.Sum32())
+	binary.BigEndian.PutUint32(word[:], crc32.ChecksumIEEE(data))
+	w.Write(word[:])
 }

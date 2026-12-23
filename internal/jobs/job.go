@@ -3,6 +3,7 @@ package jobs
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand"
 	"path/filepath"
 	"strings"
@@ -180,7 +181,8 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 		return nil, nil, err
 	}
 	imgID, per := perImage(m, v)
-	if iv, _ := v[imgID].(ImageValue); per != nil && UsesOwnPrompts(iv) && FormPrompt(m, v) == "" {
+	iv, hasImage := v[imgID].(ImageValue)
+	if per != nil && UsesOwnPrompts(iv) && FormPrompt(m, v) == "" {
 		kept := groups[:0:0]
 		for _, imgs := range groups {
 			if len(imgs) == 1 && strings.TrimSpace(per[imgs[0]].Prompt) == "" {
@@ -194,15 +196,26 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 		}
 		groups = kept
 	}
+	// Keep the batch list and overrides on the form. Copying them into
+	// every job and its history record would take quadratic space.
+	base := maps.Clone(v)
+	if hasImage {
+		iv.PerImage = nil
+		base[imgID] = iv
+	}
 	seed := seedOf(m, v)
 	group := newID()
 	jobs = make([]*Job, 0, len(groups))
 	for i, imgs := range groups {
 		s := seed.next(i, v.batch(m))
-		jv, prompt, negative := v, "", ""
+		if iv.Mode == engine.ModeBatch {
+			base[imgID] = ImageValue{Mode: engine.ModeBatch, Paths: imgs}
+		}
+		jv := base.Clone()
+		var prompt, negative string
 		if len(imgs) == 1 && per != nil {
 			if o, ok := per[imgs[0]]; ok && !o.IsZero() {
-				if jv, prompt, negative, err = applyOverride(m, v, o); err != nil {
+				if prompt, negative, err = applyOverride(m, jv, o); err != nil {
 					return nil, nil, fmt.Errorf("%s: %w", filepath.Base(imgs[0]), err)
 				}
 			}
@@ -216,13 +229,6 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 		}
 		if negative != "" {
 			p.NegativePrompt = negative
-		}
-		jv = jv.Clone()
-		if iv, ok := jv[imgID].(ImageValue); ok && imgID != "" {
-			// Each job keeps its own prompt in its values; the whole
-			// batch's list would be copied into every output's metadata.
-			iv.PerImage = nil
-			jv[imgID] = iv
 		}
 		name := "txt2img"
 		if p.VideoFrames > 0 {

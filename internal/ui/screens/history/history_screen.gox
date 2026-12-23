@@ -20,6 +20,7 @@ type Screen struct {
 	grids                   map[string]*giode.LazyGridElement
 	activeModel             string
 	visible                 map[string]bool
+	thumbSide               int
 	detail                  *detailDialog
 	folder                  *giode.ButtonElement
 	selection               selection

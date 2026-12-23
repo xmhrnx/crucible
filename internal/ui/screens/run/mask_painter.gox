@@ -2,12 +2,12 @@ package run
 
 import (
 	"fmt"
-	"image"
 
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/maskpaint"
+	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
 
@@ -19,7 +19,7 @@ type maskPainter struct {
 	overlay maskOverlay
 
 	mask *maskpaint.Mask
-	img  image.Image
+	img  *store.Frame
 	rect components.Rect
 	rev  int
 }
@@ -72,7 +72,7 @@ func (m *maskPainter) canvas() giode.Element {
 }
 
 // View lays the painter out for a mask on an image.
-func (m *maskPainter) View(mask *maskpaint.Mask, img image.Image) giode.Element {
+func (m *maskPainter) View(mask *maskpaint.Mask, img *store.Frame) giode.Element {
 	if mask != m.mask {
 		m.rev++
 	}
@@ -93,8 +93,10 @@ func (m *maskPainter) draw(p *giode.Painter) {
 	b := m.img.Bounds()
 	r := components.FitRect(b.Dx(), b.Dy(), p.Width(), p.Height())
 	m.rect = r
-	components.Checker(p, r)
-	p.Image(m.img, r.X, r.Y, r.W, r.H)
+	if m.img.Transparent {
+		components.Checker(p, r)
+	}
+	p.Image(m.img.RGBA, r.X, r.Y, r.W, r.H)
 	if m.mask == nil {
 		return
 	}

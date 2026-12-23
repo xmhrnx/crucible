@@ -1,11 +1,10 @@
 package run
 
 import (
-	"image"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
 
@@ -16,7 +15,7 @@ type compareView struct {
 	rect  components.Rect
 	press *giode.PressableElement
 
-	before, after image.Image
+	before, after *store.Frame
 }
 
 func newCompareView() *compareView {
@@ -43,7 +42,7 @@ func (c *compareView) canvas() giode.Element {
 }
 
 // View lays the compare out for a before/after pair.
-func (c *compareView) View(before, after image.Image) giode.Element {
+func (c *compareView) View(before, after *store.Frame) giode.Element {
 	c.before, c.after = before, after
 	return c.press
 }
@@ -55,7 +54,9 @@ func (c *compareView) draw(p *giode.Painter) {
 	b := c.after.Bounds()
 	r := components.FitRect(b.Dx(), b.Dy(), p.Width(), p.Height()-8)
 	c.rect = r
-	components.Checker(p, r)
+	if c.after.Transparent || c.before == nil || c.before.Transparent {
+		components.Checker(p, r)
+	}
 	x := r.X + r.W*c.split
 	if c.before != nil {
 		left := p.Path()
@@ -70,7 +71,7 @@ func (c *compareView) draw(p *giode.Painter) {
 		bb := c.before.Bounds()
 		sc := max(r.W/float32(bb.Dx()), r.H/float32(bb.Dy()))
 		bw, bh := float32(bb.Dx())*sc, float32(bb.Dy())*sc
-		left.FillImage(c.before, r.X+(r.W-bw)/2, r.Y+(r.H-bh)/2, bw, bh)
+		left.FillImage(c.before.RGBA, r.X+(r.W-bw)/2, r.Y+(r.H-bh)/2, bw, bh)
 	}
 	right := p.Path()
 	right.MoveTo(x, r.Y)
@@ -78,7 +79,7 @@ func (c *compareView) draw(p *giode.Painter) {
 	right.LineTo(r.X+r.W, r.Y+r.H)
 	right.LineTo(x, r.Y+r.H)
 	right.Close()
-	right.FillImage(c.after, r.X, r.Y, r.W, r.H)
+	right.FillImage(c.after.RGBA, r.X, r.Y, r.W, r.H)
 	p.Line(x, r.Y, x, r.Y+r.H, 2, "#ffffff")
 	cy := r.Y + r.H/2
 	p.Circle(x, cy, 15, "#ffffff")

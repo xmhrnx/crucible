@@ -32,15 +32,20 @@ func (sc *Screen) tile(id string, i int) giode.Element {
 	first, last := sc.grids[id].VisibleRange()
 	e := sc.s.Runner.History.Entries[sc.indexes[id][i]]
 	if i == first {
+		side := sc.s.Images.GridSide(last-first+1, sc.thumbSide, historyThumbSide)
 		for path := range sc.visible {
+			if side != sc.thumbSide {
+				sc.s.Images.CancelThumb(path, sc.thumbSide)
+			}
 			sc.visible[path] = false
 		}
+		sc.thumbSide = side
 	}
 	sc.visible[e.Path] = true
 	if i == last {
 		for path, shown := range sc.visible {
 			if !shown {
-				sc.s.Images.CancelThumb(path, historyThumbSide)
+				sc.s.Images.CancelThumb(path, sc.thumbSide)
 				delete(sc.visible, path)
 			}
 		}
