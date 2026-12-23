@@ -12,11 +12,12 @@ import (
 
 // Screen is the Queue screen.
 type Screen struct {
-	s      *store.Store
-	scroll *giode.ScrollElement
-	pause  *giode.ButtonElement
-	clear  *giode.ButtonElement
-	cancel *giode.ButtonElement
+	s              *store.Store
+	scroll         *giode.ScrollElement
+	pause          *giode.ButtonElement
+	clear          *giode.ButtonElement
+	cancel         *giode.ButtonElement
+	clearedThrough string
 }
 
 // New builds the screen.
@@ -28,7 +29,7 @@ func New(s *store.Store) *Screen {
 		           icon="pause"
 		           onClick={func() { s.Runner.SetPaused(!s.Runner.Paused) }}
 	           />
-	sc.clear = <components.NewButton kind={components.ButtonGhost} label="Clear" icon="trash" onClick={func() { giode.AfterLayout(s.Runner.ClearQueue) }} />
+	sc.clear = <components.NewButton kind={components.ButtonGhost} label="Clear" icon="trash" onClick={func() { giode.AfterLayout(sc.clearQueue) }} />
 	sc.cancel = <components.NewButton kind={components.ButtonOutline} label="Cancel" icon="stop" onClick={s.Runner.Cancel} />
 	sc.scroll = <giode.Scroll content={sc.content} style={{ScrollBar: theme.ScrollBar()}} />
 	return sc
@@ -42,7 +43,7 @@ func (sc *Screen) content() giode.Element {
 		pending = append(pending, <row.View props={j, i, len(r.Queue)} />)
 	}
 	var done []giode.Element
-	for _, j := range r.Recent[:min(len(r.Recent), 20)] {
+	for _, j := range sc.finished() {
 		done = append(done, <finishedRow s={sc.s} j={j} />)
 	}
 	return <stack style={{Width: -1, Gap: theme.Gap4, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}, MaxWidth: 980}}>
@@ -73,12 +74,13 @@ func (sc *Screen) View() giode.Element {
 	if r.Paused {
 		sub += " · paused"
 	}
-	sc.clear.Disabled(len(r.Queue) == 0)
+	canClear := len(r.Queue) > 0 || len(sc.finished()) > 0
 	if sc.s.Mobile {
 		return <stack style={{Width: -1, Height: -1, Gap: 10}}>
 			       <row style={{Width: -1, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(14, 8), Align: giode.AlignCenter}}>
 				       <text style={theme.Title()}>Queue</text>
 				       <components.Spacer />
+				       <visible if={canClear}>{sc.clear}</visible>
 				       {sc.pause}
 			       </row>
 			       <box style={{FlexGrow: 1, Width: -1}}>{sc.scroll}</box>
@@ -86,7 +88,7 @@ func (sc *Screen) View() giode.Element {
 	}
 	return <stack style={{Width: -1, Height: -1}}>
 		       <components.ScreenHeader title="Queue" subtitle={sub}>
-			       {sc.clear}
+			       <visible if={canClear}>{sc.clear}</visible>
 			       {sc.pause}
 		       </components.ScreenHeader>
 		       <box style={{FlexGrow: 1, Width: -1}}>{sc.scroll}</box>
