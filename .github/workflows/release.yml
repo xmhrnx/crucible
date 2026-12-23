@@ -16,6 +16,17 @@ env:
   GIODE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
 jobs:
+  mobile:
+    if: github.event_name == 'release'
+    uses: ./.github/workflows/mobile.yml
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      GIODE_KEYSTORE_PASS: ${{ secrets.GIODE_KEYSTORE_PASS }}
+      IOS_CERT_BASE64: ${{ secrets.IOS_CERT_BASE64 }}
+      IOS_CERT_PASS: ${{ secrets.IOS_CERT_PASS }}
+      IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -83,16 +94,11 @@ jobs:
         run: giode build deb rpm
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-${{ matrix.arch }}
+          name: desktop-linux-${{ matrix.arch }}
           if-no-files-found: ignore
           path: |
             dist/linux/*.deb
             dist/linux/*.rpm
-            dist/windows/*.exe
-            dist/windows/*.msix
-            dist/android/*.apk
-            dist/android/*.aab
-            dist/android/native-debug-symbols.zip
 
   macos:
     needs: test
@@ -164,7 +170,7 @@ jobs:
         run: bash .github/scripts/check-macos-worker.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: macos
+          name: desktop-macos
           if-no-files-found: ignore
           path: |
             dist/macos/*.dmg
@@ -227,7 +233,7 @@ jobs:
           "$(go env GOPATH)/bin/giode" build $win -arch ${{ matrix.arch }} windows-installer
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-${{ matrix.arch }}
+          name: desktop-windows-${{ matrix.arch }}
           path: |
             dist/windows/*.exe
 
@@ -238,6 +244,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          # Mobile jobs share this run. Only publish-android may attach the signed APK.
+          pattern: desktop-*
           path: artifacts
           merge-multiple: true
       - uses: softprops/action-gh-release@v2

@@ -1,8 +1,21 @@
 name: Mobile
 
 on:
-  release:
-    types: [published]
+  # Published releases call this workflow from release.yml in the same run.
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      GIODE_KEYSTORE_PASS:
+        required: false
+      IOS_CERT_BASE64:
+        required: false
+      IOS_CERT_PASS:
+        required: false
+      IOS_PROFILE_BASE64:
+        required: false
+      IOS_TEAM_ID:
+        required: false
   workflow_dispatch:
     inputs:
       platform:

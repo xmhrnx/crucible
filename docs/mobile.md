@@ -62,6 +62,6 @@ xcrun simctl launch booted app.crucible.desktop
 
 ## Packaging
 
-The Mobile workflow runs manually and when a release is published. With `ANDROID_KEYSTORE_BASE64` and `GIODE_KEYSTORE_PASS` configured it signs the APK and attaches it to a published release. Otherwise the debug APK stays in the run artifacts. Apple device builds use `IOS_CERT_BASE64`, `IOS_CERT_PASS`, `IOS_PROFILE_BASE64` and optionally `IOS_TEAM_ID`. Without signing material the workflow targets the simulator. It does not submit apps to either store.
+Publishing a release runs the mobile jobs inside the [release workflow](https://github.com/xmhrnx/crucible/actions/workflows/release.yml). You can also run **Mobile** manually for Android, iOS or both. With `ANDROID_KEYSTORE_BASE64` and `GIODE_KEYSTORE_PASS` configured it signs the APK and attaches it to a published release. Otherwise the debug APK stays in the run artifacts. Apple device builds use `IOS_CERT_BASE64`, `IOS_CERT_PASS`, `IOS_PROFILE_BASE64` and optionally `IOS_TEAM_ID`. Without signing material the workflow targets the simulator. It does not submit apps to either store.
 
 The mobile icons and Apple launch image come from [mark.svg](../assets/mobile/mark.svg). Regenerate them with `scripts/mobile-icons.sh` and librsvg. Giode configures the native splash screens in [giode.toml](../giode.toml).

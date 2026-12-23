@@ -132,9 +132,11 @@ giode test -vet=all ./...
 
 Use the matching Giode CLI for the desktop app and its tests. It translates the
 `.gox` views in a temporary Go overlay. Run `giode fmt -w internal/ui` to format views.
-Plain Go commands skip those files. Publishing a GitHub release starts the release build and attaches its artifacts.
-You can also run the build manually from Actions. Choose a branch for a test build
-or a tag to publish artifacts. Website deployment is manual. Pushes trigger neither workflow.
+Plain Go commands skip those files. Publishing a GitHub release starts one workflow run
+for desktop, Android and iOS. The desktop packages and signed APK publish independently.
+For manual desktop builds, choose a branch to test or a tag to publish packages.
+Use **Mobile** for manual Android or iOS builds. The website build is manual.
+Ordinary pushes trigger none of these workflows.
 
 As an app instead of running from the terminal:
 
