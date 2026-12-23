@@ -7,7 +7,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/ui/components"
-	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
 
@@ -71,8 +70,8 @@ func (e *enhancer) View() giode.Element {
 	models := e.c.S.TextModels()
 	if len(models) == 0 {
 		return <stack style={{Width: -1, Gap: 6}}>
-			       <text style={theme.Caption()}>In Remote models, choose Prompt enhancement to connect a local or hosted text model.</text>
-			       <components.TextLink scope={e} key="setup" label="Open settings" onClick={func() { e.c.S.Go(store.ScreenSettings) }} />
+			       <text style={theme.Caption()}>Connect a local or hosted text model in Prompt enhancers.</text>
+			       <components.TextLink scope={e} key="setup" label="Set up prompt enhancers" onClick={e.c.S.OpenEnhancers} />
 		       </stack>
 	}
 	names := []string{"Choose a text model"}

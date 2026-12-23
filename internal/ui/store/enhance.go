@@ -51,3 +51,10 @@ func (s *Store) Enhance(m *remote.Model, prompt, instructions string, done func(
 	}()
 	return cancel
 }
+
+func (s *Store) OpenEnhancers() {
+	s.Go(ScreenSettings)
+	if s.OnEnhancers != nil {
+		s.OnEnhancers()
+	}
+}

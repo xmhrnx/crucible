@@ -49,7 +49,7 @@ func (h *webHTTPS) View() giode.Element {
 			       <components.KVRow label="SHA-256 fingerprint" value={fingerprint} />
 			       <row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.Gap3}}>
 				       <box style={{FlexGrow: 1}}>
-					       <text style={theme.Caption()}>Compare this fingerprint with the certificate in your browser before signing in.</text>
+					       <text style={theme.Caption()}>Compare this fingerprint with the one shown on the connecting device before approving it.</text>
 				       </box>
 				       <components.TextLink scope="settings" key="copywebcert" label="Copy certificate" onClick={h.copyCertificate} />
 			       </row>

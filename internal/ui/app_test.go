@@ -87,6 +87,7 @@ func TestDesktopScreens(t *testing.T) {
 	check(store.ScreenHistory, "No outputs yet")
 	check(store.ScreenSettings, "Default output folder")
 	check(store.ScreenSettings, "Check for updates")
+	check(store.ScreenSettings, "Add enhancer")
 	check(store.ScreenLogs, "Logs")
 	check(store.ScreenDownloads, "No downloads")
 	check(store.ScreenPrompts, "Prompts per image")
@@ -118,6 +119,11 @@ func TestDesktopScreens(t *testing.T) {
 		t.Fatalf("remote actions: %v", labels)
 	}
 	check(store.ScreenSettings, "Disconnect")
+	s.OpenEnhancers()
+	if s.Screen != store.ScreenSettings {
+		t.Fatal("enhancer shortcut did not open settings")
+	}
+	check(store.ScreenSettings, "Ollama")
 	if st := store.NewWebHost(s).State(nil); len(st.Models) != 2 || st.Active != "" {
 		t.Fatal("remote models exposed on web server")
 	}

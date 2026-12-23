@@ -22,6 +22,8 @@ func (c *Client) chatModels(ctx context.Context) error {
 		for _, item := range reply.Data {
 			ids = append(ids, item.ID)
 		}
+	} else if err := c.checkHTTPS(ctx); err != nil {
+		return err
 	}
 	seen := map[string]bool{}
 	for _, id := range ids {

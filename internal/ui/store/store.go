@@ -64,8 +64,9 @@ type Store struct {
 	Prompts PromptsTarget
 	// OnHistory runs when the History screen opens, with the selected
 	// manifest's id, so it shows that model's outputs.
-	OnHistory  func(manifestID string)
-	OnSettings func()
+	OnHistory   func(manifestID string)
+	OnSettings  func()
+	OnEnhancers func()
 
 	forms    map[string]*Form
 	scanning bool

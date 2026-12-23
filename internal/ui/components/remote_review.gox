@@ -1,0 +1,46 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/remote"
+	"crucible/internal/ui/theme"
+)
+
+func (r *RemoteSection) reviewServer() giode.Element {
+	review := r.review
+	title := "Verify server"
+	hint := "Compare this SHA-256 fingerprint with the one provided by the server administrator. Cancel if they differ."
+	if review.Server.Provider == remote.Crucible {
+		hint = "Compare this SHA-256 fingerprint with Settings → Web access on the host. Cancel if they differ."
+	}
+	label := "Trust and connect"
+	detail := ""
+	if review.Server.Certificate != "" {
+		title = "Server certificate changed"
+		label = "Use new certificate"
+		detail = "Verify the new fingerprint before continuing. You’ll need to enter your credential again."
+	} else if r.canSaveTrust() {
+		label = "Trust and save"
+		detail = "Save this certificate with " + r.selected().Name + " and connect."
+		if r.selected().Credential {
+			detail = "Save this certificate with " + r.selected().Name + " and connect using its saved credential."
+		}
+	}
+	trust := giode.Keyed("trust", review, func() *giode.ButtonElement {
+		return <NewButton kind={ButtonPrimary} label={label} icon="" onClick={func() { r.approveServer(review) }} />
+	})
+	return <stack style={{Width: -1, Gap: theme.Gap3}}>
+		       <text style={{FontSize: theme.SizeMD, Color: theme.Warning}}>{title}</text>
+		       <text style={theme.Body()}>{review.Server.URL}</text>
+		       <text style={theme.Caption()}>{hint}</text>
+		       <text style={theme.Body()}>{review.Fingerprint}</text>
+		       <visible if={detail != ""}>
+			       <text style={theme.Caption()}>{detail}</text>
+		       </visible>
+		       <row style={{Width: -1, Wrap: giode.WrapWrap, Gap: 8}}>
+			       {trust}
+			       <TextLink scope={review} key="cancel" label="Cancel" onClick={r.cancelReview} />
+		       </row>
+	       </stack>
+}

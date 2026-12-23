@@ -14,30 +14,31 @@ import (
 
 // Screen is the Settings screen.
 type Screen struct {
-	s            *store.Store
-	scroll       *giode.ScrollElement
-	output       *giode.ButtonElement
-	beside       *giode.SwitchElement
-	addFolder    *giode.ButtonElement
-	themeSeg     *giode.SegmentedElement
-	threads      *giode.NumberInputElement
-	keepAlive    *giode.SwitchElement
-	idle         *giode.SelectElement
-	mcp          *giode.SwitchElement
-	restart      *giode.ButtonElement
-	engines      []*engineRow
-	downloads    *downloadsSection
-	updates      *updateSection
-	web          *webSection
-	remote       *components.RemoteSection
-	enginesAt    *giode.ButtonElement
-	checkEngines *giode.ButtonElement
+	s                 *store.Store
+	scroll            *giode.ScrollElement
+	output            *giode.ButtonElement
+	beside            *giode.SwitchElement
+	addFolder         *giode.ButtonElement
+	themeSeg          *giode.SegmentedElement
+	threads           *giode.NumberInputElement
+	keepAlive         *giode.SwitchElement
+	idle              *giode.SelectElement
+	mcp               *giode.SwitchElement
+	restart           *giode.ButtonElement
+	engines           []*engineRow
+	downloads         *downloadsSection
+	updates           *updateSection
+	web               *webSection
+	remote, enhancers *components.RemoteSection
+	enginesAt         *giode.ButtonElement
+	checkEngines      *giode.ButtonElement
 }
 
 // New builds the screen.
 func New(s *store.Store) *Screen {
 	sc := &Screen{s: s}
 	sc.remote = <components.NewRemoteSection s={s} />
+	sc.enhancers = <components.NewEnhancerSection s={s} />
 	cfg := s.Settings
 	sc.output = <components.NewButton
 		            kind={components.ButtonSecondary}
@@ -133,6 +134,7 @@ func New(s *store.Store) *Screen {
 		               }}
 	               />
 	sc.scroll = <giode.Scroll content={sc.content} style={{ScrollBar: theme.ScrollBar()}} />
+	s.OnEnhancers = func() { sc.enhancers.OpenEnhancers(); sc.scroll.ScrollTo(0) }
 	return sc
 }
 
@@ -151,6 +153,7 @@ func (sc *Screen) content() giode.Element {
 	threads := "Threads for CPU work; 0 uses one per physical core."
 	return <stack style={{Width: -1, Gap: theme.Gap4, MaxWidth: 860, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}}}>
 		       <sc.updates.View />
+		       <sc.enhancers.View />
 		       <sc.remote.View />
 		       <components.Section title="Output" trailing={nil}>
 			       <settingRow title="Default output folder" desc={cfg.OutputFolder}>

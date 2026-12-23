@@ -2,7 +2,6 @@ package components
 
 import (
 	"path/filepath"
-	"strings"
 
 	"github.com/xmhrnx/giode/v2"
 
@@ -11,7 +10,7 @@ import (
 )
 
 func (r *RemoteSection) profileForm() giode.Element {
-	p := providers[r.index]
+	p := r.options[r.index]
 	adding := r.previous != nil
 	local := p.id == remote.Crucible || p.id == remote.Comfy
 	selected := r.selected()
@@ -23,7 +22,7 @@ func (r *RemoteSection) profileForm() giode.Element {
 	}
 	return <stack style={{Width: -1, Gap: theme.Gap3}}>
 		       <visible if={adding}>
-			       <text style={theme.Body()}>New connection</text>
+			       <text style={theme.Body()}>{r.addLabel}</text>
 		       </visible>
 		       {r.name}
 		       {r.provider}
@@ -55,14 +54,10 @@ func (r *RemoteSection) profileForm() giode.Element {
 			       </row>
 		       </visible>
 		       {r.secret}
-		       <visible if={(local || p.id == remote.Chat) && strings.HasPrefix(r.address.Text(), "https://")}>
-			       <text style={theme.Caption()}>Paste the public certificate here if your server uses a self-signed certificate. In Crucible, use Copy certificate under Web access.</text>
-			       {r.certificate}
+		       <visible if={remote.InsecureNetworkURL(r.address.Text())}>
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>HTTP sends credentials and inputs unencrypted. Use HTTPS on shared networks.</text>
 		       </visible>
-		       <visible if={strings.HasPrefix(r.address.Text(), "http://")}>
-			       <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>HTTP sends passwords and files unencrypted. Use HTTPS on shared networks.</text>
-		       </visible>
-		       <text style={theme.Caption()}>Save keeps passwords and API keys in device secure storage.</text>
+		       <text style={theme.Caption()}>Saved credentials use your device’s secure storage.</text>
 		       <visible if={p.id == remote.Chat}>
 			       <text style={theme.Caption()}>Only the prompt and instructions go to this text model. Hosted requests may incur charges.</text>
 		       </visible>

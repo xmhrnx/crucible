@@ -106,9 +106,11 @@ func TestCrucibleTLSQueueAndHistory(t *testing.T) {
 	h, cfg := hostServer(t, false)
 	untrusted := cfg
 	untrusted.Certificate = ""
-	if _, err := Connect(t.Context(), "Workstation", untrusted, "test-pass", ""); err == nil {
-		t.Fatal("accepted an untrusted certificate")
+	var review *CertificateReview
+	if _, err := Connect(t.Context(), "Workstation", untrusted, "test-pass", ""); !errors.As(err, &review) || review.Server != untrusted || review.Certificate != cfg.Certificate || len(review.Fingerprint) != 95 {
+		t.Fatalf("expected review of the host certificate, got %v", err)
 	}
+	cfg.Certificate = review.Certificate
 	if _, err := Connect(t.Context(), "Workstation", cfg, "", ""); err == nil {
 		t.Fatal("missing password accepted")
 	}

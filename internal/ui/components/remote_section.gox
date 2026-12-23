@@ -2,6 +2,7 @@ package components
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -11,11 +12,12 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-var providers = []struct{ id, name, base, hint string }{
+type providerOption struct{ id, name, base, hint string }
+
+var providers = []providerOption{
 	{remote.Crucible, "Crucible", "", "Choose a nearby server or enter its address. On the host, enable Web server and Allow other devices."},
 	{remote.Images, "OpenAI-compatible images", "https://api.openai.com/v1", "Enter model IDs separated by commas or leave blank to discover supported image models."},
 	{remote.Videos, "OpenAI-compatible video", "https://api.openai.com/v1", "Enter model IDs separated by commas or leave blank to discover Sora models."},
-	{remote.Chat, "Prompt enhancement", "http://127.0.0.1:11434/v1", "Use Ollama locally, LM Studio at http://127.0.0.1:1234/v1 or a remote OpenAI-compatible chat API. Enter chat model IDs separated by commas or leave blank to discover models."},
 	{remote.Comfy, "ComfyUI", "", "Choose a workflow saved with Export (API). Generation sends the workflow to this server."},
 	{remote.Replicate, "Replicate", "https://api.replicate.com/v1", "Enter official model IDs such as black-forest-labs/flux-schnell."},
 	{remote.Fal, "fal", "https://queue.fal.run", "Enter model IDs such as fal-ai/flux/schnell. fal validates them on the first generation."},
@@ -24,46 +26,61 @@ var providers = []struct{ id, name, base, hint string }{
 // RemoteSection is shared by desktop and mobile. The secret field
 // is write-only. Selecting a profile never loads a key into the UI.
 type RemoteSection struct {
-	s                                    *store.Store
-	profiles                             remote.Profiles
-	saved                                *giode.SelectElement
-	profileIndex                         int
-	name                                 *giode.InputElement
-	save, remove                         *giode.ButtonElement
-	add, cancelAdd                       *giode.ButtonElement
-	previous                             *remoteDraft
-	confirm                              *ConfirmDialog
-	nearby                               *nearbyServers
-	busy                                 string
-	forget                               bool
-	provider                             *giode.SelectElement
-	index                                int
-	address, models, secret, certificate *giode.InputElement
-	connect, cancel, pick                *giode.ButtonElement
-	workflow, message                    string
-	stop                                 context.CancelFunc
+	title, addLabel, savedLabel string
+	options                     []providerOption
+	enhancers                   bool
+	certificate, certificateURL string
+	review                      *remote.CertificateReview
+	s                           *store.Store
+	profiles                    remote.Profiles
+	saved                       *giode.SelectElement
+	profileIndex                int
+	name                        *giode.InputElement
+	save, remove                *giode.ButtonElement
+	add, cancelAdd              *giode.ButtonElement
+	previous                    *remoteDraft
+	confirm                     *ConfirmDialog
+	nearby                      *nearbyServers
+	busy                        string
+	forget                      bool
+	provider                    *giode.SelectElement
+	index                       int
+	address, models, secret     *giode.InputElement
+	connect, cancel, pick       *giode.ButtonElement
+	workflow, message           string
+	stop                        context.CancelFunc
 }
 
 func NewRemoteSection(s *store.Store) *RemoteSection {
-	r := &RemoteSection{s: s, profiles: remote.NewProfiles(s.Settings.WorkflowDir())}
+	r := &RemoteSection{s: s, options: providers, title: "Remote models", addLabel: "New connection", savedLabel: "Saved connections"}
 	r.nearby = <newNearbyServers s={s} selectURL={r.selectURL} />
 	s.OnSettings = r.nearby.refresh
+	r.init()
+	return r
+}
+
+func (r *RemoteSection) init() {
+	s := r.s
+	r.profiles = remote.NewProfiles(s.Settings.WorkflowDir())
+	name, secret, address, models := "Connection name", "Password or API key", "https://192.168.1.10:7880", "Model IDs"
+	if r.enhancers {
+		name, secret, address, models = "Enhancer name", "API key (optional)", "Base URL, including /v1", "Chat model IDs (optional)"
+	}
 	r.saved = <giode.Input.Select style={theme.Field()} hoverColor={theme.Hover} options={r.names()} onChange={r.chooseProfile} setSelected={0} />
-	r.name = <giode.Input.Text style={theme.Field()} placeholder="Connection name" />
+	r.name = <giode.Input.Text style={theme.Field()} placeholder={name} />
 	r.save = <NewButton kind={ButtonSecondary} label="Save" icon="" onClick={r.saveProfile} />
-	r.add = <NewButton kind={ButtonPrimary} label="New connection" icon="" onClick={r.beginAdding} />
+	r.add = <NewButton kind={ButtonPrimary} label={r.addLabel} icon="" onClick={r.beginAdding} />
 	r.cancelAdd = <NewButton kind={ButtonGhost} label="Cancel" icon="" onClick={r.finishAdding} />
 	r.confirm = <NewConfirmDialog />
 	r.remove = <NewButton kind={ButtonGhost} label="Delete" icon="trash" onClick={r.confirmDelete} />
 	var names []string
-	for _, p := range providers {
+	for _, p := range r.options {
 		names = append(names, p.name)
 	}
 	r.provider = <giode.Input.Select style={theme.Field()} options={names} hoverColor={theme.Hover} onChange={r.choose} setSelected={r.index} />
-	r.secret = <giode.Input.Text style={theme.Field()} placeholder="Password or API key" password={true} />
-	r.certificate = <giode.Input.Text style={theme.Field(theme.Mono(12))} placeholder="Public certificate (PEM)" lines={2, 3} />
-	r.models = <giode.Input.Text style={theme.Field()} placeholder="Model IDs" />
-	r.address = <giode.Input.Text style={theme.Field()} placeholder="https://192.168.1.10:7880" onChange={r.addressChanged} />
+	r.secret = <giode.Input.Text style={theme.Field()} placeholder={secret} password={true} />
+	r.models = <giode.Input.Text style={theme.Field()} placeholder={models} />
+	r.address = <giode.Input.Text style={theme.Field()} placeholder={address} onChange={r.addressChanged} />
 	r.connect = <NewButton kind={ButtonPrimary} label="Connect" icon="" onClick={r.start} />
 	r.cancel = <NewButton kind={ButtonGhost} label="Cancel" icon="" onClick={func() {
 		           if r.stop != nil {
@@ -78,26 +95,27 @@ func NewRemoteSection(s *store.Store) *RemoteSection {
 			         }
 		         })
 	         }} />
-	if len(s.Settings.Remotes) > 0 {
+	if r.profileAt(1).ID != "" {
 		r.selectProfile(1)
+	} else {
+		r.selectProfile(0)
 	}
-	return r
 }
 
 func (r *RemoteSection) choose(i int) {
-	if i < 0 || i >= len(providers) || i == r.index {
+	if i < 0 || i >= len(r.options) || i == r.index {
 		return
 	}
 	r.index = i
-	r.address.SetText(providers[i].base)
+	r.address.SetText(r.options[i].base)
 	r.models.SetText("")
 	r.secret.SetText("")
-	r.certificate.SetText("")
+	r.certificate = ""
 	r.workflow, r.message = "", ""
 }
 
 func (r *RemoteSection) start() {
-	if r.busy != "" || r.stop != nil {
+	if r.busy != "" || r.stop != nil || r.review != nil {
 		return
 	}
 	cfg, workflow := r.config(), r.workflow
@@ -107,7 +125,6 @@ func (r *RemoteSection) start() {
 		return
 	}
 	credential := r.credential(cfg)
-	r.secret.SetText("")
 	r.message = ""
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	r.stop = cancel
@@ -120,6 +137,10 @@ func (r *RemoteSection) start() {
 		r.s.App.Post(func() {
 			defer cancel()
 			r.stop = nil
+			if ctx.Err() == nil && errors.As(err, &r.review) {
+				return
+			}
+			r.secret.SetText("")
 			if ctx.Err() != nil {
 				if c != nil {
 					go c.Close()
@@ -146,29 +167,41 @@ func (r *RemoteSection) start() {
 func (r *RemoteSection) View() giode.Element {
 	adding := r.previous != nil
 	if r.busy != "" {
-		return <Section title="Remote models" trailing={nil}>
+		return <Section title={r.title} trailing={nil}>
 			       <text style={theme.Caption()}>{r.busy}</text>
 		       </Section>
 	}
 	if r.stop != nil {
-		return <Section title="Remote models" trailing={r.cancel}>
+		return <Section title={r.title} trailing={r.cancel}>
 			       <text style={theme.Body()}>Connecting…</text>
+		       </Section>
+	}
+	if r.review != nil {
+		return <Section title={r.title} trailing={nil}>
+			       <r.reviewServer />
 		       </Section>
 	}
 	var sessions []giode.Element
 	for _, c := range r.s.Connections {
+		if !r.accepts(c.Config().Provider) {
+			continue
+		}
 		sessions = append(sessions, <remoteConnection s={r.s} c={c} />)
 	}
 	selected := r.selected()
 	active := r.s.Connected(selected.Name) || (len(sessions) > 0 && selected.ID == "" && !adding)
-	return <Section title="Remote models" trailing={nil}>
+	empty := r.enhancers && !adding && len(sessions) == 0 && selected.ID == "" && r.name.Text() == "" && r.message == ""
+	return <Section title={r.title} trailing={nil}>
 		       {...sessions}
-		       <visible if={!adding && len(r.s.Settings.Remotes) > 0}>
-			       <text style={theme.Caption()}>Saved connections</text>
+		       <visible if={!adding && r.profileAt(1).ID != ""}>
+			       <text style={theme.Caption()}>{r.savedLabel}</text>
 			       {r.saved}
 		       </visible>
-		       <visible if={!adding && (active || selected.ID != "")}>{r.add}</visible>
-		       <visible if={!active}>
+		       <visible if={empty}>
+			       <text style={theme.Caption()}>Improve prompts in Create and Workflows with a local or hosted text model.</text>
+		       </visible>
+		       <visible if={!adding && (empty || active || selected.ID != "")}>{r.add}</visible>
+		       <visible if={!active && !empty}>
 			       <r.profileForm />
 		       </visible>
 	       </Section>

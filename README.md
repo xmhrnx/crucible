@@ -265,12 +265,16 @@ to the chosen provider and may incur charges.
 
 ### Enhance a prompt
 
-Under **Settings → Remote models**, choose **Prompt enhancement**. Run a chat
-model locally with Ollama (`http://127.0.0.1:11434/v1`) or LM Studio
-(`http://127.0.0.1:1234/v1`), or enter a hosted OpenAI-compatible API base
-and its API key. Enter a chat model ID, or leave it blank to discover models
-from `/models`. Choose **Save** to keep the connection and **Connect** to use it.
-The server must support `/chat/completions`.
+Open **Settings → Prompt enhancers → Add enhancer**. Choose **Ollama** or
+**LM Studio** to fill in the local server address, or **OpenAI-compatible API**
+for another service. Use the server’s API base URL and enter an API key if
+required. The server must support `/chat/completions`. Leave model IDs blank
+to discover models from `/models`, or enter comma-separated chat model IDs.
+
+Choose **Connect** for this session. To reuse an enhancer, give it a name
+and choose **Save** before connecting. Existing text connections appear under
+**Saved enhancers** with their credentials intact. You can keep multiple
+enhancers and generation servers connected at the same time.
 
 In **Create**, choose **Enhance prompt** below the prompt, select the text
 model, add optional instructions, then choose **Enhance**. Review or edit the
@@ -330,14 +334,25 @@ On desktop, you can also filter the list by connection name.
 To use another computer running Crucible on your network, follow these steps.
 
 1. On the computer with the GPU, open **Settings → Web access**. Enable **Require password**, **Use HTTPS**, **Allow other devices** and **Web server**. Download the models you want to use there.
-2. On the other device, open **Settings → Remote models** and select **Crucible**. Choose the host’s address under **Nearby Crucible servers** or enter it manually, including the scheme and port. Enter the web password. For the built-in HTTPS server, use **Copy certificate** on the host and transfer that public certificate over a trusted channel. Paste it into the certificate field.
-3. Enter a name and choose **Save** to reuse this connection. Choose **Connect** to start the session. The host supplies the models, controls, presets and available LoRAs. Selected media and masks upload when a job runs, with a 64 MiB limit per input. The host keeps its own copy of the outputs.
+2. On the other device, open **Settings → Remote models** and select **Crucible**. Choose the host’s address under **Nearby Crucible servers** or enter it manually, including the scheme and port. Enter the web password.
+3. To reuse the connection, enter a name and choose **Save**. Choose **Connect**.
+4. For the built-in HTTPS server, compare the SHA-256 fingerprint shown on your device with the one in **Settings → Web access** on the host. If they match, choose **Trust and save** for a saved connection or **Trust and connect** for this session. Cancel if they differ.
+
+Crucible reads the certificate directly from the server. It waits for approval
+before sending a password to a self-signed server. Saved connections remember
+the verified certificate. If it changes, verify the new fingerprint and enter
+the credential again. HTTPS services with a certificate trusted by your device
+connect automatically. A self-signed local text server or ComfyUI server can
+also be verified against the fingerprint provided by its administrator.
+
+The host supplies the models, controls, presets and available LoRAs. Selected
+media and masks upload when a job runs, with a 64 MiB limit per input. The host
+keeps its own copy of the outputs.
 
 Opening Settings automatically looks for Crucible servers on the local network.
 **Refresh** repeats the search. The host advertises its address, port and protocol
 over mDNS (UDP 5353) while both **Web server** and **Allow other devices** are on.
-Discovery fills in an address only. Verify the server and certificate before
-entering a password. Use HTTPS to prevent passwords traveling in plain text.
+Discovery fills in an address only. Choose HTTPS to protect the password and inputs in transit.
 If your router filters multicast or your host runs an older version of Crucible,
 you can still enter the address yourself.
 
@@ -405,7 +420,7 @@ signs browsers out. HTTP is the default and sends traffic in plain text.
 Crucible automatically creates a self-signed certificate for HTTPS. If the browser
 shows a trust warning, compare the certificate’s SHA-256 fingerprint with the one in
 **Web access** before entering your password. Stop if they differ. **Copy certificate**
-copies the public certificate in PEM format for clients that accept it. Crucible keeps
+is an optional PEM export for third-party clients. Crucible keeps
 the private key in its settings directory and leaves your system trust settings alone.
 It reuses the certificate across restarts and renews it near expiry or when a new
 network address needs coverage. Verify the new fingerprint after renewal.

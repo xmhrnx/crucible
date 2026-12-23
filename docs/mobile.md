@@ -11,7 +11,7 @@ These are build targets. Available memory, storage and heat limits determine whi
 
 ## Use another computer or a cloud service
 
-Open **Settings → Remote models** to [connect to a desktop running Crucible, ComfyUI or a cloud provider](../README.md#remote-models). Allow local network access when prompted. Choose a nearby Crucible address or enter your own. Name the connection and tap **Save** to store the credential on your device. Tap **Connect**. To add another server, tap **New connection** or select another saved profile. Both remain connected and **Models** shows each model's connection name.
+Open **Settings → Remote models** to [connect to a desktop running Crucible, ComfyUI or a cloud provider](../README.md#remote-models). Allow local network access when prompted. Choose a nearby Crucible address or enter your own. Name the connection and tap **Save** to store the credential on your device. Tap **Connect**. For Crucible’s built-in HTTPS server, compare the fingerprint with **Settings → Web access** on the computer. Tap **Trust and save** only if they match. To add another server, tap **New connection** or select another saved profile. Both remain connected and **Models** shows each model's connection name.
 
 You can generate images and videos without downloading the model to your device. Keep Crucible open while it waits for results. Tap **Share or save** to export a finished image or video.
 
@@ -21,8 +21,14 @@ Open **Workflows** to [chain prompt enhancement, generation and editing](../READ
 Choose **Add model** for each generation step. On a phone, tap a step to
 edit it and use **Steps** to return to the sequence. Drag the grips to reorder.
 Use a connected server for video generation. Keep Crucible open during the run.
-For [prompt enhancement](../README.md#enhance-a-prompt) on a computer on your
-network, use its server address. The loopback address refers to the phone or tablet.
+
+## Prompt enhancers
+
+Open **Settings → Prompt enhancers → Add enhancer** to [connect a text model](../README.md#enhance-a-prompt).
+Choose **Ollama**, **LM Studio** or **OpenAI-compatible API**. For a server on
+your computer, replace the loopback address with that computer’s network
+address. Enter an API key if required. Tap **Save** to keep a named enhancer,
+then **Connect** to use it in Create or Workflows.
 
 ## Try it
 

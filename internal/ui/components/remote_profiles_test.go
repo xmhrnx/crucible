@@ -105,7 +105,7 @@ func TestProfileSelectionAndDiscovery(t *testing.T) {
 	r.selectProfile(1)
 	r.secret.SetText("temporary")
 	r.selectURL(cfg.Remotes[0].URL)
-	if r.selected().ID != "" || r.secret.Text() != "" || r.certificate.Text() != "" || r.name.Text() != "" || r.config().URL != cfg.Remotes[0].URL {
+	if r.selected().ID != "" || r.secret.Text() != "" || r.certificate != "" || r.name.Text() != "" || r.config().URL != cfg.Remotes[0].URL {
 		t.Fatal("discovery reused a profile")
 	}
 	r.name.SetText("HOME")

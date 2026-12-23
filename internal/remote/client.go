@@ -14,7 +14,6 @@ import (
 	"io"
 	"mime"
 	"mime/multipart"
-	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/textproto"
@@ -50,10 +49,8 @@ func newClient(cfg settings.Remote) (*Client, error) {
 	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return nil, errors.New("enter a server URL with http:// or https:// and no credentials or query")
 	}
-	host := strings.ToLower(u.Hostname())
-	ip := net.ParseIP(host)
-	local := host == "localhost" || ip.IsLoopback()
-	if u.Scheme == "http" && !local && !((cfg.Provider == Crucible || cfg.Provider == Comfy || cfg.Provider == Chat) && (ip.IsPrivate() || strings.HasSuffix(host, ".local"))) {
+	host := u.Hostname()
+	if u.Scheme == "http" && !loopback(host) && !((cfg.Provider == Crucible || cfg.Provider == Comfy || cfg.Provider == Chat) && privateHost(host)) {
 		return nil, errors.New("use HTTPS for cloud servers or enter a private LAN address for Crucible, ComfyUI or a text model")
 	}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
@@ -62,11 +59,11 @@ func newClient(cfg settings.Remote) (*Client, error) {
 	if cfg.Certificate != "" {
 		block, rest := pem.Decode([]byte(strings.TrimSpace(cfg.Certificate)))
 		if u.Scheme != "https" || block == nil || block.Type != "CERTIFICATE" || len(rest) > 0 {
-			return nil, errors.New("paste the public PEM certificate from Web access for an HTTPS server")
+			return nil, errors.New("invalid saved HTTPS certificate")
 		}
 		cert, err := x509.ParseCertificate(block.Bytes)
 		if err != nil || cert.IsCA {
-			return nil, errors.New("expected a public server certificate")
+			return nil, errors.New("invalid saved HTTPS server certificate")
 		}
 		cfg.Certificate = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw}))
 		roots := x509.NewCertPool()
@@ -153,11 +150,7 @@ func (c *Client) do(ctx context.Context, method, path string, body io.Reader, co
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		var unknown x509.UnknownAuthorityError
-		if errors.As(err, &unknown) {
-			return nil, errors.New("untrusted certificate. Paste the public certificate from the host’s Web access settings")
-		}
-		return nil, err
+		return nil, serverError(c.cfg, err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		defer resp.Body.Close()

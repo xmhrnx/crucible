@@ -12,18 +12,19 @@ import (
 )
 
 type preferences struct {
-	remote      *components.RemoteSection
-	s           *store.Store
-	scroll      *giode.ScrollElement
-	light       *giode.SwitchElement
-	threads     *giode.NumberInputElement
-	token       *giode.InputElement
-	save, clear *giode.ButtonElement
+	remote, enhancers *components.RemoteSection
+	s                 *store.Store
+	scroll            *giode.ScrollElement
+	light             *giode.SwitchElement
+	threads           *giode.NumberInputElement
+	token             *giode.InputElement
+	save, clear       *giode.ButtonElement
 }
 
 func newPreferences(s *store.Store) *preferences {
 	p := &preferences{s: s}
 	p.remote = <components.NewRemoteSection s={s} />
+	p.enhancers = <components.NewEnhancerSection s={s} />
 	p.light = <giode.Input.Switch label="Light theme" setChecked={s.Settings.Theme == "light"} onChange={func(light bool) {
 		          s.Settings.Theme = map[bool]string{true: "light", false: "dark"}[light]
 		          theme.SetMode(s.Settings.Theme)
@@ -34,6 +35,7 @@ func newPreferences(s *store.Store) *preferences {
 	p.save = <components.NewButton kind={components.ButtonSecondary} label="Save token" icon="lock" onClick={func() { s.SetHFToken(p.token.Text()); p.token.SetText("") }} />
 	p.clear = <components.NewButton kind={components.ButtonGhost} label="Remove" icon="trash" onClick={func() { s.SetHFToken("") }} />
 	p.scroll = <giode.Scroll content={p.content} style={{ScrollBar: theme.ScrollBar()}} />
+	s.OnEnhancers = func() { p.enhancers.OpenEnhancers(); p.scroll.ScrollTo(0) }
 	return p
 }
 
@@ -41,6 +43,7 @@ func (p *preferences) View() giode.Element { return p.scroll }
 func (p *preferences) content() giode.Element {
 	return <stack style={{Width: -1, MaxWidth: 640, Padding: giode.UniformInset(16), Gap: 16}}>
 		       <text style={theme.Title()}>Settings</text>
+		       <p.enhancers.View />
 		       <p.remote.View />
 		       <components.Section title="Appearance" trailing={nil}>{p.light}</components.Section>
 		       <components.Section title="Local generation" trailing={nil}>

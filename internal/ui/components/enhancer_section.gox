@@ -1,0 +1,26 @@
+package components
+
+import (
+	"crucible/internal/remote"
+	"crucible/internal/ui/store"
+)
+
+var enhancerProviders = []providerOption{
+	{remote.Chat, "Ollama", "http://127.0.0.1:11434/v1", "Start Ollama and choose an installed chat model. Leave model IDs blank to discover installed models."},
+	{remote.Chat, "LM Studio", "http://127.0.0.1:1234/v1", "Start the local server in LM Studio. Leave model IDs blank to discover available models."},
+	{remote.Chat, "OpenAI-compatible API", "https://api.openai.com/v1", "Enter the API base URL and optional chat model IDs, separated by commas. Leave the IDs blank to discover available models."},
+}
+
+// NewEnhancerSection shares credential handling with remote generation,
+// while keeping its profiles, active clients and form state independent.
+func NewEnhancerSection(s *store.Store) *RemoteSection {
+	r := &RemoteSection{s: s, options: enhancerProviders, enhancers: true, title: "Prompt enhancers", addLabel: "Add enhancer", savedLabel: "Saved enhancers"}
+	r.init()
+	return r
+}
+
+func (r *RemoteSection) OpenEnhancers() {
+	if r.selected().ID == "" && r.stop == nil && r.review == nil && !r.s.Connected(r.name.Text()) {
+		r.beginAdding()
+	}
+}
