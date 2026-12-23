@@ -78,8 +78,9 @@ sd-cli --diffusion-model minimax_h3_image_pruned_bf16.safetensors \
   -W 1024 -H 1024 --rng cpu --offload-to-cpu --diffusion-fa --vae-tiling [-r ref.png …]
 ```
 
-- The manifest fixes `sample_steps` 6, `cfg_scale` 1, `sample_method` euler and `scheduler`
-  `minimax-h3-image` (the adapter passes it as the sigma schedule).
+- The manifest fixes `sample_steps` at 6 and `cfg_scale` at 1. Create defaults to
+  `euler` and the `minimax-h3-image` schedule. This distilled model works best
+  with these defaults.
 - Text encoder: MiniMax-H3's Qwen3-VL-32B, as `--llm`, including its vision tower and DeepStack
   mergers; when the vision tower is a separate file (an `mmproj` GGUF), pass it as `llm_vision`.
   No prompt expansion in sd.cpp.

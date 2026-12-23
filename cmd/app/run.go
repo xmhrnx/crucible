@@ -63,7 +63,7 @@ func plan(f runFlags) ([]*jobs.Job, error) {
 			return nil, fmt.Errorf("%s: %w", f.job, err)
 		}
 	}
-	vals, err := jobs.DecodeValues(doc.Manifest, jf.Values)
+	vals, err := jobs.DecodeValues(doc.Manifest.ForGeneration(), jf.Values)
 	if err != nil {
 		return nil, err
 	}

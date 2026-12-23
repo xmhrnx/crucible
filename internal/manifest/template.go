@@ -115,11 +115,11 @@ func TemplateInputs(caps engine.Capability) []Input {
 	}
 	if can("sample_method") {
 		in = append(in, Input{ID: "sampler", Type: TypeEnum, Bind: Bind{"sample_method"}, Label: "Sampler",
-			Options: opts("euler", "euler_a", "er_sde", "dpm++2m", "dpm++2m_sde", "res_multistep", "heun", "lcm"), Default: caps.DefaultSampler})
+			Options: opts(engine.Samplers...), Default: caps.DefaultSampler})
 	}
 	if can("scheduler") {
-		in = append(in, Input{ID: "scheduler", Type: TypeEnum, Bind: Bind{"scheduler"}, Label: "Scheduler", Advanced: true,
-			Options: opts("default", "karras", "exponential", "sgm_uniform", "beta", "kl_optimal", "simple"), Default: "default"})
+		in = append(in, Input{ID: "scheduler", Type: TypeEnum, Bind: Bind{"scheduler"}, Label: "Scheduler",
+			Options: opts(engine.Schedulers...), Default: "default"})
 	}
 	sizes := []EnumOption{}
 	if caps.DefaultSize == "match_input" {

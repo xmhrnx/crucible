@@ -89,14 +89,14 @@ func TestHistorySelectionPlansOneJobPerImage(t *testing.T) {
 		}
 	}
 	rev := f.Rev
-	m.Inputs[1].Modes = []engine.Mode{engine.ModeSingle}
+	f.Manifest.Inputs[1].Modes = []engine.Mode{engine.ModeSingle}
 	for _, bad := range [][]string{nil, paths, {"a.png", "clip.mp4"}} {
 		if err := s.UseAsInputs(bad); err == nil || f.Rev != rev || !slices.Equal(f.Images().Paths, paths) {
 			t.Fatalf("unexpected change for %v", bad)
 		}
 	}
-	m.Inputs[1].Modes = []engine.Mode{engine.ModeMultiRef}
-	m.Inputs[1].MaxRefs = 2
+	f.Manifest.Inputs[1].Modes = []engine.Mode{engine.ModeMultiRef}
+	f.Manifest.Inputs[1].MaxRefs = 2
 	if err := s.UseAsInputs(paths); err != nil || f.Images().Mode != engine.ModeMultiRef {
 		t.Fatalf("references: %v", err)
 	}

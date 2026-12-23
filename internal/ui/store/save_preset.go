@@ -19,7 +19,7 @@ func (s *Store) SavePreset(f *Form, name string) {
 	for _, p := range m.Presets {
 		replaced = replaced || p.Name == name
 	}
-	m.Presets = jobs.WithPreset(m.Presets, manifest.Preset{Name: name, Values: jobs.PresetValues(m, f.Values)})
+	m.Presets = jobs.WithPreset(m.Presets, manifest.Preset{Name: name, Values: jobs.PresetValues(f.Manifest, f.Values)})
 	if _, err := manifest.Save(e.Doc.Path, m); err != nil {
 		s.Error(err)
 		return

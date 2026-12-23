@@ -15,7 +15,7 @@ func fixedValue(d *Draft, key, ptr string) giode.Element {
 	if choices := engine.SamplingChoices(d.M.Backend, key); len(choices) > 0 {
 		return <props.Select
 			       key={d.Key(ptr + "/v")}
-			       label="Value"
+			       label="Default"
 			       issues={nil}
 			       values={append(slices.Clip(choices), keepUnknown(choices, get())...)}
 			       labels={nil}

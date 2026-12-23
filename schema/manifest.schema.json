@@ -298,7 +298,10 @@
       },
       "additionalProperties": false,
       "allOf": [
-        { "if": { "properties": { "type": { "const": "enum" } } }, "then": { "required": ["options"] } },
+        { "if": { "properties": {
+          "type": { "const": "enum" },
+          "bind": { "not": { "pattern": "(^|\\.)(sample_method|scheduler)$" } }
+        } }, "then": { "required": ["options"] } },
         { "if": { "properties": { "type": { "const": "mask" } } }, "then": { "required": ["for"] } },
         { "if": { "properties": { "type": { "const": "size" } } }, "then": { "properties": { "bind": { "type": "array" } } } },
         { "if": { "properties": { "type": { "not": { "const": "size" } } } }, "then": { "properties": { "bind": { "type": "string" } } } }

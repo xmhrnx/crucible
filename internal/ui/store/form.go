@@ -26,8 +26,8 @@ type Form struct {
 }
 
 func newForm(e *manifestEntry) *Form {
-	f := &Form{Path: e.path, Manifest: e.m, Raw: e.raw, Masks: map[string]*maskpaint.Mask{}}
-	f.Values = jobs.Defaults(e.m)
+	f := &Form{Path: e.path, Manifest: e.m.ForGeneration(), Raw: e.raw, Masks: map[string]*maskpaint.Mask{}}
+	f.Values = jobs.Defaults(f.Manifest)
 	return f
 }
 

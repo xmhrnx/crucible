@@ -40,7 +40,7 @@ func newInput(d *Draft, typ string) manifest.Input {
 		in.Options = []manifest.EnumOption{{Value: "1024x1024"}}
 	}
 	if typ == manifest.TypeEnum {
-		setSamplingOptions(&in, engine.SamplingChoices(d.M.Backend, in.Bind.First()))
+		in.Options = keepLabels(nil, engine.SamplingChoices(d.M.Backend, in.Bind.First()))
 	}
 	base := typ
 	if b := in.Bind.First(); b != "" && typ != manifest.TypeSize {

@@ -72,7 +72,13 @@ func Semantic(m *Manifest) Issues {
 	if !m.IsMLX() {
 		checkPasses(&is, m)
 	}
-	checkPresets(&is, m, ids)
+	if len(m.Presets) > 0 {
+		// Presets saved from Create can reference automatic sampling fields.
+		for _, in := range m.ForGeneration().Inputs {
+			ids[in.ID] = in
+		}
+		checkPresets(&is, m, ids)
+	}
 	return is
 }
 
@@ -95,6 +101,12 @@ func checkDistilled(is *Issues, m *Manifest, caps engine.Capability) {
 		for i, in := range m.Inputs {
 			for _, b := range in.Bind {
 				if b == k {
+					if choices := engine.SamplingChoices(m.Backend, b); len(choices) > 0 {
+						if def := in.SamplingDefault(choices); def != want {
+							is.add(Warning, fmt.Sprintf("/inputs/%d/default", i), "%s was distilled for %s = %v", caps.Label, k, want)
+						}
+						continue
+					}
 					is.add(Warning, fmt.Sprintf("/inputs/%d/bind", i), "%s is distilled for %s = %v; fix it in \"fixed\" instead of exposing it", caps.Label, k, want)
 				}
 			}
@@ -239,6 +251,14 @@ func checkInputs(is *Issues, m *Manifest, caps engine.Capability) map[string]Inp
 }
 
 func checkEnum(is *Issues, backend, base string, in Input) {
+	if choices := engine.SamplingChoices(backend, in.Bind.First()); len(choices) > 0 {
+		// A legacy list may include choices from a previously used backend.
+		// Only the default is used when building the new form.
+		if msg := badChoice(backend, in.Bind.First(), in.SamplingDefault(choices)); msg != "" {
+			is.add(Error, base+"/default", "%s", msg)
+		}
+		return
+	}
 	for j, o := range in.Options {
 		if msg := badChoice(backend, in.Bind.First(), o.Value); msg != "" {
 			is.add(Error, fmt.Sprintf("%s/options/%d", base, j), "%s", msg)

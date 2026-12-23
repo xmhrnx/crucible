@@ -26,13 +26,9 @@ func TestSamplingOptions(t *testing.T) {
 	in := manifest.Input{Type: manifest.TypeEnum, Options: []manifest.EnumOption{{Value: "euler", Label: "Euler"}}}
 	setBind(&in, "", "sample_method")
 	if !slices.Equal(optionValues(in.Options), engine.Samplers) || in.Options[slices.Index(engine.Samplers, "euler")].Label != "Euler" {
-		t.Fatal("selecting all replaced custom labels")
+		t.Fatal("binding replaced custom labels")
 	}
-	setSamplingOptions(&in, []string{"euler"})
-	setSamplingDefault(&in, "euler_a")
-	if len(in.Options) != 2 || in.Default != "euler_a" {
-		t.Fatal("default missing from options")
-	}
+	in.Default = "euler_a"
 	setBind(&in, "", "scheduler")
 	if in.Default != nil || !slices.Equal(optionValues(in.Options), engine.Schedulers) {
 		t.Fatal("stale sampler after changing bind")
@@ -47,10 +43,16 @@ func TestSamplingPickerLayout(t *testing.T) {
 	d.Structural()
 	d.openInputs()[0] = true
 	sc.form.sections.Choose(inputs)
+	found := false
 	for _, n := range layoutEditor(sc, editorWidth) {
-		if n.Label == "Select all" {
-			return
+		switch n.Label {
+		case "Select all", "Options", "Add option…", "Advanced (collapsed)":
+			t.Fatalf("sampler visibility control %q still shown", n.Label)
+		case "Default":
+			found = true
 		}
 	}
-	t.Fatal("sampler picker missing")
+	if !found {
+		t.Fatal("sampler default missing")
+	}
 }

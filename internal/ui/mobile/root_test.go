@@ -82,7 +82,7 @@ func TestMobileScreens(t *testing.T) {
 			screen store.Screen
 			want   string
 		}{
-			{store.ScreenRun, "Generate"}, {store.ScreenWorkflows, "Run workflow"}, {store.ScreenModels, "Import JSON"}, {store.ScreenDownloads, "Clear finished"}, {store.ScreenQueue, "Pause queue"}, {store.ScreenHistory, "No outputs yet"}, {store.ScreenSettings, "CPU threads"}, {store.ScreenSettings, "Add enhancer"},
+			{store.ScreenRun, "Generate"}, {store.ScreenRun, "Sampler"}, {store.ScreenRun, "Scheduler"}, {store.ScreenWorkflows, "Run workflow"}, {store.ScreenModels, "Import JSON"}, {store.ScreenDownloads, "Clear finished"}, {store.ScreenQueue, "Pause queue"}, {store.ScreenHistory, "No outputs yet"}, {store.ScreenSettings, "CPU threads"}, {store.ScreenSettings, "Add enhancer"},
 		} {
 			s.Go(tc.screen)
 			elements.BeginFrame()

@@ -88,7 +88,7 @@ func (h *WebHost) Settings(path string) (webui.OutputSettings, error) {
 	if e == nil || e.Doc.Manifest == nil {
 		return webui.OutputSettings{}, fmt.Errorf("the model %q that made this output isn't in the library", rec.ManifestName)
 	}
-	m := e.Doc.Manifest
+	m := h.s.Form(e).Manifest
 	vals, err := jobs.DecodeValues(m, rec.Values)
 	if err != nil {
 		return webui.OutputSettings{}, err

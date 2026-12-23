@@ -85,12 +85,14 @@ func inputCommon(d *Draft, i int) giode.Element {
 			       />
 		       </grid>
 		       <row style={{Gap: theme.Gap5}}>
-			       <props.Bool
-				       key={k("advanced")}
-				       label="Advanced (collapsed)"
-				       get={func() bool { return in.Advanced }}
-				       set={func(v bool) { in.Advanced = v; d.Changed() }}
-			       />
+			       <visible if={len(engine.SamplingChoices(d.M.Backend, in.Bind.First())) == 0}>
+				       <props.Bool
+					       key={k("advanced")}
+					       label="Advanced (collapsed)"
+					       get={func() bool { return in.Advanced }}
+					       set={func(v bool) { in.Advanced = v; d.Changed() }}
+				       />
+			       </visible>
 			       <props.Bool
 				       key={k("required")}
 				       label="Required"

@@ -6,9 +6,12 @@ controls the run form shows. The app validates every manifest against
 The editor saves automatically after a short pause. If the JSON is incomplete, the last
 readable version stays on disk. Use **Revert** to discard pending changes.
 
-For sampler and scheduler inputs, choose the options to expose on Create or use **Select all**.
-Choosing a default adds it to the options. The list includes the extra PyTorch choices
-when the manifest uses that backend. Fixed parameters use the same lists.
+**Create** always shows **Sampler** and **Scheduler** for stable-diffusion.cpp and
+PyTorch. Both menus include the full list for the selected backend. You can change
+the defaults in the editor. Older manifests work without edits, including ones
+that omit either field, put it under Advanced or list only a few choices.
+Workflows and the web form use the same menus. MLX uses its own sampling loop,
+and remote services supply their own controls.
 
 This page lists every field the schema accepts and what it does.
 
@@ -16,7 +19,7 @@ This page lists every field the schema accepts and what it does.
 - [`components`](#components): weights, VAE, text encoders, preview decoder, LoRAs
 - [Paths](#paths)
 - [`engine_options`](#engine_options): load-time options
-- [`fixed`](#fixed): per-job values forced and hidden
+- [`fixed`](#fixed): per-job values and sampling defaults
 - [`inputs`](#inputs): the run form, field by field
 - [`bind` targets](#bind-targets)
 - [`presets`](#presets)
@@ -61,7 +64,7 @@ default is given. Unknown fields are a validation error, so typos don't go unnot
 | `tasks` | array of string | yes | | What the model is for: any of `generate` (text to image), `edit` (instruction or reference-image editing), `inpaint` (masked regeneration), `txt2vid` (text to video), `img2vid` (image to video), `ref2vid` (media references to video). At least one. The library shows them as tags; the run view uses them to pick its layout (an `edit` manifest shows the before/after compare). |
 | `components` | object | yes | | The model files. See [components](#components). |
 | `engine_options` | object | no | all defaults | Options applied when the model is loaded. See [engine_options](#engine_options). |
-| `fixed` | object | no | `{}` | Per-job parameters forced to a value and hidden from the form. See [fixed](#fixed). |
+| `fixed` | object | no | `{}` | Per-job parameters and sampling defaults. See [fixed](#fixed). |
 | `stages` | array | no | `[]` | Splits sampling into parts with their own CFG and sampler. See [stages](#stages). |
 | `detailers` | array | no | `[]` | Repaints detected faces, hands, … after generation. See [detailers](#detailers). |
 | `inputs` | array | yes | | The run form, in display order. See [inputs](#inputs). |
@@ -281,8 +284,10 @@ FLUX.1 takes `guidance` and has no negative prompt; Qwen models take `cfg_scale`
 
 ## fixed
 
-Per-job parameters that are forced and never shown in the form. Keys are
-[`bind` targets](#bind-targets); values are what the engine gets.
+Keys are [`bind` targets](#bind-targets). Most fixed parameters stay hidden and
+apply to every job. For `sample_method` and `scheduler`, a fixed value becomes
+the initial selection on Create. **Reset** restores that selection. Changes
+made on Create leave the original manifest intact.
 
 ```jsonc
 "fixed": { "flow_shift": 3.0, "scheduler": "simple" }
@@ -343,8 +348,8 @@ A dropdown (or segmented control when there are at most 4 short options).
 
 | Field | Type | Required | What it does |
 | --- | --- | --- | --- |
-| `options` | array of string, or of `{ "value": "…", "label": "…" }` | yes | The choices. Values must be valid for the bound parameter (for example the sampler names sd.cpp knows). |
-| `default` | string | no | One of the option values; the first option if omitted. |
+| `options` | array of string, or of `{ "value": "…", "label": "…" }` | except for sampling | For sampler and scheduler fields the backend supplies all choices. Custom labels in older manifests are preserved. |
+| `default` | string | no | Initial value. If omitted, the first listed option is used when supported. |
 
 ### `seed`
 
@@ -417,8 +422,8 @@ valid names when one is wrong.
 | `cfg_scale` | `float` | Classifier-free guidance scale. `1` disables CFG (and the negative prompt). |
 | `img_cfg_scale` | `float` | Image guidance for instruction-edit models. |
 | `guidance` | `float` | Distilled guidance (Flux-style models). |
-| `sample_method` | `enum` | Sampler: `euler`, `euler_a`, `euler_cfg_pp`, `euler_a_cfg_pp`, `euler_ge`, `heun`, `dpm2`, `dpm++2s_a`, `dpm++2m`, `dpm++2mv2`, `dpm++2m_sde`, `dpm++2m_sde_bt`, `er_sde`, `res_multistep`, `res_2s`, `ipndm`, `ipndm_v`, `lms`, `lcm`, `ddim_trailing`, `tcd`. PyTorch manifests may also use ComfyUI's own: `heunpp2`, `dpm_2_ancestral`, `dpm_fast`, `dpm_adaptive`, `dpmpp_sde`, `dpmpp_2m_sde_heun`, `dpmpp_3m_sde`, `ddpm`, `deis`, `res_multistep_ancestral`, `seeds_2`, `seeds_3`, `sa_solver`, `uni_pc`, `uni_pc_bh2`. On PyTorch, `res_2s` runs as `seeds_2` and `tcd` as `lcm`. |
-| `scheduler` | `enum` | Noise schedule: `default`, `discrete`, `karras`, `exponential`, `ays`, `gits`, `sgm_uniform`, `simple`, `smoothstep`, `kl_optimal`, `beta`, `lcm`, `bong_tangent`, `logit_normal`, `flux`, `flux2`, plus the sigma presets. PyTorch manifests may also use `ddim_uniform` and `linear_quadratic`; there `ays`, `gits`, `smoothstep`, `bong_tangent` and the sigma presets other than `minimax-h3-image` fall back to `simple`, with a warning in the log. |
+| `sample_method` | `enum` | Sampler: `euler`, `euler_a`, `euler_cfg_pp`, `euler_a_cfg_pp`, `euler_ge`, `heun`, `dpm2`, `dpm++2s_a`, `dpm++2m`, `dpm++2mv2`, `dpm++2m_sde`, `dpm++2m_sde_bt`, `er_sde`, `res_multistep`, `res_2s`, `ipndm`, `ipndm_v`, `lms`, `lcm`, `ddim_trailing`, `tcd`. Additional PyTorch samplers include `heunpp2`, `exp_heun_2_x0`, `exp_heun_2_x0_sde`, `dpm_2_ancestral`, `dpm_fast`, `dpm_adaptive`, `dpmpp_2s_ancestral_cfg_pp`, `dpmpp_sde`, `dpmpp_sde_gpu`, `dpmpp_2m_cfg_pp`, `dpmpp_2m_sde_heun`, `dpmpp_2m_sde_heun_gpu`, `dpmpp_3m_sde`, `dpmpp_3m_sde_gpu`, `ddpm`, `deis`, `cfgpp_ud10_ab`, `res_multistep_cfg_pp`, `res_multistep_ancestral`, `res_multistep_ancestral_cfg_pp`, `gradient_estimation_cfg_pp`, `seeds_2`, `seeds_3`, `sa_solver`, `sa_solver_pece`, `uni_pc`, `uni_pc_bh2`. On PyTorch, `res_2s` runs as `seeds_2` and `tcd` as `lcm`. |
+| `scheduler` | `enum` | Noise schedule: `default`, `discrete`, `karras`, `exponential`, `ays`, `gits`, `sgm_uniform`, `simple`, `smoothstep`, `kl_optimal`, `beta`, `lcm`, `bong_tangent`, `logit_normal`, `flux`, `flux2`, `ltx2`, `llada_image`, plus the sigma presets. PyTorch manifests may also use `ddim_uniform` and `linear_quadratic`; there `ays`, `gits`, `smoothstep`, `bong_tangent`, `ltx2`, `llada_image` and the sigma presets other than `minimax-h3-image` fall back to `simple`, with a warning in the log. |
 | `width`, `height` | `size` | Output size in pixels. |
 | `seed` | `seed` | Noise seed. |
 | `video_frames` | `int` | Wan and HunyuanVideo use 5–161 in steps of four (default 33). H3 uses 5–158 in steps of 17 (default 56). |

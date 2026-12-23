@@ -30,7 +30,8 @@ func (h *WebHost) Model(id string) (webui.ModelDetail, error) {
 	if err != nil {
 		return webui.ModelDetail{}, err
 	}
-	m := e.Doc.Manifest
+	form := h.s.Form(e)
+	m := form.Manifest
 	d := webui.ModelDetail{Model: h.model(e), Fields: []webui.Field{}}
 	for _, in := range m.Inputs {
 		d.Fields = append(d.Fields, webField(m, in))
@@ -38,11 +39,7 @@ func (h *WebHost) Model(id string) (webui.ModelDetail, error) {
 	for _, p := range m.Presets {
 		d.Presets = append(d.Presets, p.Name)
 	}
-	vals := jobs.Defaults(m)
-	if f := h.s.Form(e); f != nil {
-		vals = f.Values.Clone()
-	}
-	d.Values, err = encodeWebValues(m, vals, nil)
+	d.Values, err = encodeWebValues(m, form.Values, nil)
 	return d, err
 }
 
@@ -135,7 +132,7 @@ func (h *WebHost) Preset(id, name string) (map[string]json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := e.Doc.Manifest
+	m := h.s.Form(e).Manifest
 	for _, p := range m.Presets {
 		if p.Name != name {
 			continue

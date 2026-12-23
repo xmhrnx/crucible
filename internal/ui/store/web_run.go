@@ -35,7 +35,7 @@ func (h *WebHost) Run(req webui.RunRequest) (webui.RunResult, error) {
 	if manifest.Validate(e.Doc, true).HasErrors() {
 		return webui.RunResult{}, errors.New("the manifest has errors; fix them in the app's editor first")
 	}
-	m := e.Doc.Manifest
+	m := h.s.Form(e).Manifest
 	raw, err := safeValues(m, req)
 	if err != nil {
 		return webui.RunResult{}, err

@@ -56,7 +56,7 @@ func fixedSection(d *Draft, add *giode.ButtonElement) giode.Element {
 		                    </row>)
 	}
 	return <components.Section title="Fixed parameters" trailing={add}>
-		       <text style={theme.Caption()}>Forced values the form never shows, e.g. flow_shift or cfg_scale for distilled models.</text>
+		       <text style={theme.Caption()}>Sampler and scheduler values set the defaults in Create. Other fixed values stay hidden.</text>
 		       {...rows}
 	       </components.Section>
 }

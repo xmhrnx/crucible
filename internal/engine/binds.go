@@ -57,16 +57,17 @@ var Samplers = []string{
 // TorchSamplers are ComfyUI samplers stable-diffusion.cpp lacks, valid in
 // PyTorch manifests only.
 var TorchSamplers = []string{
-	"heunpp2", "dpm_2_ancestral", "dpm_fast", "dpm_adaptive", "dpmpp_sde", "dpmpp_2m_sde_heun",
-	"dpmpp_3m_sde", "ddpm", "deis", "res_multistep_ancestral", "seeds_2", "seeds_3", "sa_solver",
-	"uni_pc", "uni_pc_bh2",
+	"heunpp2", "exp_heun_2_x0", "exp_heun_2_x0_sde", "dpm_2_ancestral", "dpm_fast", "dpm_adaptive",
+	"dpmpp_2s_ancestral_cfg_pp", "dpmpp_sde", "dpmpp_sde_gpu", "dpmpp_2m_cfg_pp", "dpmpp_2m_sde_heun",
+	"dpmpp_2m_sde_heun_gpu", "dpmpp_3m_sde", "dpmpp_3m_sde_gpu", "ddpm", "deis", "cfgpp_ud10_ab",
+	"res_multistep_cfg_pp", "res_multistep_ancestral", "res_multistep_ancestral_cfg_pp",
+	"gradient_estimation_cfg_pp", "seeds_2", "seeds_3", "sa_solver", "sa_solver_pece", "uni_pc", "uni_pc_bh2",
 }
 
-// Schedulers are the scheduler values the engine accepts. "default" leaves
-// the model's own schedule; ltx2 and llada_image, which only fit models
-// Crucible doesn't run, are left out.
+// Schedulers includes every stable-diffusion.cpp scheduler. "default"
+// leaves the model's own schedule in place.
 var Schedulers = []string{"default", "discrete", "karras", "exponential", "ays", "gits", "sgm_uniform", "simple",
-	"smoothstep", "kl_optimal", "beta", "lcm", "bong_tangent", "logit_normal", "flux", "flux2",
+	"smoothstep", "kl_optimal", "beta", "lcm", "bong_tangent", "logit_normal", "flux", "flux2", "ltx2", "llada_image",
 	// sigma presets: the sdcpp backend expands them to fixed schedules
 	"minimax-h3-image", "p-h3-image", "qwen-image-2.1-turbo", "hyperflow-h3-flash-4", "hyperflow-h3-flash-6", "hyperflow-h3-flash-8"}
 

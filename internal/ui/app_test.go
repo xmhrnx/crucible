@@ -79,6 +79,8 @@ func TestDesktopScreens(t *testing.T) {
 		s.Entries = append(s.Entries, &library.Entry{Doc: doc})
 		s.Active = doc.Path
 		check(store.ScreenRun, tc.action)
+		check(store.ScreenRun, "Sampler")
+		check(store.ScreenRun, "Scheduler")
 		check(store.ScreenEditor, "Form")
 	}
 	check(store.ScreenWorkflows, "Add model")

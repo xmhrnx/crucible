@@ -1,0 +1,28 @@
+package editor
+
+import (
+	"slices"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/screens/editor/props"
+)
+
+// The backend supplies every choice on Create. The editor only sets
+// the initial selection.
+func samplingDefault(d *Draft, i int, ptr string, choices []string) giode.Element {
+	in := &d.M.Inputs[i]
+	def := in.SamplingDefault(choices)
+	return <props.Select
+		       key={d.Key(ptr + "/default")}
+		       label="Default"
+		       issues={d.Issues.At(ptr + "/default")}
+		       values={append(slices.Clip(choices), keepUnknown(choices, def)...)}
+		       labels={nil}
+		       get={func() string { return def }}
+		       set={func(v string) {
+			       in.Default = v
+			       d.Changed()
+		       }}
+	       />
+}

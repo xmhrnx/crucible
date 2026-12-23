@@ -182,6 +182,9 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 
 func plan(doc *manifest.Doc, v Values, provider Remote) (jobs []*Job, skipped []string, err error) {
 	m := manifest.Clone(doc.Manifest)
+	if provider == nil {
+		m = m.ForGeneration()
+	}
 	groups, err := imageGroups(m, v)
 	if err != nil {
 		return nil, nil, err
@@ -204,7 +207,18 @@ func plan(doc *manifest.Doc, v Values, provider Remote) (jobs []*Job, skipped []
 	}
 	// Keep the batch list and overrides on the form. Copying them into
 	// every job and its history record would take quadratic space.
-	base := maps.Clone(v)
+	base := make(Values, len(v))
+	maps.Copy(base, v)
+	// Callers using the original file (including older job files) may
+	// omit the automatically supplied sampling controls.
+	for _, in := range m.Inputs {
+		if _, ok := base[in.ID]; ok || in.Type != manifest.TypeEnum || provider != nil {
+			continue
+		}
+		if len(engine.SamplingChoices(m.Backend, in.Bind.First())) > 0 {
+			base[in.ID] = DefaultFor(m, in)
+		}
+	}
 	if hasImage {
 		iv.PerImage = nil
 		base[imgID] = iv
