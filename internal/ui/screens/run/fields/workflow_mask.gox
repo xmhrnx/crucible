@@ -1,0 +1,29 @@
+package fields
+
+import (
+	"path/filepath"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+// A workflow can take its source image from a step that has not run yet.
+func workflowMask(c Ctx) giode.Element {
+	path, _ := c.F.Values[c.In.ID].(string)
+	label := "Choose a mask PNG"
+	if path != "" {
+		label = filepath.Base(path)
+	}
+	return <frame c={c} control={<stack style={{Width: -1, Gap: 4}}>
+		                             <text style={theme.Caption()}>{label}</text>
+		                             <components.TextLink scope={c.F} key={c.In.ID} label="Import mask" onClick={func() {
+			                             c.S.PickFiles([]string{"png"}, false, func(paths []string) {
+				                             if len(paths) == 1 {
+					                             c.F.Set(c.In.ID, paths[0])
+				                             }
+			                             })
+		                             }} />
+	                             </stack>} />
+}

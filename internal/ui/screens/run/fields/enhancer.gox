@@ -1,0 +1,116 @@
+package fields
+
+import (
+	"context"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// Review the suggestion before replacing the user's text. The model choice
+// is explicit so reconnecting a server never redirects a prompt.
+type enhancer struct {
+	c                        Ctx
+	model, original, message string
+	instructions, suggestion *giode.InputElement
+	generate, use            *giode.ButtonElement
+	cancel                   context.CancelFunc
+}
+
+func newEnhancer(c Ctx) *enhancer {
+	e := &enhancer{c: c}
+	e.instructions = <giode.Input.Text style={theme.Field()} placeholder="Instructions (optional)" />
+	e.suggestion = <giode.Input.Text style={theme.Field()} lines={5, 8} />
+	e.generate = <components.NewButton kind={components.ButtonSecondary} label="Enhance" icon="wand" onClick={e.start} />
+	e.use = <components.NewButton kind={components.ButtonPrimary} label="Use prompt" icon="check" onClick={func() {
+		        if !e.unchanged() {
+			        return
+		        }
+		        c.F.Set(c.In.ID, e.suggestion.Text())
+		        c.F.Rev++
+	        }} />
+	return e
+}
+
+func (e *enhancer) unchanged() bool { return e.c.F.Values[e.c.In.ID] == e.original }
+
+func (e *enhancer) start() {
+	if e.cancel != nil {
+		return
+	}
+	m := e.c.S.TextModel(e.model)
+	if m == nil {
+		return
+	}
+	e.original, _ = e.c.F.Values[e.c.In.ID].(string)
+	e.message = ""
+	e.suggestion.SetText("")
+	e.cancel = e.c.S.Enhance(m, e.original, e.instructions.Text(), func(text string, err error) {
+		e.cancel = nil
+		if err != nil {
+			if err != context.Canceled {
+				e.message = err.Error()
+			}
+			return
+		}
+		e.suggestion.SetText(text)
+	})
+}
+
+func (e *enhancer) View() giode.Element {
+	if e.cancel != nil {
+		return <row style={{Width: -1, Gap: 8}}>
+			       <text style={theme.Caption()}>Enhancing prompt…</text>
+			       <components.TextLink scope={e} key="cancel" label="Cancel" onClick={e.cancel} />
+		       </row>
+	}
+	models := e.c.S.TextModels()
+	if len(models) == 0 {
+		return <stack style={{Width: -1, Gap: 6}}>
+			       <text style={theme.Caption()}>In Remote models, choose Prompt enhancement to connect a local or hosted text model.</text>
+			       <components.TextLink scope={e} key="setup" label="Open settings" onClick={func() { e.c.S.Go(store.ScreenSettings) }} />
+		       </stack>
+	}
+	names := []string{"Choose a text model"}
+	selected := 0
+	for i, m := range models {
+		names = append(names, m.Entry.Name())
+		if m.Entry.Doc.Path == e.model {
+			selected = i + 1
+		}
+	}
+	value, _ := e.c.F.Values[e.c.In.ID].(string)
+	e.generate.Disabled(selected == 0 || strings.TrimSpace(value) == "")
+	has := strings.TrimSpace(e.suggestion.Text()) != ""
+	e.use.Disabled(!e.unchanged())
+	return <stack style={{Width: -1, Gap: 8}}>
+		       <components.Choice scope={e} key="model" names={names} selected={selected} pick={func(i int) {
+			       e.model = ""
+			       if i > 0 {
+				       e.model = models[i-1].Entry.Doc.Path
+			       }
+			       e.suggestion.SetText("")
+			       e.message = ""
+		       }} />
+		       {e.instructions}
+		       <text style={theme.Caption()}>Sends only this prompt and instructions to the selected model.</text>
+		       <visible if={e.message != ""}>
+			       <text style={{Color: theme.Danger, FontSize: theme.SizeSM}}>{e.message}</text>
+		       </visible>
+		       <visible if={has}>
+			       <text style={theme.Label()}>Suggested prompt</text>
+			       {e.suggestion}
+			       <visible if={!e.unchanged()}>
+				       <text style={theme.Caption()}>The original changed. Enhance again to update the suggestion.</text>
+			       </visible>
+		       </visible>
+		       <row style={{Width: -1, Gap: 8, Wrap: giode.WrapWrap}}>
+			       {e.generate}
+			       <visible if={has}>{e.use}</visible>
+		       </row>
+	       </stack>
+}

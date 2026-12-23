@@ -15,6 +15,7 @@ import (
 
 // PromptsTarget is the batch image input the Prompts screen edits.
 type PromptsTarget struct {
+	Return  Screen
 	Form    *Form
 	InputID string
 	// Rev changes when the prompts are replaced (import, clear), so the
@@ -47,7 +48,7 @@ func (t PromptsTarget) SetOverride(path string, o jobs.ImageOverride) {
 
 // OpenPrompts shows the Prompts screen for a form's batch image input.
 func (s *Store) OpenPrompts(f *Form, inputID string) {
-	s.Prompts = PromptsTarget{Form: f, InputID: inputID, Rev: s.Prompts.Rev + 1}
+	s.Prompts = PromptsTarget{Return: s.Screen, Form: f, InputID: inputID, Rev: s.Prompts.Rev + 1}
 	s.Go(ScreenPrompts)
 }
 

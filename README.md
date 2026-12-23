@@ -233,6 +233,51 @@ memory. **Shut down** frees the model and stops the engine process, GPU memory i
 next job starts it again. Settings → Worker → **Unload when idle** (15 minutes by default) does
 the same after that long without a job (the process stays when "Keep the worker running" is on).
 
+### Workflows
+
+Open **Workflows** in the desktop or mobile app. On small screens, switch
+between **Steps** and **Step settings**. For example, to turn a still into a clip,
+
+1. Choose **Add model**, select an image generator and enter a prompt. If the same
+   model is open in Create, **Copy settings from Create** copies its form values.
+2. Add an editing model. Set its image source to **Step 1 · First output** and
+   enter an edit prompt such as “Change the lighting to blue hour.”
+3. Add an image-to-video model. Choose step 2 as its first frame and set the
+   motion prompt, duration and other video controls.
+4. Give the workflow a name and choose **Save** to reuse it. **Run workflow**
+   runs the current steps in order. Review results by selecting a step or
+   opening **History**.
+
+Each step has its own settings. Drag a step by its grip to reorder it, or
+use **Duplicate** to start from an existing step. A new step links to the
+preceding result when compatible. You can choose any compatible earlier step
+or **Set here** to supply your own file or prompt. For multiple outputs, choose
+the first, **All as batch** for separate jobs, or **All as references** for a
+single job when the model supports it. A link stays attached to its original
+step when reordered. Fix links to removed or later steps before running.
+
+Generation uses the regular queue. A failed or canceled step stops the
+sequence. **Stop** leaves unrelated jobs alone. Completed images and videos
+remain in History. Saved workflows reference local files by path and keep
+private copies of temporary inputs such as pasted images and mobile picks.
+Reconnect any named servers before rerunning. Remote steps send their inputs
+to the chosen provider and may incur charges.
+
+### Enhance a prompt
+
+Under **Settings → Remote models**, choose **Prompt enhancement**. Run a chat
+model locally with Ollama (`http://127.0.0.1:11434/v1`) or LM Studio
+(`http://127.0.0.1:1234/v1`), or enter a hosted OpenAI-compatible API base
+and its API key. Enter a chat model ID, or leave it blank to discover models
+from `/models`. Choose **Save** to keep the connection and **Connect** to use it.
+The server must support `/chat/completions`.
+
+In **Create**, choose **Enhance prompt** below the prompt, select the text
+model, add optional instructions, then choose **Enhance**. Review or edit the
+suggestion before choosing **Use prompt**. Only the prompt and instructions
+go to the text model. In **Workflows**, add **Enhance prompt** as a step
+and select its output as a later step’s prompt source to automate this.
+
 ### Prompts per image
 
 In **Multi-ref** mode (**References** on the web), choose **Replace** on a

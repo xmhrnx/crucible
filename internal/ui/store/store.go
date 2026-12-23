@@ -40,6 +40,8 @@ type Store struct {
 	Web          *webui.Server
 	Connections  []*remote.Client
 	remoteModels map[string]*remote.Model
+	enhancing    map[*remote.Client]int
+	WorkflowUses func(*remote.Client) bool
 
 	FlushEditor func() error
 	Screen      Screen

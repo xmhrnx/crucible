@@ -15,6 +15,15 @@ Open **Settings → Remote models** to [connect to a desktop running Crucible, C
 
 You can generate images and videos without downloading the model to your device. Keep Crucible open while it waits for results. Tap **Share or save** to export a finished image or video.
 
+## Workflows
+
+Open **Workflows** to [chain prompt enhancement, generation and editing](../README.md#workflows).
+Choose **Add model** for each generation step. On a phone, tap a step to
+edit it and use **Steps** to return to the sequence. Drag the grips to reorder.
+Use a connected server for video generation. Keep Crucible open during the run.
+For [prompt enhancement](../README.md#enhance-a-prompt) on a computer on your
+network, use its server address. The loopback address refers to the phone or tablet.
+
 ## Try it
 
 Check [Mobile builds](https://github.com/xmhrnx/crucible/actions/workflows/mobile.yml) for Android test APKs. Download the Android artifact from a successful run, extract it and open the APK on the device. A debug build has a different signing key from a release build. Export any images you want to keep before uninstalling. Installing on an iPhone or iPad requires a build signed for the device. On an Apple silicon Mac with Xcode, extract the **ios-simulator** artifact and drag Crucible.app onto a running iPhone or iPad simulator.

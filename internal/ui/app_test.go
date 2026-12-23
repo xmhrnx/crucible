@@ -81,6 +81,8 @@ func TestDesktopScreens(t *testing.T) {
 		check(store.ScreenRun, tc.action)
 		check(store.ScreenEditor, "Form")
 	}
+	check(store.ScreenWorkflows, "Add model")
+	check(store.ScreenWorkflows, "Run workflow")
 	check(store.ScreenQueue, "Nothing waiting. Use Queue on the Create screen to line up jobs.")
 	check(store.ScreenHistory, "No outputs yet")
 	check(store.ScreenSettings, "Default output folder")

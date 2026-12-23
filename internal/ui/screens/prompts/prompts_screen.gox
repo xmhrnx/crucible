@@ -33,7 +33,7 @@ type Screen struct {
 // New builds the screen.
 func New(s *store.Store) *Screen {
 	sc := &Screen{s: s}
-	sc.back = <components.NewButton kind={components.ButtonGhost} label="Back to Create" icon="chevron-left" onClick={func() { s.Go(store.ScreenRun) }} />
+	sc.back = <components.NewButton kind={components.ButtonGhost} label="Back to Create" icon="chevron-left" onClick={func() { s.Go(s.Prompts.Return) }} />
 	sc.imports = <components.NewButton
 		             kind={components.ButtonSecondary}
 		             label="Import JSON"
@@ -99,6 +99,11 @@ func (sc *Screen) row(i int) giode.Element {
 
 // View lays the screen out.
 func (sc *Screen) View() giode.Element {
+	if sc.s.Prompts.Return == store.ScreenWorkflows {
+		sc.back.Label("Back to Workflows")
+	} else {
+		sc.back.Label("Back to Create")
+	}
 	t := sc.s.Prompts
 	sub := ""
 	if t.Form != nil {

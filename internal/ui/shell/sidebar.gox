@@ -30,6 +30,7 @@ func (b *Sidebar) View() giode.Element {
 		       <Brand />
 		       <stack style={{Gap: 2, Width: -1}}>
 			       <NavItem s={b.s} screen={store.ScreenRun} icon="flame" label="Create" count={0} />
+			       <NavItem s={b.s} screen={store.ScreenWorkflows} icon="layers" label="Workflows" count={0} />
 			       <NavItem s={b.s} screen={store.ScreenQueue} icon="list" label="Queue" count={queued} />
 			       <NavItem s={b.s} screen={store.ScreenHistory} icon="images" label="History" count={0} />
 			       <NavItem s={b.s} screen={store.ScreenDownloads} icon="download" label="Downloads" count={b.s.Downloads.Running()} />

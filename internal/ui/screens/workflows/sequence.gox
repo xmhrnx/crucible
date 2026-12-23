@@ -1,0 +1,57 @@
+package workflows
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+func (sc *Screen) sequence() giode.Element {
+	names := []string{"Open saved workflow…"}
+	selected := 0
+	for i, d := range sc.saved {
+		names = append(names, d.Name)
+		if d.ID == sc.id {
+			selected = i + 1
+		}
+	}
+	var rows []giode.Element
+	for i, p := range sc.steps {
+		rows = append(rows, <sc.stepRow props={p, i} />)
+	}
+	return <stack style={{Width: -1, Gap: 12, Padding: giode.UniformInset(16)}}>
+		       <visible if={!sc.busy()}>
+			       <visible if={len(sc.saved) > 0}>
+				       <components.Choice scope={sc} key="open" names={names} selected={selected} pick={func(i int) {
+					       if i > 0 {
+						       sc.switchTo(sc.saved[i-1])
+					       }
+				       }} />
+			       </visible>
+			       {sc.name}
+			       <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+				       {sc.saveButton}
+				       {sc.newButton}
+				       <components.Spacer />
+				       <visible if={sc.id != ""}>
+					       <sc.removeButton.View props={false} />
+				       </visible>
+			       </row>
+			       <box style={{Width: -1, Height: 1, Background: theme.Border}} />
+		       </visible>
+		       <text style={theme.Overline()}>{fmt.Sprintf("Steps · %d", len(rows))}</text>
+		       <visible if={len(rows) == 0}>
+			       <text style={theme.Body()}>Start with a model or a prompt. Each step has its own settings.</text>
+		       </visible>
+		       <components.ReorderList list={sc} gap={8}>{...rows}</components.ReorderList>
+		       <visible if={!sc.busy()}>
+			       <row style={{Width: -1, Gap: 6, Wrap: giode.WrapWrap}}>
+				       {sc.addModel}
+				       {sc.addText}
+			       </row>
+		       </visible>
+	       </stack>
+}

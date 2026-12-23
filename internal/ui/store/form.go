@@ -11,6 +11,7 @@ import (
 
 // Form is the run form's state for one manifest.
 type Form struct {
+	Workflow       bool
 	Path           string
 	Manifest       *manifest.Manifest
 	Values         jobs.Values
@@ -182,3 +183,22 @@ func carry(old, f *Form) {
 
 // ActiveForm is the selected manifest's form.
 func (s *Store) ActiveForm() *Form { return s.Form(s.ActiveEntry()) }
+
+// StepForm is separate from Create, including when two steps use one model.
+func (s *Store) StepForm(path string) *Form {
+	e := s.Entry(path)
+	model := s.RemoteModel(path)
+	if chat := s.TextModel(path); chat != nil {
+		model, e = chat, chat.Entry
+	}
+	if e == nil || e.Doc.Manifest == nil {
+		return nil
+	}
+	f := newForm(&manifestEntry{path: path, m: e.Doc.Manifest, raw: string(e.Doc.Raw)})
+	f.Workflow = true
+	if model != nil {
+		f.remoteDefaults = model.Defaults
+		f.Values = model.Defaults.Clone()
+	}
+	return f
+}

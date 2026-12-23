@@ -53,8 +53,8 @@ func newClient(cfg settings.Remote) (*Client, error) {
 	host := strings.ToLower(u.Hostname())
 	ip := net.ParseIP(host)
 	local := host == "localhost" || ip.IsLoopback()
-	if u.Scheme == "http" && !local && !((cfg.Provider == Crucible || cfg.Provider == Comfy) && (ip.IsPrivate() || strings.HasSuffix(host, ".local"))) {
-		return nil, errors.New("use HTTPS for cloud servers or enter a private LAN address for Crucible or ComfyUI")
+	if u.Scheme == "http" && !local && !((cfg.Provider == Crucible || cfg.Provider == Comfy || cfg.Provider == Chat) && (ip.IsPrivate() || strings.HasSuffix(host, ".local"))) {
+		return nil, errors.New("use HTTPS for cloud servers or enter a private LAN address for Crucible, ComfyUI or a text model")
 	}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.MaxIdleConnsPerHost = 4
@@ -100,6 +100,9 @@ func Connect(ctx context.Context, name string, cfg settings.Remote, secret, work
 	case Replicate, Fal:
 		c.key = strings.TrimSpace(secret)
 		err = c.hostedModels(ctx)
+	case Chat:
+		c.key = strings.TrimSpace(secret)
+		err = c.chatModels(ctx)
 	case Images, Videos:
 		c.key = strings.TrimSpace(secret)
 		err = c.cloudModels(ctx)

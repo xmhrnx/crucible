@@ -1,0 +1,38 @@
+package components
+
+import (
+	"slices"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/theme"
+)
+
+// Choice keeps a dropdown in sync with a changing model or step list.
+// Replacing its options must not count as a user selection.
+type choiceState struct {
+	el    *giode.SelectElement
+	names []string
+	pick  func(int)
+}
+
+func Choice(scope, key any, names []string, selected int, pick func(int)) giode.Element {
+	c := giode.Keyed(scope, key, func() *choiceState {
+		c := &choiceState{}
+		c.el = <giode.Input.Select style={theme.Field()} hoverColor={theme.Hover} onChange={func(i int) {
+			       if i >= 0 && i < len(c.names) {
+				       c.pick(i)
+			       }
+		       }} />
+		return c
+	})
+	c.pick = pick
+	if !slices.Equal(c.names, names) {
+		c.names = names
+		c.el.SetOptions(names...)
+	}
+	if c.el.Selected() != selected {
+		c.el.SetSelected(selected)
+	}
+	return c.el
+}

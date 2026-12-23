@@ -21,6 +21,9 @@ func remoteConnection(s *store.Store, c *remote.Client) giode.Element {
 	if len(c.Models) == 1 {
 		count = "1 model"
 	}
+	if c.Config().Provider == remote.Chat {
+		count += " · Prompt enhancement"
+	}
 	return <stack style={{Width: -1, Gap: 4}}>
 		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
 			       <StatusDot color={theme.Success} />
@@ -31,7 +34,7 @@ func remoteConnection(s *store.Store, c *remote.Client) giode.Element {
 		       </row>
 		       <text style={theme.Caption()}>{c.Config().URL}</text>
 		       <visible if={busy}>
-			       <text style={theme.Caption()}>Finish or cancel jobs on this connection before disconnecting it.</text>
+			       <text style={theme.Caption()}>Finish or stop the job or workflow using this connection before disconnecting.</text>
 		       </visible>
 	       </stack>
 }

@@ -42,6 +42,7 @@ func NewTitleBar(s *store.Store) *TitleBar {
 
 var screenTitles = map[store.Screen]string{
 	store.ScreenRun:       "Create",
+	store.ScreenWorkflows: "Workflows",
 	store.ScreenQueue:     "Queue",
 	store.ScreenHistory:   "History",
 	store.ScreenEditor:    "Manifest editor",

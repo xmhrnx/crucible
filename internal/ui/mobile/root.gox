@@ -11,6 +11,7 @@ import (
 	"crucible/internal/ui/screens/history"
 	"crucible/internal/ui/screens/queue"
 	"crucible/internal/ui/screens/run"
+	"crucible/internal/ui/screens/workflows"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
@@ -34,6 +35,7 @@ func newRoot(app *giode.App, runner *jobs.Runner, cfg *settings.Settings) *root 
 		store.ScreenDownloads: <downloads.New s={s} />,
 		store.ScreenSettings:  <newPreferences s={s} />,
 		store.ScreenHistory:   <history.New s={s} rerun={create.Rerun} />,
+		store.ScreenWorkflows: <workflows.New s={s} />,
 		store.ScreenQueue:     <queue.New s={s} />,
 	}}
 	r.settings = <giode.IconButton
@@ -86,6 +88,7 @@ func (r *root) View() giode.Element {
 		       </box>
 		       <row style={{Width: -1, Height: 60, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <tab s={s} screen={store.ScreenRun} label="Create" icon="wand" />
+			       <tab s={s} screen={store.ScreenWorkflows} label="Workflows" icon="layers" />
 			       <tab s={s} screen={store.ScreenModels} label="Models" icon="box" />
 			       <tab s={s} screen={store.ScreenQueue} label="Queue" icon="list" />
 			       <tab s={s} screen={store.ScreenHistory} label="History" icon="images" />

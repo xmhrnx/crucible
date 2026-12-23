@@ -29,7 +29,7 @@ func TestOutputsNextToTheInput(t *testing.T) {
 		t.Fatalf("output path %q: want a file named after the input, in its folder, without the date folder", p)
 	}
 
-	for _, in := range []string{filepath.Join(session, "web-uploads", "a.png"), filepath.Join(session, "paste.png")} {
+	for _, in := range []string{filepath.Join(session, "web-uploads", "a.png"), filepath.Join(session, "paste.png"), filepath.Join(r.Settings.WorkflowsDir(), "saved", "a.png")} {
 		j.InputImages = []string{in}
 		if got := r.inputFolder(j); got != "" {
 			t.Errorf("temporary input %s: outputs would go to %q and vanish with the session", in, got)

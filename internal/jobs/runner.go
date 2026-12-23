@@ -268,6 +268,7 @@ func (r *Runner) Remove(id string) {
 	for i, j := range r.Queue {
 		if j.ID == id {
 			r.Queue = append(r.Queue[:i], r.Queue[i+1:]...)
+			j.removed()
 			break
 		}
 	}
@@ -306,9 +307,16 @@ func (r *Runner) SetPaused(p bool) {
 	r.changed()
 }
 
+func (r *Runner) clearPending() {
+	for _, j := range r.Queue {
+		j.removed()
+	}
+	r.Queue = nil
+}
+
 // ClearQueue drops every pending job.
 func (r *Runner) ClearQueue() {
-	r.Queue = nil
+	r.clearPending()
 	r.changed()
 }
 
@@ -389,6 +397,7 @@ const maxRecent = 50
 func (r *Runner) addRecent(j *Job) {
 	j.Remote = nil // release the connection and any in-memory credentials
 	r.countBatch(j)
+	j.settled()
 	r.Recent = append([]*Job{j}, r.Recent...)
 	if len(r.Recent) > maxRecent {
 		r.Recent = r.Recent[:maxRecent]
@@ -468,7 +477,7 @@ func (r *Runner) forceCancel(j *Job) {
 
 // CancelAll cancels the running job and clears the queue.
 func (r *Runner) CancelAll() {
-	r.Queue = nil
+	r.clearPending()
 	r.Cancel()
 	r.changed()
 }
@@ -816,7 +825,11 @@ func (r *Runner) finish(j *Job, s Status, msg string) {
 		r.Loaded.Warm = true
 	}
 	if !j.Warmup {
+		stopGroup := j.settle != nil && (s != Done || len(j.Outputs) == 0)
 		r.addRecent(j)
+		if stopGroup {
+			r.dropQueued(j)
+		}
 	}
 	if r.OnFinish != nil {
 		r.OnFinish(j)
@@ -986,6 +999,11 @@ func (r *Runner) inputFolder(j *Job) string {
 		return ""
 	}
 	dir := filepath.Dir(j.InputImages[0])
+	// A saved workflow owns its private input copies. Deleting the workflow
+	// must never delete generated outputs saved beside those copies.
+	if rel, err := filepath.Rel(r.Settings.WorkflowsDir(), dir); err == nil && filepath.IsLocal(rel) {
+		return ""
+	}
 	if r.TempDir != "" {
 		if rel, err := filepath.Rel(r.TempDir, dir); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return ""
@@ -1020,7 +1038,11 @@ func (r *Runner) onExit(err error) {
 		}
 		r.Current = nil
 		j.Status, j.Err, j.Finished = Failed, msg, time.Now()
+		stopGroup := j.settle != nil
 		r.addRecent(j)
+		if stopGroup {
+			r.dropQueued(j)
+		}
 		if r.OnFinish != nil {
 			r.OnFinish(j)
 		}

@@ -87,6 +87,7 @@ type Job struct {
 
 	Remote Remote `json:"-"`
 	reqID  string
+	settle func(*Job)
 }
 
 // Reading is a model file whose weights are being read: Tensors of the

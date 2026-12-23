@@ -1,0 +1,75 @@
+package workflows
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+func (sc *Screen) modelPicker(p *step) giode.Element {
+	names := []string{p.title()}
+	paths := []string{""}
+	text := p.Kind == manifest.TypeText
+	selected := 0
+	if text {
+		for _, m := range sc.s.TextModels() {
+			names = append(names, m.Entry.Name())
+			paths = append(paths, m.Entry.Doc.Path)
+		}
+	} else {
+		for _, e := range sc.s.Models() {
+			if e.Doc.Manifest == nil {
+				continue
+			}
+			names = append(names, e.Name())
+			paths = append(paths, e.Doc.Path)
+		}
+	}
+	for i, path := range paths {
+		if path == p.Path {
+			selected = i
+			break
+		}
+	}
+	if selected > 0 {
+		names[0] = "Choose a model"
+	}
+	e := sc.s.Entry(p.Path)
+	reload := e != nil && (p.form == nil || string(e.Doc.Raw) != p.form.Raw)
+	return <stack style={{Width: -1, Gap: 8}}>
+		       <visible if={reload}>
+			       <components.TextLink scope={p} key="reload" label="Reload model defaults" onClick={func() { sc.choose(p, p.Path) }} />
+		       </visible>
+		       <components.Choice scope={p} key="model" names={names} selected={selected} pick={func(i int) {
+			       if i > 0 && (paths[i] != p.Path || p.form == nil) {
+				       sc.choose(p, paths[i])
+			       }
+		       }} />
+		       <visible if={!text && selected > 0 && p.Path == sc.s.Active && p.form != nil}>
+			       <components.TextLink scope={p} key="create" label="Copy settings from Create" onClick={func() {
+				       if f := sc.s.ActiveForm(); f != nil && f.Path == p.Path {
+					       v := f.Values.Clone()
+					       for _, in := range f.Manifest.Inputs {
+						       if in.Type == manifest.TypeMask {
+							       v[in.ID] = p.form.Values[in.ID]
+						       }
+					       }
+					       p.form.Replace(v)
+				       }
+			       }} />
+		       </visible>
+		       <visible if={text && len(paths) == 1}>
+			       <text style={theme.Caption()}>In Remote models, choose Prompt enhancement to connect a local or hosted text model.</text>
+			       <components.TextLink scope={p} key="settings" label="Open settings" onClick={func() { sc.s.Go(store.ScreenSettings) }} />
+		       </visible>
+		       <visible if={!text && len(paths) == 1}>
+			       <text style={theme.Caption()}>Import a manifest or connect to a server in Settings.</text>
+		       </visible>
+		       <visible if={selected > 0 && (text || sc.s.RemoteModel(p.Path) != nil)}>
+			       <text style={theme.Caption()}>Running this step sends its inputs to the selected server. Hosted models may charge per request.</text>
+		       </visible>
+	       </stack>
+}

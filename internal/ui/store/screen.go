@@ -19,4 +19,5 @@ const (
 	// sidebar and opens from the image input.
 	ScreenPrompts
 	ScreenModels
+	ScreenWorkflows
 )

@@ -1,0 +1,81 @@
+package workflows
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/screens/run"
+	"crucible/internal/ui/theme"
+)
+
+func (sc *Screen) editor() giode.Element {
+	p := sc.selected
+	if p == nil {
+		return <stack style={{Width: -1, Gap: 12, Padding: giode.UniformInset(18)}}>
+			       <components.Section title="Example workflow" trailing={nil}>
+				       <text style={theme.Body()}>1. Generate an image from a prompt.</text>
+				       <text style={theme.Body()}>2. Edit the first result with a different model.</text>
+				       <text style={theme.Body()}>3. Use the edited image as a video’s first frame.</text>
+				       <text style={theme.Caption()}>Use the source selector on an input to choose an earlier result.</text>
+			       </components.Section>
+		       </stack>
+	}
+	title := fmt.Sprintf("Step %d", slices.Index(sc.steps, p)+1)
+	var body []giode.Element
+	if sc.busy() {
+		body = append(body, <text style={theme.Body()}>{p.title()}</text>)
+	} else {
+		body = append(body, <sc.modelPicker props={p} />)
+		if p.form != nil {
+			f := p.form
+			if p.Kind != manifest.TypeText {
+				body = append(body, <run.PresetBar s={sc.s} f={f} save={nil} />)
+			}
+			var advanced []manifest.Input
+			for _, in := range f.Manifest.Inputs {
+				if !jobs.Visible(in, f.Values) {
+					continue
+				}
+				if in.Advanced {
+					advanced = append(advanced, in)
+					continue
+				}
+				body = append(body, <sc.source props={p, in} />)
+			}
+			if len(advanced) > 0 {
+				label := fmt.Sprintf("Show advanced (%d)", len(advanced))
+				if p.advanced {
+					label = "Hide advanced"
+				}
+				body = append(body, <components.TextLink scope={p} key="advanced" label={label} onClick={func() { p.advanced = !p.advanced }} />)
+				if p.advanced {
+					for _, in := range advanced {
+						body = append(body, <sc.source props={p, in} />)
+					}
+				}
+			}
+		}
+		if why := sc.invalid(p); why != "" {
+			body = append(body, <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>{why}</text>)
+		}
+		if len(p.Links) > 0 {
+			body = append(body, <components.TextLink scope={p} key="clear" label="Clear input links" onClick={func() { clear(p.Links); sc.message = "" }} />)
+		}
+	}
+	var actions giode.Element
+	if !sc.busy() {
+		actions = <row style={{Gap: 12, Align: giode.AlignCenter}}>
+			          <components.TextLink scope={p} key="copy" label="Duplicate" onClick={func() { giode.AfterLayout(func() { sc.duplicate(p) }) }} />
+			          <components.TextLink scope={p} key="remove" label="Remove" onClick={func() { giode.AfterLayout(func() { sc.remove(p) }) }} />
+		          </row>
+	}
+	return <stack style={{Width: -1, Gap: 14, Padding: giode.UniformInset(16), MaxWidth: 820}}>
+		       <sc.result props={p} />
+		       <components.Section title={title} trailing={actions}>{...body}</components.Section>
+	       </stack>
+}

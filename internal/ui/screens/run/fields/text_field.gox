@@ -6,12 +6,15 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/jobs"
+	"crucible/internal/ui/components"
 	"crucible/internal/ui/theme"
 )
 
 type textField struct {
 	c     Ctx
 	input *giode.InputElement
+	panel *enhancer
+	open  bool
 }
 
 func newTextField(c Ctx) Field {
@@ -39,6 +42,27 @@ func (f *textField) View() giode.Element {
 		control = <stack style={{Width: -1, Gap: 6}}>
 			          {f.input}
 			          {note}
+		          </stack>
+	}
+	if f.c.In.Bind.First() == "prompt" && !f.c.F.Workflow {
+		label := "Enhance prompt"
+		if f.open {
+			label = "Close enhancer"
+		}
+		control = <stack style={{Width: -1, Gap: 8}}>
+			          {control}
+			          <components.TextLink scope={f} key="enhance" label={label} onClick={func() {
+				          f.open = !f.open
+				          if f.open && f.panel == nil {
+					          f.panel = <newEnhancer c={f.c} />
+				          }
+				          if !f.open && f.panel != nil && f.panel.cancel != nil {
+					          f.panel.cancel()
+				          }
+			          }} />
+			          <visible if={f.open}>
+				          <f.panel.View />
+			          </visible>
 		          </stack>
 	}
 	return <frame c={f.c} control={control}>

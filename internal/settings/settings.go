@@ -277,3 +277,13 @@ func (s *Settings) Save() error {
 	}
 	return os.WriteFile(s.path, data, 0o644)
 }
+
+// WorkflowsDir holds named generation sequences and their private inputs.
+// Remote ComfyUI API graphs live separately with the connection profiles.
+func (s *Settings) WorkflowsDir() string {
+	dir := Dir()
+	if s.path != "" {
+		dir = filepath.Dir(s.path)
+	}
+	return filepath.Join(dir, "workflows")
+}

@@ -1,0 +1,77 @@
+package workflows
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/engine"
+	"crucible/internal/manifest"
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/screens/run/fields"
+	"crucible/internal/ui/theme"
+	"crucible/internal/workflow"
+)
+
+// Keep the manual control's value while linked, so unlinking is reversible.
+func (sc *Screen) source(p *step, in manifest.Input) giode.Element {
+	names := []string{"Set here"}
+	links := []workflow.Link{{}}
+	current := p.Links[in.ID]
+	selected := 0
+	for i, other := range sc.steps {
+		if other == p {
+			break
+		}
+		if !workflow.CanLink(other.Kind, in) {
+			continue
+		}
+		for _, mode := range []engine.Mode{"", engine.ModeBatch, engine.ModeMultiRef} {
+			if mode != "" && !workflow.Supports(in, mode) {
+				continue
+			}
+			label := fmt.Sprintf("Step %d", i+1)
+			if in.Type != manifest.TypeText {
+				switch mode {
+				case engine.ModeBatch:
+					label += " · All as batch"
+				case engine.ModeMultiRef:
+					label += " · All as references"
+				default:
+					label += " · First output"
+				}
+			}
+			link := workflow.Link{From: other.ID, Mode: mode}
+			if link == current {
+				selected = len(names)
+			}
+			names = append(names, label+" · "+other.title())
+			links = append(links, link)
+		}
+	}
+	if current.From != "" && selected == 0 {
+		selected = len(names)
+		names = append(names, "Unavailable · choose another source")
+		links = append(links, current)
+	}
+	var control giode.Element
+	if selected == 0 {
+		field := <fields.For c={fields.Ctx{S: sc.s, F: p.form, In: in}} />
+		control = <field.View />
+		if len(names) == 1 {
+			return control
+		}
+	}
+	return <stack style={{Width: -1, Gap: 8}}>
+		       <text style={theme.Label()}>{in.DisplayLabel() + " source"}</text>
+		       <components.Choice scope={p.form} key={"source:" + in.ID} names={names} selected={selected} pick={func(i int) {
+			       if i == 0 {
+				       delete(p.Links, in.ID)
+			       } else {
+				       p.Links[in.ID] = links[i]
+			       }
+			       sc.message = ""
+		       }} />
+		       <visible if={control != nil}>{control}</visible>
+	       </stack>
+}

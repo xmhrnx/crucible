@@ -1,0 +1,61 @@
+package workflows
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/theme"
+)
+
+func (sc *Screen) stepRow(p *step, i int) giode.Element {
+	border, bg := theme.Border, theme.Surface
+	if sc.selected == p {
+		border, bg = theme.Primary, theme.PrimarySoft
+	}
+	label := fmt.Sprintf("%d. %s", i+1, p.title())
+	info := strings.ToUpper(p.Kind)
+	if p.Kind == "text" {
+		info = "ENHANCE PROMPT"
+	}
+	if sc.running != nil && sc.running.index == i {
+		info += " · Running"
+	} else if _, ok := sc.results[p.ID]; ok {
+		info += " · Done"
+	}
+	if len(p.Links) > 0 {
+		var sources []string
+		for j, prior := range sc.steps[:i] {
+			for _, link := range p.Links {
+				if prior.ID == link.From {
+					sources = append(sources, fmt.Sprint(j+1))
+					break
+				}
+			}
+		}
+		if len(sources) > 0 {
+			info += " · From " + strings.Join(sources, ", ")
+		}
+	}
+	return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderColor: border, BorderWidth: 1, BorderRadius: theme.RadiusMD, Padding: giode.UniformInset(8)}}>
+		       <visible if={!sc.busy() && len(sc.steps) > 1}>
+			       <components.DragHandle list={sc} id={p.ID} label={label} move={func(slot int) { sc.move(p, slot) }} />
+		       </visible>
+		       <box style={{FlexGrow: 1}}>
+			       <components.Clickable scope={sc} key={p} onClick={func(giode.ClickEvent) { sc.selectStep(p) }} render={func(ps giode.PressState) giode.Element {
+				       color := theme.Text
+				       if ps.Hovered {
+					       color = theme.Primary
+				       }
+				       return <stack style={{Width: -1, Gap: 4, Padding: giode.SymmetricInset(4, 5)}}>
+					              <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightSemiBold, Color: color, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}}>{label}</text>
+					              <visible if={info != ""}>
+						              <text style={theme.Caption()}>{info}</text>
+					              </visible>
+				              </stack>
+			       }} />
+		       </box>
+	       </row>
+}

@@ -1,0 +1,110 @@
+package workflows
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/ui/components"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+	"crucible/internal/workflow"
+)
+
+type Screen struct {
+	s                       *store.Store
+	id, message             string
+	name                    *giode.InputElement
+	addModel, addText       *giode.ButtonElement
+	saveButton, newButton   *giode.ButtonElement
+	startButton, stopButton *giode.ButtonElement
+	removeButton            *components.IconAction
+	confirm                 *components.ConfirmDialog
+	left, detail            *giode.ScrollElement
+	tabs                    *giode.SegmentedElement
+
+	steps          []*step
+	selected       *step
+	saved          []workflow.Document
+	baseline       []byte
+	loaded, saving bool
+	running        *execution
+	results        map[string]workflow.Result
+}
+
+func New(s *store.Store) *Screen {
+	sc := &Screen{s: s, confirm: <components.NewConfirmDialog />}
+	sc.name = <giode.Input.Text style={theme.Field()} placeholder="Workflow name" />
+	sc.newButton = <components.NewButton kind={components.ButtonGhost} label="New" icon="file-plus" onClick={func() { sc.switchTo(workflow.Document{}) }} />
+	sc.saveButton = <components.NewButton kind={components.ButtonSecondary} label="Save" icon="save" onClick={sc.save} />
+	sc.removeButton = <components.NewIconAction icon="trash" tip="Delete workflow" onClick={sc.deleteWorkflow} danger={} />
+	sc.addModel = <components.NewButton kind={components.ButtonSecondary} label="Add model" icon="plus" onClick={func() { sc.add(false) }} />
+	sc.addText = <components.NewButton kind={components.ButtonOutline} label="Enhance prompt" icon="wand" onClick={func() { sc.add(true) }} />
+	sc.startButton = <components.NewButton kind={components.ButtonPrimary} label="Run workflow" icon="play" onClick={sc.start} />
+	sc.stopButton = <components.NewButton kind={components.ButtonDanger} label="Stop" icon="stop" onClick={sc.stop} />
+	sc.left = <giode.Scroll content={sc.sequence} style={{ScrollBar: theme.ScrollBar()}} />
+	sc.detail = <giode.Scroll content={sc.editor} style={{ScrollBar: theme.ScrollBar()}} />
+	sc.tabs = <giode.Input.Segmented
+		          styles={{Width: -1, Background: theme.Sunken, BorderColor: theme.Raised, Color: theme.Text, FontSize: theme.SizeSM}}
+		          options={[]string{"Steps", "Step settings"}}
+		          setSelected={0}
+	          />
+	sc.baseline = sc.state()
+	return sc
+}
+
+func (sc *Screen) View() giode.Element {
+	if !sc.loaded {
+		sc.reload()
+	}
+	if sc.selected != nil {
+		sc.restore(sc.selected)
+	}
+	sc.startButton.Disabled(sc.busy() || len(sc.steps) == 0)
+	sc.saveButton.Disabled(len(sc.steps) == 0)
+	return <stack style={{Width: -1, Height: -1}}>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap, Padding: giode.SymmetricInset(16, 12)}}>
+			       <text style={theme.Title()}>Workflows</text>
+			       <components.Spacer />
+			       <visible if={sc.running == nil}>{sc.startButton}</visible>
+			       <visible if={sc.running != nil}>{sc.stopButton}</visible>
+		       </row>
+		       <stack style={{Width: -1, Gap: 4, Padding: giode.Inset{Left: 16, Right: 16, Bottom: 10}}}>
+			       <text style={theme.Caption()}>{sc.status()}</text>
+			       <visible if={sc.message != ""}>
+				       <text style={{FontSize: theme.SizeSM, Color: theme.Danger}}>{sc.message}</text>
+			       </visible>
+		       </stack>
+		       <box style={{Width: -1, FlexGrow: 1}}>
+			       <giode.Responsive props={giode.Breakpoint{MaxWidth: 759, View: sc.compact}, giode.Breakpoint{View: sc.wide}} />
+		       </box>
+		       <sc.confirm.View />
+	       </stack>
+}
+
+func (sc *Screen) wide() giode.Element {
+	return <row style={{Width: -1, Height: -1, Wrap: giode.WrapNoWrap}}>
+		       <box style={{Width: 346, Height: -1}}>{sc.left}</box>
+		       <box style={{Width: 1, Height: -1, Background: theme.Border}} />
+		       <box style={{FlexGrow: 1, Height: -1}}>{sc.detail}</box>
+	       </row>
+}
+
+func (sc *Screen) compact() giode.Element {
+	if sc.selected == nil {
+		return sc.left
+	}
+	panel := sc.left
+	if sc.tabs.Selected() == 1 {
+		panel = sc.detail
+	}
+	return <stack style={{Width: -1, Height: -1}}>
+		       <box style={{Width: -1, Padding: giode.SymmetricInset(16, 0)}}>{sc.tabs}</box>
+		       <box style={{Width: -1, FlexGrow: 1}}>{panel}</box>
+	       </stack>
+}
+
+// Submit is the workflow equivalent of Create's keyboard action.
+func (sc *Screen) Submit(now bool) {
+	if now && !sc.busy() && len(sc.steps) > 0 {
+		sc.startButton.Click()
+	}
+}

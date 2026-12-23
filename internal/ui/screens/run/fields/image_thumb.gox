@@ -64,7 +64,7 @@ func imageThumb(f *imageField, path string, index int) giode.Element {
 	return <stack style={{Width: 84, Gap: 4}}>
 		       <box style={{Width: 84, Height: 84}}>
 			       {preview}
-			       {remove}
+			       <visible if={remove != nil}>{remove}</visible>
 		       </box>
 		       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis, MaxWidth: 84}}>{filepath.Base(path)}</text>
 	       </stack>

@@ -45,10 +45,18 @@ func newRoot(app *giode.App, runner *jobs.Runner, cfg *settings.Settings) *Root 
 	return r
 }
 
+func (r *Root) submit(now bool) {
+	if page, ok := r.screens[r.s.Screen].(interface{ Submit(bool) }); ok {
+		page.Submit(now)
+		return
+	}
+	r.run.Submit(now)
+}
+
 func (r *Root) shortcuts() {
 	giode.Shortcuts(
-		giode.Shortcut("Mod+Enter", func() { r.run.Submit(true) }),
-		giode.Shortcut("Mod+Shift+Enter", func() { r.run.Submit(false) }),
+		giode.Shortcut("Mod+Enter", func() { r.submit(true) }),
+		giode.Shortcut("Mod+Shift+Enter", func() { r.submit(false) }),
 		giode.Shortcut("Mod+1", func() { r.s.Go(store.ScreenRun) }),
 		giode.Shortcut("Mod+2", func() { r.s.Go(store.ScreenQueue) }),
 		giode.Shortcut("Mod+3", func() { r.s.Go(store.ScreenHistory) }),

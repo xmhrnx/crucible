@@ -117,7 +117,7 @@ func (p *formPanel) content() giode.Element {
 		       <visible if={!needsTorch && !hasErrors && e.Checked && len(warns) > 0 && !warns.HasErrors()}>
 			       <components.IssueList issues={warns} />
 		       </visible>
-		       <presetBar
+		       <PresetBar
 			       s={p.s}
 			       f={f}
 			       save={func() {

@@ -20,13 +20,31 @@ import (
 // submit plans jobs from the form and queues them. now puts them at the
 // front of the queue (Run); otherwise they go to the end (Queue).
 func submit(s *store.Store, f *store.Form, now bool) error {
+	planned, err := Plan(s, f)
+	if err != nil {
+		return err
+	}
+	if now && len(s.Runner.Queue) > 0 {
+		s.Runner.Queue = append(planned, s.Runner.Queue...)
+		s.Runner.Enqueue()
+	} else {
+		s.Runner.Enqueue(planned...)
+	}
+	s.Viewing = ""
+	s.Painting = false
+	return nil
+}
+
+// ValidateModel checks availability before a sequence starts and again
+// when the step reaches the queue, in case the manifest changed.
+func ValidateModel(s *store.Store, f *store.Form) error {
 	if s.Mobile {
 		if why := mobileRestriction(f); why != "" {
 			return errors.New(why)
 		}
 	}
 	e := s.FreshEntry(f.Path)
-	if e == nil {
+	if e == nil || e.Doc.Manifest == nil {
 		return errors.New("the manifest is gone")
 	}
 	model := s.RemoteModel(f.Path)
@@ -39,9 +57,29 @@ func submit(s *store.Store, f *store.Form, now bool) error {
 	if model == nil && manifest.Validate(e.Doc, true).HasErrors() {
 		return errors.New("the manifest has errors; fix them in the editor first")
 	}
+	if f.Workflow && string(e.Doc.Raw) != f.Raw {
+		return errors.New("the model has changed. Select it again before running")
+	}
+	return nil
+}
+
+// Plan uses the same manifest, mask and mobile rules for Create and Workflows.
+func Plan(s *store.Store, f *store.Form) ([]*jobs.Job, error) {
+	if err := ValidateModel(s, f); err != nil {
+		return nil, err
+	}
+	e := s.Entry(f.Path)
+	model := s.RemoteModel(f.Path)
+	if f.Workflow {
+		if why := missing(s, f); why != "" {
+			return nil, errors.New(why)
+		}
+	}
 	vals := f.Values.Clone()
-	if err := writeMasks(s, f, vals); err != nil {
-		return err
+	if !f.Workflow {
+		if err := writeMasks(s, f, vals); err != nil {
+			return nil, err
+		}
 	}
 	var planned []*jobs.Job
 	var skipped []string
@@ -52,7 +90,7 @@ func submit(s *store.Store, f *store.Form, now bool) error {
 		planned, skipped, err = jobs.Plan(e.Doc, vals)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if s.Mobile {
 		// Desktop manifests may contain absolute destination paths. Always
@@ -66,15 +104,7 @@ func submit(s *store.Store, f *store.Form, now bool) error {
 	if len(skipped) > 0 {
 		s.Toast(giode.ToastWarning, "Skipped %d image%s without a prompt: %s", len(skipped), plural(len(skipped)), fileList(skipped, 3))
 	}
-	if now && len(s.Runner.Queue) > 0 {
-		s.Runner.Queue = append(planned, s.Runner.Queue...)
-		s.Runner.Enqueue()
-	} else {
-		s.Runner.Enqueue(planned...)
-	}
-	s.Viewing = ""
-	s.Painting = false
-	return nil
+	return planned, nil
 }
 
 // fileList names up to n files, and how many more there are.

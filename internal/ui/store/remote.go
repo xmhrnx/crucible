@@ -19,11 +19,14 @@ import (
 func (s *Store) RemoteModel(path string) *remote.Model { return s.remoteModels[path] }
 
 func (s *Store) Models() []*library.Entry {
-	if len(s.Connections) == 0 {
+	if len(s.remoteModels) == 0 {
 		return s.Entries
 	}
 	out := make([]*library.Entry, 0, len(s.remoteModels)+len(s.Entries))
 	for _, c := range s.Connections {
+		if c.Config().Provider == remote.Chat {
+			continue
+		}
 		for _, m := range c.Models {
 			out = append(out, m.Entry)
 		}
@@ -44,14 +47,18 @@ func (s *Store) UseRemote(c *remote.Client) error {
 	if len(c.Models) == 0 {
 		return fmt.Errorf("no models found on %s", c.Name)
 	}
+	s.Connections = append(s.Connections, c)
+	if c.Config().Provider == remote.Chat {
+		return nil
+	}
+	first := len(s.remoteModels) == 0
 	if s.remoteModels == nil {
 		s.remoteModels = make(map[string]*remote.Model)
 	}
 	for _, m := range c.Models {
 		s.remoteModels[m.Entry.Doc.Path] = m
 	}
-	s.Connections = append(s.Connections, c)
-	if len(s.Connections) == 1 {
+	if first {
 		s.Select(firstRemotePath(c))
 		s.Go(ScreenRun)
 	}
@@ -68,6 +75,9 @@ func firstRemotePath(c *remote.Client) string {
 }
 
 func (s *Store) RemoteBusy(c *remote.Client) bool {
+	if s.enhancing[c] > 0 || s.WorkflowUses != nil && s.WorkflowUses(c) {
+		return true
+	}
 	uses := func(j *jobs.Job) bool {
 		if j == nil {
 			return false
@@ -91,8 +101,13 @@ func (s *Store) Disconnect(c *remote.Client) {
 	}
 	if active != nil && active.Connection() == c {
 		s.Active = s.Settings.LastManifest
-		if len(s.Connections) > 0 {
-			s.Active = firstRemotePath(s.Connections[0])
+		if len(s.remoteModels) > 0 {
+			for _, other := range s.Connections {
+				if other.Config().Provider != remote.Chat {
+					s.Active = firstRemotePath(other)
+					break
+				}
+			}
 		} else if s.Entry(s.Active) == nil {
 			s.Active = ""
 			if len(s.Entries) > 0 {
@@ -117,7 +132,7 @@ func (s *Store) ApplyRemotePreset(f *Form, name string) {
 		defer cancel()
 		vals, err := m.Preset(ctx, name, before)
 		s.App.Post(func() {
-			if s.ActiveForm() != f || f.Rev != rev || !reflect.DeepEqual(f.Values.Clone(), before) {
+			if (!f.Workflow && s.ActiveForm() != f) || f.Rev != rev || !reflect.DeepEqual(f.Values.Clone(), before) {
 				return
 			}
 			if err != nil {
