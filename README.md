@@ -308,8 +308,11 @@ videos in local History. Reconnect to the same model before reusing parameters.
 
 #### Saved connections
 
-Choose **New connection** from the saved connections list to add another server.
-To reconnect, select its name and choose **Connect**. Disconnect before switching.
+While connected, choose **New connection** next to **Disconnect**, enter the
+new server details and choose **Save**. Your current session and queued jobs
+keep running. To switch servers, finish or cancel any remote jobs, choose
+**Disconnect**, select the other name under **Saved connections** and choose
+**Connect**. You can also choose **New connection** from that list.
 To edit a profile, select it and choose **Update** after making changes. Leave the
 credential blank to keep it, type a replacement to update it, or choose **Forget**
 and **Update** to remove it. Changing the address, provider or trusted certificate

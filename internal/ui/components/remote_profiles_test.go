@@ -1,12 +1,81 @@
 package components
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/jobs"
 	"crucible/internal/remote"
 	"crucible/internal/settings"
 	"crucible/internal/ui/store"
 )
+
+func TestAddConnectionDuringRemoteJob(t *testing.T) {
+	giode.UseGofont()
+	dir := t.TempDir()
+	cfg, err := settings.LoadMobile(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	active := settings.RemoteProfile{ID: "cloud", Name: "Cloud", Credential: true, Remote: settings.Remote{
+		Provider: remote.Fal, URL: "https://queue.fal.run", Models: "fal-ai/flux/schnell",
+	}}
+	cfg.Remotes = []settings.RemoteProfile{active}
+	client, err := remote.Connect(t.Context(), active.Remote, "session-key", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	job := &jobs.Job{Remote: client.Models[0]}
+	s := &store.Store{Settings: cfg, Remote: client, Runner: &jobs.Runner{Current: job}, Toasts: giode.Toaster()}
+	r := NewRemoteSection(s)
+	labels := func(width int) []string {
+		var out []string
+		for _, n := range renderComponents(r.View(), width, 1600, 1) {
+			out = append(out, n.Label)
+		}
+		return out
+	}
+	for _, width := range []int{288, 820} {
+		if !slices.Contains(labels(width), "New connection") {
+			t.Fatalf("missing add action at width %d", width)
+		}
+	}
+	r.beginAdding()
+	if r.selected().ID != "" || r.config().URL != "" || r.secret.Text() != "" || r.models.Text() != "" {
+		t.Fatal("new connection inherited active settings")
+	}
+	if got := labels(288); !slices.Contains(got, "Save") || !slices.Contains(got, "Cancel") || slices.Contains(got, "Connect") || slices.Contains(got, "Delete") {
+		t.Fatalf("unexpected actions while connected: %v", got)
+	}
+	r.secret.SetText("discard")
+	r.finishAdding()
+	if r.secret.Text() != "" || r.selected() != active || r.config() != active.Remote {
+		t.Fatal("cancel did not restore the original profile")
+	}
+	r.beginAdding()
+	r.selectURL("https://192.168.1.2:7880")
+	r.name.SetText("Home")
+	next, err := r.profiles.Prepare(r.name.Text(), r.config(), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.commitProfile(r.selected(), next)
+	if s.Remote != client || s.Runner.Current != job || r.selected() != active || r.previous != nil {
+		t.Fatal("saving interrupted the current session")
+	}
+	reloaded, err := settings.LoadMobile(dir)
+	if err != nil || !slices.Equal(reloaded.Remotes, []settings.RemoteProfile{active, next}) {
+		t.Fatalf("expected both profiles after reload: %v", err)
+	}
+	s.Runner.Current = nil
+	s.Disconnect()
+	r.selectProfile(2)
+	if r.selected() != next || r.config() != next.Remote {
+		t.Fatal("new connection unavailable after disconnect")
+	}
+}
 
 func TestProfileSelectionAndDiscovery(t *testing.T) {
 	cfg, err := settings.LoadMobile(t.TempDir())

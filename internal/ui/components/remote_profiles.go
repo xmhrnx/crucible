@@ -29,22 +29,58 @@ func (r *RemoteSection) selected() settings.RemoteProfile {
 func (r *RemoteSection) selectProfile(i int) {
 	r.saved.SetSelected(i)
 	p := r.selected()
+	r.fillProfile(p.Remote, p.Name, r.profiles.Workflow(p))
+}
+
+func (r *RemoteSection) fillProfile(cfg settings.Remote, name, workflow string) {
 	r.index = 0
 	for j, opt := range providers {
-		if opt.id == p.Provider {
+		if opt.id == cfg.Provider {
 			r.index = j
 			break
 		}
 	}
 	r.provider.SetSelected(r.index)
-	r.name.SetText(p.Name)
-	r.address.SetText(p.URL)
-	r.models.SetText(p.Models)
+	r.name.SetText(name)
+	r.address.SetText(cfg.URL)
+	r.models.SetText(cfg.Models)
 	r.secret.SetText("")
-	r.certificate.SetText(p.Certificate)
-	r.workflow = r.profiles.Workflow(p)
+	r.certificate.SetText(cfg.Certificate)
+	r.workflow = workflow
 	r.message = ""
 	r.forget = false
+}
+
+// The active session can be unsaved. Preserve its public fields without
+// copying credentials into the new connection or changing the running client.
+type remoteDraft struct {
+	selected int
+	config   settings.Remote
+	name     string
+	workflow string
+	forget   bool
+}
+
+func (r *RemoteSection) beginAdding() {
+	if r.previous != nil || r.busy != "" || r.s.Remote == nil {
+		return
+	}
+	r.previous = &remoteDraft{
+		selected: r.saved.Selected(), config: r.config(), name: r.name.Text(),
+		workflow: r.workflow, forget: r.forget,
+	}
+	r.selectProfile(0)
+}
+
+func (r *RemoteSection) finishAdding() {
+	prev := r.previous
+	if prev == nil || r.busy != "" {
+		return
+	}
+	r.previous = nil
+	r.saved.SetSelected(prev.selected)
+	r.fillProfile(prev.config, prev.name, prev.workflow)
+	r.forget = prev.forget
 }
 
 func (r *RemoteSection) addressChanged(address string) {
@@ -109,17 +145,25 @@ func (r *RemoteSection) saveProfile() {
 				r.message = err.Error()
 				return
 			}
-			if err := r.s.Settings.ReplaceRemote(previous.ID, next); err != nil {
-				r.cleanup(next)
-				r.message = err.Error()
-				return
-			}
-			r.cleanup(previous)
-			r.saved.SetOptions(r.names()...)
-			r.selectProfile(slices.Index(r.s.Settings.Remotes, next) + 1)
-			r.s.Toast(giode.ToastSuccess, "Saved %s", name)
+			r.commitProfile(previous, next)
 		})
 	}()
+}
+
+func (r *RemoteSection) commitProfile(previous, next settings.RemoteProfile) {
+	if err := r.s.Settings.ReplaceRemote(previous.ID, next); err != nil {
+		r.cleanup(next)
+		r.message = err.Error()
+		return
+	}
+	r.cleanup(previous)
+	r.saved.SetOptions(r.names()...)
+	if r.previous != nil {
+		r.finishAdding()
+	} else {
+		r.selectProfile(slices.Index(r.s.Settings.Remotes, next) + 1)
+	}
+	r.s.Toast(giode.ToastSuccess, "Saved %s", next.Name)
 }
 
 func (r *RemoteSection) cleanup(p settings.RemoteProfile) {

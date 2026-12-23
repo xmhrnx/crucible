@@ -29,6 +29,8 @@ type RemoteSection struct {
 	saved                                *giode.SelectElement
 	name                                 *giode.InputElement
 	save, remove                         *giode.ButtonElement
+	add, cancelAdd                       *giode.ButtonElement
+	previous                             *remoteDraft
 	confirm                              *ConfirmDialog
 	nearby                               *nearbyServers
 	busy                                 string
@@ -48,6 +50,8 @@ func NewRemoteSection(s *store.Store) *RemoteSection {
 	r.saved = <giode.Input.Select style={theme.Field()} hoverColor={theme.Hover} options={r.names()} onChange={r.selectProfile} setSelected={0} />
 	r.name = <giode.Input.Text style={theme.Field()} placeholder="Connection name" />
 	r.save = <NewButton kind={ButtonSecondary} label="Save" icon="" onClick={r.saveProfile} />
+	r.add = <NewButton kind={ButtonPrimary} label="New connection" icon="" onClick={r.beginAdding} />
+	r.cancelAdd = <NewButton kind={ButtonGhost} label="Cancel" icon="" onClick={r.finishAdding} />
 	r.confirm = <NewConfirmDialog />
 	r.remove = <NewButton kind={ButtonGhost} label="Delete" icon="trash" onClick={r.confirmDelete} />
 	var names []string
@@ -130,13 +134,14 @@ func (r *RemoteSection) start() {
 }
 
 func (r *RemoteSection) View() giode.Element {
+	adding := r.previous != nil
 	p := providers[r.index]
 	if r.busy != "" {
 		return <Section title="Remote models" trailing={nil}>
 			       <text style={theme.Caption()}>{r.busy}</text>
 		       </Section>
 	}
-	if c := r.s.Remote; c != nil {
+	if c := r.s.Remote; c != nil && !adding {
 		busy := r.s.RemoteBusy()
 		r.disconnect.Disabled(busy)
 		return <Section title="Remote models" trailing={nil}>
@@ -145,7 +150,10 @@ func (r *RemoteSection) View() giode.Element {
 			       <visible if={busy}>
 				       <text style={theme.Caption()}>Finish or cancel remote jobs before disconnecting.</text>
 			       </visible>
-			       {r.disconnect}
+			       <row style={{Width: -1, Wrap: giode.WrapWrap, Gap: 8}}>
+				       {r.add}
+				       {r.disconnect}
+			       </row>
 		       </Section>
 	}
 	if r.stop != nil {
@@ -162,7 +170,11 @@ func (r *RemoteSection) View() giode.Element {
 		r.save.Label("Update")
 	}
 	return <Section title="Remote models" trailing={nil}>
-		       <visible if={len(r.s.Settings.Remotes) > 0}>
+		       <visible if={adding}>
+			       <text style={theme.Body()}>New connection</text>
+			       <text style={theme.Caption()}>Saving keeps your current connection active. Disconnect to switch servers.</text>
+		       </visible>
+		       <visible if={!adding && len(r.s.Settings.Remotes) > 0}>
 			       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
 				       <text style={theme.Caption()}>Saved connections</text>
 				       <Spacer />
@@ -209,13 +221,17 @@ func (r *RemoteSection) View() giode.Element {
 		       <visible if={strings.HasPrefix(r.address.Text(), "http://")}>
 			       <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>HTTP sends passwords and files unencrypted. Use HTTPS on shared networks.</text>
 		       </visible>
-		       <text style={theme.Caption()}>Save keeps passwords and API keys in device secure storage. Connect starts a session. Generation sends prompts and selected files to this server and may incur charges.</text>
+		       <text style={theme.Caption()}>Save keeps passwords and API keys in device secure storage.</text>
+		       <visible if={!adding}>
+			       <text style={theme.Caption()}>Connect starts a session. Generation sends prompts and selected files to this server and may incur charges.</text>
+		       </visible>
 		       <visible if={r.message != ""}>
 			       <text style={{FontSize: theme.SizeSM, Color: theme.Danger}}>{r.message}</text>
 		       </visible>
 		       <row style={{Width: -1, Wrap: giode.WrapWrap, Gap: 8}}>
-			       {r.connect}
+			       <visible if={!adding}>{r.connect}</visible>
 			       {r.save}
+			       <visible if={adding}>{r.cancelAdd}</visible>
 			       <visible if={selected.ID != ""}>{r.remove}</visible>
 		       </row>
 		       <r.confirm.View />
