@@ -260,7 +260,7 @@ function updateHint() {
 
 let submitting = false;
 async function submit(now) {
-  if ($("#run-btn").disabled || !$("#login").hidden || !$("#lightbox").hidden) return;
+  if ($("#run-btn").disabled || !$("#lightbox").hidden) return;
   submitting = true;
   updateHint();
   try {

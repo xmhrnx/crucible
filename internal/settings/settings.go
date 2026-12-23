@@ -47,7 +47,6 @@ type Settings struct {
 	// uses what was detected.
 	GPUMemoryGB float64 `json:"gpu_memory_gb,omitempty"`
 	// Web serves the app to browsers, on this computer or the network.
-	// Its password is in the system's credential store, not here.
 	Web Web `json:"web"`
 
 	path string

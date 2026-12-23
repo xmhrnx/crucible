@@ -27,11 +27,28 @@ const maxBody = 1 << 20
 func (s *Server) routes() http.Handler {
 	mux := http.NewServeMux()
 	assets, _ := fs.Sub(static, "static") // the embed always has it
-	mux.Handle("GET /", http.FileServerFS(assets))
+	files := http.FileServerFS(assets)
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		// The same URL can serve a different page after sign-in or logout.
+		w.Header().Set("Cache-Control", "no-store")
+		if !s.auth.allowed(r) {
+			switch r.URL.Path {
+			case "/", "/index.html":
+				http.ServeFileFS(w, r, assets, "login.html")
+				return
+			case "/login.js", "/app.css", "/icon.svg":
+				// Only the sign-in page's assets are public.
+			default:
+				writeError(w, http.StatusUnauthorized, errors.New("sign in first"))
+				return
+			}
+		}
+		files.ServeHTTP(w, r)
+	})
 
 	mux.HandleFunc("GET /api/auth", s.handleAuth)
 	mux.HandleFunc("POST /api/login", s.handleLogin)
-	mux.HandleFunc("POST /api/logout", s.handleLogout)
+	mux.Handle("POST /api/logout", s.guard(s.handleLogout))
 
 	api := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.guard(h)) }
 	api("GET /api/state", s.handleState)
@@ -162,6 +179,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, errors.New("streaming unsupported"))
 		return
 	}
+	changed := s.auth.changes()
 	ch, unsubscribe := s.hub.subscribe()
 	defer unsubscribe()
 	h := w.Header()
@@ -194,6 +212,11 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
+		case <-changed:
+			changed = s.auth.changes()
+			if !s.auth.allowed(r) || !s.auth.isRequired() {
+				return
+			}
 		case b := <-ch:
 			if !send(b) {
 				return
@@ -360,7 +383,13 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Cache-Control", "private, max-age=300")
+	// Recheck access before reusing a file fetched before protection
+	// was enabled. Signed-in media should not persist after logout.
+	if s.auth.isRequired() {
+		w.Header().Set("Cache-Control", "private, no-store")
+	} else {
+		w.Header().Set("Cache-Control", "private, no-cache")
+	}
 	if wq := r.URL.Query().Get("w"); wq != "" {
 		width, _ := strconv.Atoi(wq)
 		width = min(max(width, 64), 2048)

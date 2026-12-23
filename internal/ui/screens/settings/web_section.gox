@@ -19,8 +19,7 @@ type webSection struct {
 	enabled  *giode.SwitchElement
 	lan      *giode.SwitchElement
 	port     *giode.NumberInputElement
-	password *giode.InputElement
-	save     *giode.ButtonElement
+	password *webPassword
 	firewall *firewallRow
 	// portRev ignores port changes superseded within the debounce.
 	portRev   int
@@ -59,24 +58,15 @@ func newWebSection(s *store.Store) *webSection {
 		         step={1}
 		         onChange={w.changePort}
 	         />
-	w.password = <giode.Input.Text placeholder="New password" style={theme.Field(giode.Styles{Width: 220})} password={true} />
-	w.save = <components.NewButton
-		         kind={components.ButtonSecondary}
-		         label="Save"
-		         icon="lock"
-		         onClick={w.savePassword}
-	         />
+	w.password = <newWebPassword s={s} />
 	return w
 }
 
 func (w *webSection) View() giode.Element {
 	s, cfg := w.s, w.s.Settings.Web
 	urls, localOnly := w.addresses.urls(s.Web, time.Now())
-	pwDesc := "No password is set. Anyone who can reach the server can generate images or videos and see your outputs."
-	if s.HasWebPassword() {
-		pwDesc = "A password is set. Enter a new one to replace it, or save an empty field to remove it."
-	}
 	return <components.Section title="Web access" trailing={<w.links props={urls} />}>
+		       <w.password.View />
 		       <settingRow title="Web server" desc={w.status(urls, localOnly)} control={w.enabled} />
 		       <settingRow
 			       title="Allow other devices"
@@ -91,12 +81,6 @@ func (w *webSection) View() giode.Element {
 			       desc={fmt.Sprintf("The address ends in :%d. Change it if another program uses that port.", cfg.Port)}
 			       control={w.port}
 		       />
-		       <settingRow title="Password" desc={pwDesc}>
-			       <row style={{Gap: 8, Align: giode.AlignCenter}}>
-				       {w.password}
-				       {w.save}
-			       </row>
-		       </settingRow>
 	       </components.Section>
 }
 
@@ -171,19 +155,4 @@ func (w *webSection) changePort(v float64) {
 			s.ApplyWeb()
 		})
 	})
-}
-
-func (w *webSection) savePassword() {
-	s := w.s
-	pw := w.password.Text()
-	if err := s.SetWebPassword(pw); err != nil {
-		s.Error(err)
-		return
-	}
-	w.password.SetText("")
-	if strings.TrimSpace(pw) == "" {
-		s.Toast(giode.ToastWarning, "Password removed: anyone who can reach the server can use it")
-	} else {
-		s.Toast(giode.ToastSuccess, "Password set; browsers sign in again")
-	}
 }

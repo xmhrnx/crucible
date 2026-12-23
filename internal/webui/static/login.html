@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Sign in to Crucible</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/login.js" defer></script>
+</head>
+<body>
+<main class="login" id="login">
+  <form class="login-card" id="login-form" method="post">
+    <img src="/icon.svg" alt="" width="40" height="40">
+    <h1>Crucible</h1>
+    <label for="password">Enter your web access password</label>
+    <input type="password" id="password" placeholder="Password" autocomplete="current-password" required autofocus>
+    <button class="btn primary wide" type="submit">Sign in</button>
+    <p class="error" id="login-error" role="alert"></p>
+  </form>
+</main>
+</body>
+</html>

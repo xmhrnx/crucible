@@ -43,20 +43,31 @@ func (s *Store) NotifyWeb() {
 // HasWebPassword reports whether browsers must sign in.
 func (s *Store) HasWebPassword() bool { return s.Settings.Web.PasswordHash != "" }
 
-// SetWebPassword sets the password browsers sign in with ("" removes it).
-// Only a salted hash is saved. Browsers signed in with the old password
-// sign in again.
+// SetWebPassword preserves spaces in passwords. A blank edit must never
+// turn off protection, even if a browser is already connected.
 func (s *Store) SetWebPassword(pw string) error {
-	pw = strings.TrimSpace(pw)
-	hash := ""
-	if pw != "" {
-		var err error
-		if hash, err = webui.HashPassword(pw); err != nil {
-			return err
-		}
+	if strings.TrimSpace(pw) == "" {
+		return fmt.Errorf("enter a password")
 	}
+	hash, err := webui.HashPassword(pw)
+	if err != nil {
+		return err
+	}
+	return s.saveWebPasswordHash(hash)
+}
+
+// RemoveWebPassword allows access without signing in after confirmation.
+func (s *Store) RemoveWebPassword() error {
+	return s.saveWebPasswordHash("")
+}
+
+func (s *Store) saveWebPasswordHash(hash string) error {
+	previous := s.Settings.Web.PasswordHash
 	s.Settings.Web.PasswordHash = hash
-	s.SaveSettings()
+	if err := s.Settings.Save(); err != nil {
+		s.Settings.Web.PasswordHash = previous
+		return fmt.Errorf("saving web access settings: %w", err)
+	}
 	s.ApplyWeb()
 	return nil
 }

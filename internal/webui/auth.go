@@ -26,6 +26,7 @@ type authenticator struct {
 	mu       sync.Mutex
 	hash     string               // HashPassword's form; "" lets everyone in
 	sessions map[string]time.Time // token → expiry
+	changed  chan struct{}
 }
 
 // pbkdf2Iterations makes each guess cost tens of milliseconds.
@@ -65,7 +66,20 @@ func verifyPassword(hash, pw string) bool {
 }
 
 func newAuthenticator() *authenticator {
-	return &authenticator{sessions: map[string]time.Time{}}
+	return &authenticator{sessions: map[string]time.Time{}, changed: make(chan struct{})}
+}
+
+// changes wakes event streams immediately when access changes, even if
+// the queue is idle. Subscribe before checking the current session.
+func (a *authenticator) changes() <-chan struct{} {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.changed
+}
+
+func (a *authenticator) notifyLocked() {
+	close(a.changed)
+	a.changed = make(chan struct{})
 }
 
 func (a *authenticator) setHash(hash string) {
@@ -74,6 +88,7 @@ func (a *authenticator) setHash(hash string) {
 	if hash != a.hash {
 		clear(a.sessions)
 		a.hash = hash
+		a.notifyLocked()
 	}
 }
 
@@ -106,6 +121,7 @@ func (a *authenticator) signIn(pw string) (string, error) {
 	}
 	if len(a.sessions) >= maxSessions {
 		clear(a.sessions) // only a flood gets here; everyone signs in again
+		a.notifyLocked()
 	}
 	a.sessions[tok] = now.Add(sessionLife)
 	return tok, nil
@@ -114,7 +130,10 @@ func (a *authenticator) signIn(pw string) (string, error) {
 func (a *authenticator) drop(tok string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	delete(a.sessions, tok)
+	if _, ok := a.sessions[tok]; ok {
+		delete(a.sessions, tok)
+		a.notifyLocked()
+	}
 }
 
 // allowed reports whether a request may use the API.

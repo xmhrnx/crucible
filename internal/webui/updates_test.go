@@ -33,7 +33,7 @@ func TestCancelledBrowserRequestDoesNotQueueWork(t *testing.T) {
 }
 
 func TestStreamEndsAfterLogout(t *testing.T) {
-	ts, s, _ := newTest(t, "password")
+	ts, _, _ := newTest(t, "password")
 	c := client(t)
 	c.Timeout = 5 * time.Second
 	do(t, c, http.MethodPost, ts.URL+"/api/login", map[string]string{"password": "password"})
@@ -50,7 +50,6 @@ func TestStreamEndsAfterLogout(t *testing.T) {
 		t.Fatal(err)
 	}
 	do(t, c, http.MethodPost, ts.URL+"/api/logout", nil)
-	s.hub.broadcast([]byte("{}"))
 	if data, err := reader.ReadString('\n'); err != io.EOF || data != "" {
 		t.Fatalf("stream after logout: %q %v", data, err)
 	}

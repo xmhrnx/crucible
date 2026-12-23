@@ -223,9 +223,10 @@ details.advanced > div { display: flex; flex-direction: column; gap: 14px; }
 .lb-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
 
 /* Sign-in */
-.login { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--bg); padding: 16px; }
+.login { min-height: 100%; display: grid; place-items: center; padding: 16px; }
 .login-card { width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); text-align: center; }
-.login-card p { margin: 0; color: var(--muted); }
+.login-card input { font-size: 16px; }
+.login-card label, .login-card p { margin: 0; color: var(--muted); }
 .login-card .error { color: var(--danger); min-height: 1em; font-size: 13px; }
 
 /* Toasts */

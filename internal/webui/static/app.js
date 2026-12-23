@@ -30,7 +30,7 @@ async function api(path, { method = "GET", body, form, signal } = {}) {
   if (form) opts.body = form;
   else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
   const res = await fetch(path, opts);
-  if (res.status === 401 && path !== "/api/login") { showLogin(); throw new AuthError("sign in first"); }
+  if (res.status === 401) { showLogin(); throw new AuthError("sign in first"); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;
@@ -59,28 +59,21 @@ const S = {
 // ---------- sign-in ----------
 
 function showLogin() {
-  $("#login").hidden = false;
-  $("#password").focus();
+  events?.close();
+  document.body.hidden = true;
+  location.replace("/");
 }
-
-$("#login-form").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  $("#login-error").textContent = "";
-  try {
-    await api("/api/login", { method: "POST", body: { password: $("#password").value } });
-    $("#login").hidden = true;
-    $("#password").value = "";
-    start();
-  } catch (e) {
-    $("#login-error").textContent = e.message;
-  }
-});
 
 $("#signout").append(icon("lock"));
 $("#signout").addEventListener("click", async () => {
-  await api("/api/logout", { method: "POST" }).catch(() => {});
-  location.reload();
+  try {
+    await api("/api/logout", { method: "POST" });
+    showLogin();
+  } catch (e) { fail(e); }
 });
+
+// A page restored from the browser's back/forward cache may be signed out.
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
 // ---------- live state ----------
 
@@ -95,7 +88,9 @@ function connect() {
   events.onerror = async () => {
     // EventSource reconnects by itself; a 401 needs signing in.
     const a = await fetch("/api/auth").then((r) => r.json()).catch(() => null);
-    if (a && a.required && !a.signed_in) { events.close(); showLogin(); }
+    if (!a) return;
+    $("#signout").hidden = !a.required;
+    if (a.required && !a.signed_in) showLogin();
   };
 }
 

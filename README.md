@@ -257,13 +257,18 @@ folder can't be written to (the app says so).
 
 ### Web access
 
-Settings → Web access → **Web server** serves the app to browsers: generate with any model,
-follow the queue live, cancel jobs, browse outputs, reuse an output's settings or use it as the
-input image. It listens on port 7880 by default (change it under **Port**). With **Allow other
-devices** on, phones and other computers on the same network open the address Settings shows
-(`http://<this computer's address>:7880`); off, only this computer can connect. Set a
-**Password** before opening it to the network: it's stored as a salted hash in settings.json, and
-each browser signs in once. The server speaks plain HTTP, so use it on networks you trust.
+Open **Settings → Web access** in the desktop app. To protect the server, turn on
+**Require password**, enter the password twice and choose **Set password**. You can
+do this before enabling **Web server**. Each browser must sign in to generate,
+follow the queue, browse history or open files. Crucible saves only a salted password
+hash. **Change password** signs out all browsers. To remove protection, turn off
+**Require password** and confirm the removal.
+
+Turn on **Web server** and open the address shown in Settings. The default port is
+7880. With **Allow other devices** on, phones and other computers on the same network
+can connect. With it off, only this computer can connect. Use a trusted network.
+The server uses plain HTTP, so passwords and traffic are unencrypted in transit.
+
 **Remove all input files** cancels pending uploads and clears selected images, masks
 and per-image prompts. It keeps the main prompt, other settings, queued jobs and outputs.
 
