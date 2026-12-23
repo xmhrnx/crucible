@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"crucible/internal/discovery"
 )
 
 // DefaultPort is the port the server listens on unless Settings say
@@ -121,6 +123,9 @@ func (s *Server) Apply(cfg Config, enabled bool) error {
 		// registers the listener with srv. Always release the port.
 		_ = ln.Close()
 	}
+	if cfg.LAN {
+		go discovery.Advertise(ctx, cfg.Port, cfg.HTTPS, lanIPs)
+	}
 	go s.hub.run(ctx, s.buildState)
 	go func() {
 		var err error
@@ -129,6 +134,7 @@ func (s *Server) Apply(cfg Config, enabled bool) error {
 		} else {
 			err = srv.Serve(ln)
 		}
+		cancel()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.mu.Lock()
 			if s.srv == srv {

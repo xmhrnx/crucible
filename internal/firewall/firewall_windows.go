@@ -40,7 +40,7 @@ $profiles = @(Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object {
 @{ rules = $rules; networks = $networks; profiles = $profiles } | ConvertTo-Json -Compress -Depth 4`
 
 // allowScript removes the rules that block the program (and an older
-// rule of ours), then lets TCP connections in from the local subnet on
+// rule of ours), then lets web and mDNS requests in from the local subnet on
 // every network type, so a network marked Public works too while the
 // wider internet stays out. It runs elevated; errors go to $errFile.
 const allowScript = `$ErrorActionPreference = 'Stop'
@@ -52,6 +52,8 @@ try {
     Remove-NetFirewallRule
   New-NetFirewallRule -DisplayName $name -Description 'Lets devices on the local network open Crucible in a browser.' ` +
 	`-Direction Inbound -Action Allow -Program $exe -Protocol TCP -RemoteAddress LocalSubnet -Profile Any | Out-Null
+  New-NetFirewallRule -DisplayName $name -Description 'Lets nearby devices discover Crucible via mDNS.' ` +
+	`-Direction Inbound -Action Allow -Program $exe -Protocol UDP -LocalPort 5353 -RemoteAddress LocalSubnet -Profile Any | Out-Null
 } catch {
   $_.Exception.Message | Out-File -Encoding utf8 -LiteralPath $errFile
   exit 1

@@ -44,21 +44,29 @@ func readGraph(data []byte) (graph, error) {
 	return g, nil
 }
 
-func (c *Client) comfyModel(ctx context.Context, path string) error {
+func workflowData(path string) ([]byte, error) {
 	if path == "" {
-		return errors.New("choose an API workflow JSON file")
+		return nil, errors.New("choose an API workflow JSON file")
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, 8<<20+1))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(data) > 8<<20 {
-		return errors.New("workflow exceeds 8 MiB")
+		return nil, errors.New("workflow exceeds 8 MiB")
+	}
+	return data, nil
+}
+
+func (c *Client) comfyModel(ctx context.Context, path string) error {
+	data, err := workflowData(path)
+	if err != nil {
+		return err
 	}
 	g, err := readGraph(data)
 	if err != nil {

@@ -30,8 +30,14 @@ min_os = 15
 icon = "assets/mobile/ios.png"
 launch_image = "assets/mobile/launch.png"
 
+[ios.plist]
+NSBonjourServices = ["_crucible._tcp"]
+
 [ios.usage]
-local_network = "Connect to a Crucible or ComfyUI server you choose on your network."
+local_network = "Find nearby Crucible servers and connect to the model server you choose."
+
+[macos.plist]
+NSBonjourServices = ["_crucible._tcp"]
 
 [macos.usage]
 local_network = "Connect to your model servers and share Crucible with other devices on your network."

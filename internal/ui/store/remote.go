@@ -38,8 +38,6 @@ func (s *Store) Models() []*library.Entry {
 
 func (s *Store) UseRemote(c *remote.Client) {
 	s.Remote = c
-	s.Settings.Remote = c.Config()
-	s.SaveSettings()
 	first := c.Models[0]
 	for _, m := range c.Models {
 		if m.Problem == "" {

@@ -61,7 +61,8 @@ type Store struct {
 	Prompts PromptsTarget
 	// OnHistory runs when the History screen opens, with the selected
 	// manifest's id, so it shows that model's outputs.
-	OnHistory func(manifestID string)
+	OnHistory  func(manifestID string)
+	OnSettings func()
 
 	forms    map[string]*Form
 	scanning bool
@@ -133,6 +134,9 @@ func (s *Store) Go(sc Screen) {
 	}
 	if sc == ScreenEditor && s.Active != "" {
 		s.Editing = s.Active
+	}
+	if sc == ScreenSettings && sc != s.Screen && s.OnSettings != nil {
+		s.OnSettings()
 	}
 	if sc == ScreenHistory && sc != s.Screen && s.OnHistory != nil {
 		id := ""

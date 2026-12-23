@@ -73,7 +73,7 @@ func (w *webSection) View() giode.Element {
 		       <settingRow title="Web server" desc={w.status(urls, localOnly)} control={w.enabled} />
 		       <settingRow
 			       title="Allow other devices"
-			       desc="Phones, tablets and computers on this network can connect. Off: only browsers on this computer."
+			       desc="Nearby devices can discover and connect to this server. Turn off for access only on this computer."
 			       control={w.lan}
 		       />
 		       <visible if={cfg.Enabled && cfg.LAN}>

@@ -2,20 +2,18 @@ package components
 
 import (
 	"context"
-	"fmt"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"crucible/internal/remote"
-	"crucible/internal/settings"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 	"github.com/xmhrnx/giode/v2"
 )
 
 var providers = []struct{ id, name, base, hint string }{
-	{remote.Crucible, "Crucible", "", "On the other computer, turn on Web server and Allow other devices. Enter the address shown there."},
+	{remote.Crucible, "Crucible", "", "Choose a nearby server or enter its address. On the host, enable Web server and Allow other devices."},
 	{remote.Images, "OpenAI-compatible images", "https://api.openai.com/v1", "Enter model IDs separated by commas or leave blank to discover supported image models."},
 	{remote.Videos, "OpenAI-compatible video", "https://api.openai.com/v1", "Enter model IDs separated by commas or leave blank to discover Sora models."},
 	{remote.Comfy, "ComfyUI", "", "Choose a workflow saved with Export (API). Generation sends the workflow to this server."},
@@ -23,10 +21,18 @@ var providers = []struct{ id, name, base, hint string }{
 	{remote.Fal, "fal", "https://queue.fal.run", "Enter model IDs such as fal-ai/flux/schnell. fal validates them on the first generation."},
 }
 
-// RemoteSection is shared by desktop and mobile. Only public connection
-// details are saved. Editing the destination also clears the secret.
+// RemoteSection is shared by desktop and mobile. The secret field
+// is write-only. Selecting a profile never loads a key into the UI.
 type RemoteSection struct {
 	s                                    *store.Store
+	profiles                             remote.Profiles
+	saved                                *giode.SelectElement
+	name                                 *giode.InputElement
+	save, remove                         *giode.ButtonElement
+	confirm                              *ConfirmDialog
+	nearby                               *nearbyServers
+	busy                                 string
+	forget                               bool
 	provider                             *giode.SelectElement
 	index                                int
 	address, models, secret, certificate *giode.InputElement
@@ -36,20 +42,23 @@ type RemoteSection struct {
 }
 
 func NewRemoteSection(s *store.Store) *RemoteSection {
-	r := &RemoteSection{s: s}
-	cfg := s.Settings.Remote
+	r := &RemoteSection{s: s, profiles: remote.NewProfiles(s.Settings.WorkflowDir())}
+	r.nearby = <newNearbyServers s={s} selectURL={r.selectURL} />
+	s.OnSettings = r.nearby.refresh
+	r.saved = <giode.Input.Select style={theme.Field()} hoverColor={theme.Hover} options={r.names()} onChange={r.selectProfile} setSelected={0} />
+	r.name = <giode.Input.Text style={theme.Field()} placeholder="Connection name" />
+	r.save = <NewButton kind={ButtonSecondary} label="Save" icon="" onClick={r.saveProfile} />
+	r.confirm = <NewConfirmDialog />
+	r.remove = <NewButton kind={ButtonGhost} label="Delete" icon="trash" onClick={r.confirmDelete} />
 	var names []string
-	for i, p := range providers {
+	for _, p := range providers {
 		names = append(names, p.name)
-		if p.id == cfg.Provider {
-			r.index = i
-		}
 	}
 	r.provider = <giode.Input.Select style={theme.Field()} options={names} hoverColor={theme.Hover} onChange={r.choose} setSelected={r.index} />
 	r.secret = <giode.Input.Text style={theme.Field()} placeholder="Password or API key" password={true} />
-	r.certificate = <giode.Input.Text style={theme.Field(theme.Mono(12))} placeholder="Public certificate (PEM)" lines={2, 3} setText={cfg.Certificate} />
-	r.models = <giode.Input.Text style={theme.Field()} placeholder="Model IDs" setText={cfg.Models} />
-	r.address = <giode.Input.Text style={theme.Field()} placeholder="https://192.168.1.10:7880" setText={cfg.URL} onChange={func(string) { r.secret.SetText(""); r.certificate.SetText(""); r.message = "" }} />
+	r.certificate = <giode.Input.Text style={theme.Field(theme.Mono(12))} placeholder="Public certificate (PEM)" lines={2, 3} />
+	r.models = <giode.Input.Text style={theme.Field()} placeholder="Model IDs" />
+	r.address = <giode.Input.Text style={theme.Field()} placeholder="https://192.168.1.10:7880" onChange={r.addressChanged} />
 	r.connect = <NewButton kind={ButtonPrimary} label="Connect" icon="" onClick={r.start} />
 	r.disconnect = <NewButton kind={ButtonSecondary} label="Disconnect" icon="" onClick={s.Disconnect} />
 	r.cancel = <NewButton kind={ButtonGhost} label="Cancel" icon="" onClick={func() {
@@ -65,6 +74,9 @@ func NewRemoteSection(s *store.Store) *RemoteSection {
 			         }
 		         })
 	         }} />
+	if len(s.Settings.Remotes) > 0 {
+		r.selectProfile(1)
+	}
 	return r
 }
 
@@ -81,17 +93,21 @@ func (r *RemoteSection) choose(i int) {
 }
 
 func (r *RemoteSection) start() {
-	if r.stop != nil || r.s.Remote != nil {
+	if r.busy != "" || r.stop != nil || r.s.Remote != nil {
 		return
 	}
-	cfg := settings.Remote{Provider: providers[r.index].id, URL: r.address.Text(), Models: r.models.Text(), Certificate: r.certificate.Text()}
-	secret, workflow := r.secret.Text(), r.workflow
+	cfg, workflow := r.config(), r.workflow
+	credential := r.credential(cfg)
 	r.secret.SetText("")
 	r.message = ""
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	r.stop = cancel
 	go func() {
-		c, err := remote.Connect(ctx, cfg, secret, workflow)
+		key, err := credential()
+		var c *remote.Client
+		if err == nil && ctx.Err() == nil {
+			c, err = remote.Connect(ctx, cfg, key, workflow)
+		}
 		r.s.App.Post(func() {
 			defer cancel()
 			r.stop = nil
@@ -115,11 +131,16 @@ func (r *RemoteSection) start() {
 
 func (r *RemoteSection) View() giode.Element {
 	p := providers[r.index]
+	if r.busy != "" {
+		return <Section title="Remote models" trailing={nil}>
+			       <text style={theme.Caption()}>{r.busy}</text>
+		       </Section>
+	}
 	if c := r.s.Remote; c != nil {
 		busy := r.s.RemoteBusy()
 		r.disconnect.Disabled(busy)
 		return <Section title="Remote models" trailing={nil}>
-			       <text style={theme.Body()}>{fmt.Sprintf("%s · %d models", p.name, len(c.Models))}</text>
+			       <text style={theme.Body()}>{r.connectedLabel(c)}</text>
 			       <text style={theme.Caption()}>{c.Config().URL}</text>
 			       <visible if={busy}>
 				       <text style={theme.Caption()}>Finish or cancel remote jobs before disconnecting.</text>
@@ -133,8 +154,29 @@ func (r *RemoteSection) View() giode.Element {
 		       </Section>
 	}
 	local := p.id == remote.Crucible || p.id == remote.Comfy
+	selected := r.selected()
+	hasKey := selected.Credential && remote.SameServer(selected.Remote, r.config())
+	if selected.ID == "" {
+		r.save.Label("Save")
+	} else {
+		r.save.Label("Update")
+	}
 	return <Section title="Remote models" trailing={nil}>
+		       <visible if={len(r.s.Settings.Remotes) > 0}>
+			       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+				       <text style={theme.Caption()}>Saved connections</text>
+				       <Spacer />
+				       <visible if={selected.ID != ""}>
+					       <TextLink scope={r} key="add" label="New connection" onClick={func() { r.selectProfile(0) }} />
+				       </visible>
+			       </row>
+			       {r.saved}
+		       </visible>
+		       {r.name}
 		       {r.provider}
+		       <visible if={p.id == remote.Crucible}>
+			       <r.nearby.View />
+		       </visible>
 		       <text style={theme.Caption()}>{p.hint}</text>
 		       {r.address}
 		       <visible if={!local}>{r.models}</visible>
@@ -144,6 +186,21 @@ func (r *RemoteSection) View() giode.Element {
 				       <text style={theme.Caption()}>{filepath.Base(r.workflow)}</text>
 			       </visible>
 		       </visible>
+		       <visible if={selected.Credential && !hasKey}>
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>Server details changed. Updating replaces the saved credential. Enter a new one if required.</text>
+		       </visible>
+		       <visible if={hasKey}>
+			       <row style={{Width: -1, Gap: 8, Wrap: giode.WrapWrap}}>
+				       <visible if={!r.forget}>
+					       <text style={theme.Caption()}>Saved credential · leave blank to reuse</text>
+					       <TextLink scope={r} key="forget" label="Forget" onClick={func() { r.forget = true; r.secret.SetText("") }} />
+				       </visible>
+				       <visible if={r.forget}>
+					       <text style={theme.Caption()}>Choose Update to remove the credential.</text>
+					       <TextLink scope={r} key="undo" label="Undo" onClick={func() { r.forget = false }} />
+				       </visible>
+			       </row>
+		       </visible>
 		       {r.secret}
 		       <visible if={local && strings.HasPrefix(r.address.Text(), "https://")}>
 			       <text style={theme.Caption()}>For a self-signed server, paste its public certificate. In Crucible, use Copy certificate under Web access.</text>
@@ -152,10 +209,15 @@ func (r *RemoteSection) View() giode.Element {
 		       <visible if={strings.HasPrefix(r.address.Text(), "http://")}>
 			       <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>HTTP sends passwords and files unencrypted. Use HTTPS on shared networks.</text>
 		       </visible>
-		       <text style={theme.Caption()}>Credentials last for this session. Generating sends prompts and selected files to this server. Cloud charges may apply.</text>
+		       <text style={theme.Caption()}>Save keeps passwords and API keys in device secure storage. Connect starts a session. Generation sends prompts and selected files to this server and may incur charges.</text>
 		       <visible if={r.message != ""}>
 			       <text style={{FontSize: theme.SizeSM, Color: theme.Danger}}>{r.message}</text>
 		       </visible>
-		       {r.connect}
+		       <row style={{Width: -1, Wrap: giode.WrapWrap, Gap: 8}}>
+			       {r.connect}
+			       {r.save}
+			       <visible if={selected.ID != ""}>{r.remove}</visible>
+		       </row>
+		       <r.confirm.View />
 	       </Section>
 }

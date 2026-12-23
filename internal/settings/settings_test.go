@@ -27,3 +27,26 @@ func TestMigrateLeavesAppBundle(t *testing.T) {
 		t.Fatalf("manifest not copied: %v", err)
 	}
 }
+
+func TestRemoteMigrationAndUpdate(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"remote":{"provider":"images","url":"https://example.org/v1","models":"image-model"}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := LoadMobile(dir)
+	if err != nil || len(s.Remotes) != 1 || s.Remote.URL != "" || s.Remotes[0].Credential || s.Remotes[0].Models != "image-model" {
+		t.Fatal("legacy migration failed", err)
+	}
+	p := s.Remotes[0]
+	p.Name = "Cloud"
+	if err := s.ReplaceRemote(p.ID, p); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReplaceRemote("", RemoteProfile{ID: "another", Name: "cloud"}); err == nil {
+		t.Fatal("duplicate name accepted")
+	}
+	s, err = LoadMobile(dir)
+	if err != nil || len(s.Remotes) != 1 || s.Remotes[0] != p {
+		t.Fatal("saved edit lost", err)
+	}
+}

@@ -258,15 +258,23 @@ folder can't be written to (the app says so).
 ### Remote models
 
 On desktop, Android, iPhone or iPad, open **Settings → Remote models** and
-choose a provider. Connect to one server at a time. Its models appear alongside
+choose a provider. Save as many connections as you need and connect to one at a time. Its models appear alongside
 local models with a **Remote** label. Pick one in **Models**, fill in the usual
 Create form and generate. You can switch back to a local model while connected.
 
 To use another computer running Crucible on your network, follow these steps.
 
 1. On the computer with the GPU, open **Settings → Web access**. Enable **Require password**, **Use HTTPS**, **Allow other devices** and **Web server**. Download the models you want to use there.
-2. On the other device, select **Crucible** in **Remote models**. Enter the host’s LAN address, including the scheme and port, and the web password. For the built-in HTTPS server, use **Copy certificate** on the host and transfer that public certificate over a trusted channel. Paste it into the certificate field.
-3. Choose **Connect**. The host supplies the models, controls, presets and available LoRAs. Selected media and masks upload when a job runs, with a 64 MiB limit per input. The host keeps its own copy of the outputs.
+2. On the other device, open **Settings → Remote models** and select **Crucible**. Choose the host’s address under **Nearby Crucible servers** or enter it manually, including the scheme and port. Enter the web password. For the built-in HTTPS server, use **Copy certificate** on the host and transfer that public certificate over a trusted channel. Paste it into the certificate field.
+3. Enter a name and choose **Save** to reuse this connection. Choose **Connect** to start the session. The host supplies the models, controls, presets and available LoRAs. Selected media and masks upload when a job runs, with a 64 MiB limit per input. The host keeps its own copy of the outputs.
+
+Opening Settings automatically looks for Crucible servers on the local network.
+**Refresh** repeats the search. The host advertises its address, port and protocol
+over mDNS (UDP 5353) while both **Web server** and **Allow other devices** are on.
+Discovery fills in an address only. Verify the server and certificate before
+entering a password. Use HTTPS to prevent passwords traveling in plain text.
+If your router filters multicast or your host runs an older version of Crucible,
+you can still enter the address yourself.
 
 Other options use your own account or server. Enter a base URL and the API key
 if required. Never put credentials in the URL, workflow or extra model inputs.
@@ -284,8 +292,24 @@ and additional JSON inputs. Reference images use data URLs with an 8 MiB file
 limit. Model-specific limits may be lower. The client saves PNG images and MP4
 videos in local History. Reconnect to the same model before reusing parameters.
 
-Crucible remembers the last endpoint, model IDs and public certificate. Passwords
-and API keys stay in memory for the session. Connecting does not start generation.
+#### Saved connections
+
+Choose **New connection** from the saved connections list to add another server.
+To reconnect, select its name and choose **Connect**. Disconnect before switching.
+To edit a profile, select it and choose **Update** after making changes. Leave the
+credential blank to keep it, type a replacement to update it, or choose **Forget**
+and **Update** to remove it. Changing the address, provider or trusted certificate
+requires re-entering the credential. **Delete** removes the saved profile,
+credential and private workflow copy. Generated files stay in History.
+
+Crucible saves names, addresses, model IDs and public certificates in settings
+and keeps a private copy of each saved ComfyUI workflow. Passwords and API keys
+use the device credential store through Giode, including Keychain on Apple
+devices, Android Keystore, Windows DPAPI and Linux Secret Service. If the store
+is unavailable, unlock it or use **Connect** without saving. A connection from
+an earlier release keeps its public details. Enter its password once and choose **Update**.
+
+Connecting does not start generation.
 Running a remote job sends prompts, selected files and model settings to that
 server. A cloud service may charge for the job. Keep the app open until results
 arrive. Cancel stops local waiting and requests cancellation where supported.
@@ -323,8 +347,8 @@ Browsers only get files the app handed them (outputs and their own uploads), nev
 On Windows, Windows Firewall blocks other devices until Crucible is allowed. Settings → Web access
 shows whether it is and has an **Allow** button: Windows asks for permission, then Crucible
 removes the rules that block it (made when the "Allow access" prompt was answered with Cancel) and
-adds one, "Crucible web access", that lets in TCP connections from the local subnet on any network
-type, Public included. Another security program with its own firewall needs the same.
+adds rules for web access over TCP and discovery over UDP port 5353 from the local subnet
+on any network type, Public included. Another firewall may also need to allow mDNS.
 
 ### MCP
 

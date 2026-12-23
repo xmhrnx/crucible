@@ -3,6 +3,7 @@
 package settings
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"os"
@@ -47,13 +48,24 @@ type Settings struct {
 	// uses what was detected.
 	GPUMemoryGB float64 `json:"gpu_memory_gb,omitempty"`
 	// Web serves the app to browsers, on this computer or the network.
-	Web    Web    `json:"web"`
-	Remote Remote `json:"remote,omitzero"`
+	Web     Web             `json:"web"`
+	Remote  Remote          `json:"remote,omitzero"` // legacy single endpoint
+	Remotes []RemoteProfile `json:"remotes,omitempty"`
 
 	path string
 }
 
-// Remote remembers connection details. Passwords and API keys stay in memory.
+// RemoteProfile contains no passwords or API keys. Workflow is a basename
+// inside this profile's private directory, including on mobile.
+type RemoteProfile struct {
+	Remote
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Credential bool   `json:"credential,omitempty"`
+	Workflow   string `json:"workflow,omitempty"`
+}
+
+// Remote holds public endpoint details.
 type Remote struct {
 	Provider    string `json:"provider"`
 	URL         string `json:"url"`
@@ -197,6 +209,12 @@ func load(dir string, s *Settings) (*Settings, error) {
 // earlier versions used) to the data folder, copying any manifests that
 // are still there.
 func (s *Settings) migrate() {
+	if s.Remote.URL != "" {
+		if len(s.Remotes) == 0 {
+			s.Remotes = []RemoteProfile{{ID: rand.Text(), Name: s.Remote.URL, Remote: s.Remote}}
+		}
+		s.Remote = Remote{}
+	}
 	if s.ModelsFolder == "" {
 		s.ModelsFolder = DefaultModelsDir()
 	}

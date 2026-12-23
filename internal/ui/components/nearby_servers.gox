@@ -1,0 +1,70 @@
+package components
+
+import (
+	"context"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/discovery"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+type nearbyServers struct {
+	s         *store.Store
+	selectURL func(string)
+	searching bool
+	servers   []discovery.Server
+	message   string
+}
+
+func newNearbyServers(s *store.Store, selectURL func(string)) *nearbyServers {
+	return &nearbyServers{s: s, selectURL: selectURL}
+}
+
+func (n *nearbyServers) refresh() {
+	if n.searching {
+		return
+	}
+	n.searching = true
+	n.message = ""
+	n.servers = nil
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+		defer cancel()
+		err := discovery.Browse(ctx, func(server discovery.Server) {
+			n.s.App.Post(func() { n.servers = append(n.servers, server) })
+		})
+		n.s.App.Post(func() {
+			n.searching = false
+			if err != nil {
+				n.message = "Discovery unavailable. Check local network access or enter the address below."
+			} else if len(n.servers) == 0 {
+				n.message = "No nearby servers found. You can enter an address below."
+			}
+		})
+	}()
+}
+
+func (n *nearbyServers) View() giode.Element {
+	var servers []giode.Element
+	for _, server := range n.servers {
+		servers = append(servers, <TextLink scope={n} key={server.URL} label={server.URL} onClick={func() { n.selectURL(server.URL) }} />)
+	}
+	return <stack style={{Width: -1, Gap: 6}}>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter}}>
+			       <text style={theme.Caption()}>Nearby Crucible servers</text>
+			       <visible if={n.searching}>
+				       <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+			       </visible>
+			       <visible if={!n.searching}>
+				       <TextLink scope={n} key="refresh" label="Refresh" onClick={n.refresh} />
+			       </visible>
+		       </row>
+		       {...servers}
+		       <visible if={n.message != ""}>
+			       <text style={theme.Caption()}>{n.message}</text>
+		       </visible>
+	       </stack>
+}

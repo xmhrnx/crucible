@@ -84,7 +84,7 @@ func (f *firewallRow) View() giode.Element {
 	if !firewall.Supported {
 		return nil
 	}
-	const scope = " Allow asks Windows for permission, then lets in devices on the local network only."
+	const scope = " Allow asks Windows to permit web access and discovery from the local network only."
 	var desc string
 	control := giode.Element(f.allow)
 	switch {

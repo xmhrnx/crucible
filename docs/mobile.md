@@ -11,7 +11,7 @@ These are build targets. Available memory, storage and heat limits determine whi
 
 ## Use another computer or a cloud service
 
-Open **Settings → Remote models** to [connect to a desktop running Crucible, ComfyUI or a cloud provider](../README.md#remote-models). Allow local network access when prompted. You can generate images and videos without downloading the model to your device. Keep Crucible open while it waits for results. Tap **Share or save** to export a finished image or video.
+Open **Settings → Remote models** to [connect to a desktop running Crucible, ComfyUI or a cloud provider](../README.md#remote-models). Allow local network access when prompted. Choose a nearby Crucible address or enter your own. Name the connection and tap **Save** to store the credential on your device. You can select a saved connection and tap **Connect** next time. You can generate images and videos without downloading the model to your device. Keep Crucible open while it waits for results. Tap **Share or save** to export a finished image or video.
 
 ## Try it
 

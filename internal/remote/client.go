@@ -43,9 +43,7 @@ type Client struct {
 	Models []*Model
 }
 
-// Connect validates the endpoint and authenticates without sending any
-// prompts or starting a potentially billable generation.
-func Connect(ctx context.Context, cfg settings.Remote, secret, workflow string) (*Client, error) {
+func newClient(cfg settings.Remote) (*Client, error) {
 	cfg.URL = strings.TrimRight(strings.TrimSpace(cfg.URL), "/")
 	u, err := url.Parse(cfg.URL)
 	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
@@ -76,6 +74,16 @@ func Connect(ctx context.Context, cfg settings.Remote, secret, workflow string) 
 	}
 	jar, _ := cookiejar.New(nil)
 	c := &Client{cfg: cfg, http: &http.Client{Transport: tr, Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return c, nil
+}
+
+// Connect validates the endpoint and authenticates without sending any
+// prompts or starting a potentially billable generation.
+func Connect(ctx context.Context, cfg settings.Remote, secret, workflow string) (*Client, error) {
+	c, err := newClient(cfg)
+	if err != nil {
+		return nil, err
+	}
 	switch cfg.Provider {
 	case Crucible:
 		err = c.discover(ctx, secret)
