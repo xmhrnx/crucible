@@ -13,6 +13,10 @@ import (
 // badge and a valid/broken dot. Right-click opens its actions.
 func ManifestItem(s *store.Store, e *library.Entry, menu *ManifestMenu) giode.Element {
 	path := e.Doc.Path
+	title, connection := e.Name(), ""
+	if model := s.RemoteModel(path); model != nil {
+		title, connection = model.Title, model.Connection().Name
+	}
 	selected := s.Active == path
 	loaded := s.Runner.Loaded != nil && s.Runner.Loaded.ManifestPath == path
 	el := <components.Clickable
@@ -58,7 +62,10 @@ func ManifestItem(s *store.Store, e *library.Entry, menu *ManifestMenu) giode.El
 				             <components.StatusDot color={dot} />
 				             <stack style={{FlexGrow: 1, Gap: 5}}>
 					             <text style={{FontSize: theme.SizeBase, FontWeight: giode.FontWeightMedium, Color: theme.Text,
-						             MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{e.Name()}</text>
+						             MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{title}</text>
+					             <visible if={connection != ""}>
+						             <text style={{FontSize: theme.SizeXS, Color: theme.Primary, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}}>{"Remote · " + connection}</text>
+					             </visible>
 					             <row style={{Gap: 4}}>
 						             <components.ArchBadge arch={e.Arch()} />
 						             <visible if={loaded}>

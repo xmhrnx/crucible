@@ -8,6 +8,7 @@ import (
 
 	"crucible/internal/engine"
 	"crucible/internal/jobs"
+	"crucible/internal/remote"
 )
 
 // RestoreFromPNG reads the job record in an output PNG and puts its
@@ -18,7 +19,7 @@ func (s *Store) RestoreFromPNG(path string) error {
 		return err
 	}
 	// Embedded metadata is untrusted. Never let a dropped PNG select files for upload.
-	if m := s.RemoteModel(rec.ManifestPath); m != nil {
+	if m := s.recordModel(rec.ManifestPath); m != nil {
 		for _, in := range m.Entry.Doc.Manifest.Inputs {
 			switch in.Type {
 			case "image", "audio", "video", "mask":
@@ -42,13 +43,35 @@ func (s *Store) RestoreRecord(rec jobs.Record) error {
 	return nil
 }
 
+// Before named sessions, history identified only the server and model.
+// Resolve those records only if exactly one connected account matches.
+func (s *Store) recordModel(path string) *remote.Model {
+	if m := s.RemoteModel(path); m != nil || !strings.HasPrefix(path, "remote://") {
+		return m
+	}
+	var match *remote.Model
+	for _, m := range s.remoteModels {
+		if m.LegacyPath == path {
+			if match != nil {
+				return nil
+			}
+			match = m
+		}
+	}
+	return match
+}
+
 // RecordForm builds a separate form for replay. Running an old job should
 // not change the model, prompt or settings the user is currently editing.
 func (s *Store) RecordForm(rec jobs.Record) (*Form, error) {
-	e := s.Entry(rec.ManifestPath)
-	if strings.HasPrefix(rec.ManifestPath, "remote://") && e == nil {
-		return nil, fmt.Errorf("reconnect to the remote model in Settings first")
+	if strings.HasPrefix(rec.ManifestPath, "remote://") {
+		m := s.recordModel(rec.ManifestPath)
+		if m == nil {
+			return nil, fmt.Errorf("connect to the matching remote model in Settings first")
+		}
+		rec.ManifestPath = m.Entry.Doc.Path
 	}
+	e := s.Entry(rec.ManifestPath)
 	if e == nil {
 		for _, x := range s.Entries {
 			if x.Doc.Manifest != nil && x.Doc.Manifest.ID == rec.ManifestID {

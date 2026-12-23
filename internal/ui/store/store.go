@@ -37,8 +37,9 @@ type Store struct {
 	// HW is the machine's graphics hardware and memory.
 	HW hwinfo.Info
 	// Web serves the app to browsers (nil until StartWeb).
-	Web    *webui.Server
-	Remote *remote.Client
+	Web          *webui.Server
+	Connections  []*remote.Client
+	remoteModels map[string]*remote.Model
 
 	FlushEditor func() error
 	Screen      Screen

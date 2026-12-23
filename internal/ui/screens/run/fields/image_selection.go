@@ -87,12 +87,44 @@ func (f *imageField) addPaths(paths []string) {
 	if v.Mode == engine.ModeSingle {
 		v.Paths = nil
 	}
+	if n := f.limitFor(v.Mode); v.Mode == engine.ModeMultiRef && len(v.Paths)+len(ok) > n {
+		ok = ok[:max(0, n-len(v.Paths))]
+		f.c.S.Toast(giode.ToastWarning, "Reference limit reached. Use Replace to change an image.")
+		if len(ok) == 0 {
+			return
+		}
+	}
 	v.Paths = append(v.Paths, ok...)
 	if n := f.limitFor(v.Mode); len(v.Paths) > n {
 		v.Paths = v.Paths[len(v.Paths)-n:]
 	}
 	f.set(v)
 	f.syncMode()
+}
+
+func (f *imageField) chooseReplacement(index int) {
+	// The system picker returns asynchronously. Ignore its result if the
+	// form or reference order has changed while it was open.
+	before, rev := slices.Clone(f.value().Paths), f.c.F.Rev
+	f.c.S.PickFiles(jobsImageTypes(), false, func(paths []string) {
+		if len(paths) == 1 && rev == f.c.F.Rev && slices.Equal(before, f.value().Paths) {
+			f.replaceReference(index, paths[0])
+		}
+	})
+}
+
+func (f *imageField) replaceReference(index int, path string) {
+	v := f.value()
+	if v.Mode != engine.ModeMultiRef || index < 0 || index >= len(v.Paths) || path == "" {
+		return
+	}
+	if !jobs.IsImage(path) {
+		f.c.S.Toast(giode.ToastWarning, "Choose a PNG, JPEG or WebP image")
+		return
+	}
+	v.Paths = slices.Clone(v.Paths)
+	v.Paths[index] = path
+	f.set(v)
 }
 
 func (f *imageField) remove(i int) {

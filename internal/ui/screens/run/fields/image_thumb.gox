@@ -5,40 +5,67 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
+	"crucible/internal/engine"
 	"crucible/internal/ui/components"
-	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
 )
 
-// imageThumb is a small square preview of an input image with a remove
-// button on hover and its file name under it.
-func imageThumb(s *store.Store, path string, index int, onRemove func()) giode.Element {
+// Key actions by field and slot because the same image can appear twice.
+func imageThumb(f *imageField, path string, index int) giode.Element {
+	s := f.c.S
 	img := s.Images.Thumb(path, 256)
-	return <components.Clickable
-		       scope="imgthumb"
-		       key={path}
-		       onClick={func(giode.ClickEvent) { onRemove() }}
-		       render={func(ps giode.PressState) giode.Element {
-			       overlay := <components.Hidden />
-			       if ps.Hovered || s.Mobile {
-				       overlay = <box style={{Position: giode.PositionAbsolute, Top: 4, Right: 4, Width: 20, Height: 20, BorderRadius: 99,
-					                 Background: "#000000cc", Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
-					                 <theme.Icon name="x" size={12} color="#ffffff" />
-				                 </box>
-			       }
-			       badge := <box style={{Position: giode.PositionAbsolute, Top: 4, Left: 4, Padding: giode.SymmetricInset(5, 1),
-				                BorderRadius: 4, Background: "#000000aa"}}>
-				                <text style={{FontSize: theme.SizeXS, Color: "#ffffff", FontWeight: giode.FontWeightSemiBold}}>{itoa(index + 1)}</text>
-			                </box>
-			       return <stack style={{Width: 84, Gap: 4}}>
-				              <box style={{Width: 84, Height: 84, BorderRadius: theme.RadiusMD, Overflow: giode.OverflowHidden,
-					              Background: theme.Sunken, BorderColor: theme.Border, BorderWidth: 1}}>
-					              <components.ImageFrame img={img} loading={img == nil} />
-					              {badge}
-					              {overlay}
-				              </box>
-				              <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis, MaxWidth: 84}}>{filepath.Base(path)}</text>
-			              </stack>
-		       }}
-	       />
+	ref := f.value().Mode == engine.ModeMultiRef
+	number := itoa(index + 1)
+	preview := <components.Clickable scope={f} key={index} onClick={func(giode.ClickEvent) {
+		           if ref {
+			           f.chooseReplacement(index)
+		           } else {
+			           f.remove(index)
+		           }
+	           }} render={func(ps giode.PressState) giode.Element {
+		           color := giode.Color("#000000cc")
+		           if ps.Hovered {
+			           color = theme.Primary
+		           }
+		           return <box style={{Width: 84, Height: 84, BorderRadius: theme.RadiusMD, Overflow: giode.OverflowHidden, Background: theme.Sunken, BorderColor: theme.Border, BorderWidth: 1}}>
+			                  <components.ImageFrame img={img} loading={img == nil} />
+			                  <box style={{Position: giode.PositionAbsolute, Top: 4, Left: 4, Padding: giode.SymmetricInset(5, 1), BorderRadius: 4, Background: "#000000aa"}}>
+				                  <text style={{FontSize: theme.SizeXS, Color: "#ffffff", FontWeight: giode.FontWeightSemiBold}}>{number}</text>
+			                  </box>
+			                  <visible if={ref}>
+				                  <box style={{Position: giode.PositionAbsolute, Bottom: 0, Left: 0, Width: 84, Height: 24, Background: color, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+					                  <text style={{FontSize: theme.SizeSM, Color: "#ffffff", FontWeight: giode.FontWeightMedium}}>Replace</text>
+				                  </box>
+			                  </visible>
+			                  <visible if={!ref && (ps.Hovered || s.Mobile)}>
+				                  <box style={{Position: giode.PositionAbsolute, Top: 4, Right: 4, Width: 20, Height: 20, BorderRadius: 99, Background: "#000000cc", Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+					                  <theme.Icon name="x" size={12} color="#ffffff" />
+				                  </box>
+			                  </visible>
+		                  </box>
+	           }} />
+	var remove giode.Element
+	if ref {
+		preview.Label("Replace reference " + number)
+		x := <components.Clickable scope={f} key={"remove-" + number} onClick={func(giode.ClickEvent) { f.remove(index) }} render={func(ps giode.PressState) giode.Element {
+			     bg := giode.Color("#000000cc")
+			     if ps.Hovered {
+				     bg = theme.Danger
+			     }
+			     return <box style={{Width: 28, Height: 28, BorderRadius: 99, Background: bg, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+				            <theme.Icon name="x" size={14} color="#ffffff" />
+			            </box>
+		     }} />
+		x.Label("Remove reference " + number)
+		remove = <box style={{Position: giode.PositionAbsolute, Right: 3, Top: 3}}>{x}</box>
+	} else {
+		preview.Label("Remove image " + number)
+	}
+	return <stack style={{Width: 84, Gap: 4}}>
+		       <box style={{Width: 84, Height: 84}}>
+			       {preview}
+			       {remove}
+		       </box>
+		       <text style={{FontSize: theme.SizeXS, Color: theme.Muted, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis, MaxWidth: 84}}>{filepath.Base(path)}</text>
+	       </stack>
 }

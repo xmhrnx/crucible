@@ -91,13 +91,27 @@ func TestDesktopScreens(t *testing.T) {
 	check(store.ScreenSettings, "Connect")
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, `{"data":[{"id":"gpt-image-1"}]}`) }))
 	defer ts.Close()
-	c, err := remote.Connect(t.Context(), settings.Remote{Provider: remote.Images, URL: ts.URL}, "", "")
+	c, err := remote.Connect(t.Context(), "Studio", settings.Remote{Provider: remote.Images, URL: ts.URL}, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	s.Remote = c
-	s.Active = c.Models[0].Entry.Doc.Path
+	if err := s.UseRemote(c); err != nil {
+		t.Fatal(err)
+	}
+	second, err := remote.Connect(t.Context(), "Office", c.Config(), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	if err := s.UseRemote(second); err != nil {
+		t.Fatal(err)
+	}
+	check(store.ScreenRun, "Remote · Studio")
+	check(store.ScreenRun, "Remote · Office")
+	if len(s.Models()) != 4 || s.Active != c.Models[0].Entry.Doc.Path {
+		t.Fatal("adding a second connection changed the first selection")
+	}
 	if labels := renderScreen(root, store.ScreenRun); !slices.Contains(labels, "Generate") || slices.Contains(labels, "Save as preset") || slices.Contains(labels, "Edit manifest") {
 		t.Fatalf("remote actions: %v", labels)
 	}

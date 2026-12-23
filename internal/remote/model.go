@@ -19,28 +19,39 @@ import (
 )
 
 type Model struct {
-	client   *Client
-	workflow []byte
-	id       string
-	Entry    *library.Entry
-	Problem  string
-	Defaults jobs.Values
+	client     *Client
+	workflow   []byte
+	id         string
+	Title      string
+	LegacyPath string
+	Entry      *library.Entry
+	Problem    string
+	Defaults   jobs.Values
 }
 
 var safeID = regexp.MustCompile(`^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}$`)
 
+func (m *Model) Connection() *Client { return m.client }
+
 func (c *Client) addModel(id, problem string, m *manifest.Manifest, vals jobs.Values) {
-	sum := sha256.Sum256([]byte(c.cfg.Provider + "\n" + c.cfg.URL + "\n" + id))
+	// Accounts can share a provider, endpoint and model. Keep each named
+	// connection's form and history stable regardless of connection order.
+	legacy := sha256.Sum256([]byte(c.cfg.Provider + "\n" + c.cfg.URL + "\n" + id))
+	sum := sha256.Sum256(append(legacy[:], c.Name...))
 	m.ID = fmt.Sprintf("remote-%x", sum[:12])
 	m.Backend = "remote"
-	m.Name = "Remote · " + m.Name
+	title := m.Name
+	m.Name = c.Name + " · " + title
 	m.Description = strings.TrimSpace(c.cfg.URL + "\n" + m.Description)
 	raw, _ := json.Marshal(m)
 	entry := &library.Entry{Doc: &manifest.Doc{Manifest: m, Path: "remote://" + m.ID, Raw: raw}, Checked: true}
 	if vals == nil {
 		vals = jobs.Defaults(m)
 	}
-	c.Models = append(c.Models, &Model{client: c, id: id, Entry: entry, Problem: problem, Defaults: vals})
+	c.Models = append(c.Models, &Model{
+		client: c, id: id, Title: title, LegacyPath: fmt.Sprintf("remote://remote-%x", legacy[:12]),
+		Entry: entry, Problem: problem, Defaults: vals,
+	})
 }
 
 func (c *Client) discover(ctx context.Context, password string) error {

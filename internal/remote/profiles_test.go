@@ -141,7 +141,7 @@ func TestSavedCrucibleReconnect(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		c, err := Connect(t.Context(), p.Remote, secret, "")
+		c, err := Connect(t.Context(), p.Name, p.Remote, secret, "")
 		if err != nil {
 			t.Fatal(err)
 		}

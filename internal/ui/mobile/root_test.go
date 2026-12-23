@@ -108,11 +108,13 @@ func TestMobileScreens(t *testing.T) {
 	local := s.Active
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, `{"data":[{"id":"sora-2"}]}`) }))
 	defer ts.Close()
-	c, err := remote.Connect(t.Context(), settings.Remote{Provider: remote.Videos, URL: ts.URL}, "session-key", "")
+	c, err := remote.Connect(t.Context(), "Studio", settings.Remote{Provider: remote.Videos, URL: ts.URL}, "session-key", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.UseRemote(c)
+	if err := s.UseRemote(c); err != nil {
+		t.Fatal(err)
+	}
 	if !s.ActiveForm().IsRemote() || len(s.Models()) != 3 || s.Settings.LastManifest != local {
 		t.Fatal("remote models replaced local state")
 	}
@@ -129,7 +131,27 @@ func TestMobileScreens(t *testing.T) {
 			t.Errorf("%v remote video unavailable %v", size, labels)
 		}
 	}
-	s.Disconnect()
+	office, err := remote.Connect(t.Context(), "Office", c.Config(), "other-key", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UseRemote(office); err != nil {
+		t.Fatal(err)
+	}
+	s.Go(store.ScreenModels)
+	elements.BeginFrame()
+	elements.BeginSemantics()
+	r.View().Layout(layout.Context{Ops: new(op.Ops), Now: time.Now(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(320, 844))})
+	var models []string
+	for _, n := range elements.EndSemantics() {
+		models = append(models, n.Label)
+	}
+	elements.EndFrame()
+	if !slices.Contains(models, "Remote · Office") || !slices.Contains(models, "Remote · Studio") {
+		t.Fatalf("missing connections: %v", models)
+	}
+	s.Disconnect(office)
+	s.Disconnect(c)
 	if s.Active != local || s.ActiveForm().IsRemote() || len(s.Models()) != 2 {
 		t.Fatal("disconnect did not restore local selection")
 	}

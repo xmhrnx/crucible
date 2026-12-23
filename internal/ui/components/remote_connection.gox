@@ -1,0 +1,37 @@
+package components
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/remote"
+	"crucible/internal/ui/store"
+	"crucible/internal/ui/theme"
+)
+
+// Each session owns its disconnect control, independent of the profile editor.
+func remoteConnection(s *store.Store, c *remote.Client) giode.Element {
+	disconnect := giode.Keyed("disconnect", c, func() *giode.ButtonElement {
+		return <NewButton kind={ButtonSecondary} label="Disconnect" icon="" onClick={func() { giode.AfterLayout(func() { s.Disconnect(c) }) }} />
+	})
+	busy := s.RemoteBusy(c)
+	disconnect.Disabled(busy)
+	count := fmt.Sprintf("%d models", len(c.Models))
+	if len(c.Models) == 1 {
+		count = "1 model"
+	}
+	return <stack style={{Width: -1, Gap: 4}}>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+			       <StatusDot color={theme.Success} />
+			       <text style={theme.Body()}>{c.Name}</text>
+			       <text style={theme.Caption()}>{count}</text>
+			       <Spacer />
+			       {disconnect}
+		       </row>
+		       <text style={theme.Caption()}>{c.Config().URL}</text>
+		       <visible if={busy}>
+			       <text style={theme.Caption()}>Finish or cancel jobs on this connection before disconnecting it.</text>
+		       </visible>
+	       </stack>
+}

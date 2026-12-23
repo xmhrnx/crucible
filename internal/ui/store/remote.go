@@ -2,82 +2,107 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/xmhrnx/giode/v2"
 
+	"crucible/internal/jobs"
 	"crucible/internal/library"
 	"crucible/internal/remote"
 )
 
-// Remote entries belong to this native session only. Keep the filesystem
-// watcher, manifest editor and web server limited to the local library.
-func (s *Store) RemoteModel(path string) *remote.Model {
-	if s.Remote != nil && strings.HasPrefix(path, "remote://") {
-		for _, m := range s.Remote.Models {
-			if m.Entry.Doc.Path == path {
-				return m
-			}
-		}
-	}
-	return nil
-}
+// Remote models stay out of the filesystem watcher, editor and web server.
+func (s *Store) RemoteModel(path string) *remote.Model { return s.remoteModels[path] }
 
 func (s *Store) Models() []*library.Entry {
-	if s.Remote == nil {
+	if len(s.Connections) == 0 {
 		return s.Entries
 	}
-	out := make([]*library.Entry, 0, len(s.Remote.Models)+len(s.Entries))
-	for _, m := range s.Remote.Models {
-		out = append(out, m.Entry)
+	out := make([]*library.Entry, 0, len(s.remoteModels)+len(s.Entries))
+	for _, c := range s.Connections {
+		for _, m := range c.Models {
+			out = append(out, m.Entry)
+		}
 	}
 	return append(out, s.Entries...)
 }
 
-func (s *Store) UseRemote(c *remote.Client) {
-	s.Remote = c
-	first := c.Models[0]
+func (s *Store) Connected(name string) bool {
+	return slices.ContainsFunc(s.Connections, func(c *remote.Client) bool { return strings.EqualFold(c.Name, name) })
+}
+
+// UseRemote registers a connected client without replacing other sessions
+// or changing the form the user is editing when adding another server.
+func (s *Store) UseRemote(c *remote.Client) error {
+	if s.Connected(c.Name) {
+		return fmt.Errorf("%q is already connected. Choose another connection name", c.Name)
+	}
+	if len(c.Models) == 0 {
+		return fmt.Errorf("no models found on %s", c.Name)
+	}
+	if s.remoteModels == nil {
+		s.remoteModels = make(map[string]*remote.Model)
+	}
+	for _, m := range c.Models {
+		s.remoteModels[m.Entry.Doc.Path] = m
+	}
+	s.Connections = append(s.Connections, c)
+	if len(s.Connections) == 1 {
+		s.Select(firstRemotePath(c))
+		s.Go(ScreenRun)
+	}
+	return nil
+}
+
+func firstRemotePath(c *remote.Client) string {
 	for _, m := range c.Models {
 		if m.Problem == "" {
-			first = m
-			break
+			return m.Entry.Doc.Path
 		}
 	}
-	s.Select(first.Entry.Doc.Path)
-	s.Go(ScreenRun)
+	return c.Models[0].Entry.Doc.Path
 }
 
-func (s *Store) RemoteBusy() bool {
-	if j := s.Runner.Current; j != nil && j.Remote != nil {
-		return true
-	}
-	for _, j := range s.Runner.Queue {
-		if j.Remote != nil {
-			return true
+func (s *Store) RemoteBusy(c *remote.Client) bool {
+	uses := func(j *jobs.Job) bool {
+		if j == nil {
+			return false
 		}
+		m, ok := j.Remote.(*remote.Model)
+		return ok && m.Connection() == c
 	}
-	return false
+	return uses(s.Runner.Current) || slices.ContainsFunc(s.Runner.Queue, uses)
 }
 
-func (s *Store) Disconnect() {
-	if s.Remote == nil || s.RemoteBusy() {
+func (s *Store) Disconnect(c *remote.Client) {
+	i := slices.Index(s.Connections, c)
+	if i < 0 || s.RemoteBusy(c) {
 		return
 	}
-	if s.RemoteModel(s.Active) != nil {
+	active := s.RemoteModel(s.Active)
+	s.Connections = slices.Delete(s.Connections, i, i+1)
+	for _, m := range c.Models {
+		delete(s.forms, m.Entry.Doc.Path)
+		delete(s.remoteModels, m.Entry.Doc.Path)
+	}
+	if active != nil && active.Connection() == c {
 		s.Active = s.Settings.LastManifest
-		if s.Entry(s.Active) == nil && len(s.Entries) > 0 {
-			s.Active = s.Entries[0].Doc.Path
+		if len(s.Connections) > 0 {
+			s.Active = firstRemotePath(s.Connections[0])
+		} else if s.Entry(s.Active) == nil {
+			s.Active = ""
+			if len(s.Entries) > 0 {
+				s.Active = s.Entries[0].Doc.Path
+			}
 		}
 		s.Viewing = ""
 		s.Painting = false
 	}
-	for _, m := range s.Remote.Models {
-		delete(s.forms, m.Entry.Doc.Path)
-	}
-	go s.Remote.Close()
-	s.Remote = nil
+	go c.Close()
 }
 
 func (s *Store) ApplyRemotePreset(f *Form, name string) {

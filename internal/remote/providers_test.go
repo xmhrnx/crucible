@@ -84,7 +84,7 @@ func TestOpenAICompatibleEndpoints(t *testing.T) {
 	}))
 	defer server.Close()
 	for _, provider := range []string{Images, Videos} {
-		c, err := Connect(t.Context(), settings.Remote{Provider: provider, URL: server.URL + "/v1/"}, "secret", "")
+		c, err := Connect(t.Context(), "", settings.Remote{Provider: provider, URL: server.URL + "/v1/"}, "secret", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -143,7 +143,7 @@ func TestComfyWorkflow(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	c, err := Connect(t.Context(), settings.Remote{Provider: Comfy, URL: server.URL}, "", flow)
+	c, err := Connect(t.Context(), "", settings.Remote{Provider: Comfy, URL: server.URL}, "", flow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestHostedRequests(t *testing.T) {
 			if provider == Fal {
 				id += "/edit"
 			}
-			c, err := Connect(t.Context(), settings.Remote{Provider: provider, URL: server.URL, Models: id}, "test", "")
+			c, err := Connect(t.Context(), "", settings.Remote{Provider: provider, URL: server.URL, Models: id}, "test", "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -215,7 +215,7 @@ func TestHostedRequests(t *testing.T) {
 
 func TestRejectUnsafeEndpoints(t *testing.T) {
 	for _, base := range []string{"http://example.org", "https://user:pass@example.org", "https://provider.invalid/?token=bad", "file:///tmp/out"} {
-		if _, err := Connect(t.Context(), settings.Remote{Provider: Images, URL: base}, "secret", ""); err == nil {
+		if _, err := Connect(t.Context(), "", settings.Remote{Provider: Images, URL: base}, "secret", ""); err == nil {
 			t.Fatalf("accepted %q", base)
 		}
 	}
@@ -229,7 +229,7 @@ func TestRejectUnsafeEndpoints(t *testing.T) {
 		fmt.Fprint(w, `{"error":{"message":"invalid secret"}}`)
 	}))
 	defer server.Close()
-	_, err := Connect(t.Context(), settings.Remote{Provider: Images, URL: server.URL}, "secret", "")
+	_, err := Connect(t.Context(), "", settings.Remote{Provider: Images, URL: server.URL}, "secret", "")
 	if err == nil || strings.Contains(err.Error(), "secret") {
 		t.Fatalf("unexpected error %v", err)
 	}

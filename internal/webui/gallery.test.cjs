@@ -229,3 +229,36 @@ test("gallery deletion requires confirmation and only deletes checked files", as
   await page.waitForFunction(() => !document.querySelector("#gallery input:checked"));
   assert.ok(await page.isHidden("#gallery-actions"));
 });
+
+test("replace an image at the reference limit without shifting later slots", async t => {
+  const { page } = await webApp(t);
+  await page.evaluate(() => {
+    const field = { id: "refs", label: "References", type: "image", modes: ["multi_ref"], max_refs: 3 };
+    S.detail = { fields: [field] };
+    S.values = { refs: { mode: "multi_ref", uploads: ["a", "b", "c"] } };
+    for (const id of S.values.refs.uploads) S.uploads[id] = { id, name: id, url: "/files/" + id };
+    renderForm();
+  });
+  const ids = () => page.evaluate(() => S.values.refs.uploads);
+  async function replace(slot) {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Replace reference " + slot }).click();
+    const picker = await chooser;
+    assert.equal(picker.isMultiple(), false);
+    await picker.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: Buffer.from("mock") });
+    await page.waitForFunction(() => pendingInputs.size === 0);
+  }
+  await page.route("**/api/uploads", route => route.fulfill({ json: { id: "new", url: "/files/new" } }));
+  await replace(1);
+  assert.deepEqual(await ids(), ["new", "b", "c"]);
+  assert.deepEqual(await page.locator(".ref-number").allTextContents(), ["1", "2", "3"]);
+  assert.equal(await page.evaluate(() => "a" in S.uploads), false);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.route("**/api/uploads", route => route.fulfill({ status: 400, json: { error: "Bad image" } }));
+  await replace(2);
+  assert.deepEqual(await ids(), ["new", "b", "c"]);
+  assert.ok(await page.getByText("Bad image").isVisible());
+  await page.route("**/api/uploads", route => route.fulfill({ json: { id: "second", url: "/files/second" } }));
+  await replace(2);
+  assert.deepEqual(await ids(), ["new", "second", "c"]);
+});

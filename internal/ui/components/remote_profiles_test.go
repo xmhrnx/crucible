@@ -23,12 +23,15 @@ func TestAddConnectionDuringRemoteJob(t *testing.T) {
 		Provider: remote.Fal, URL: "https://queue.fal.run", Models: "fal-ai/flux/schnell",
 	}}
 	cfg.Remotes = []settings.RemoteProfile{active}
-	client, err := remote.Connect(t.Context(), active.Remote, "session-key", "")
+	client, err := remote.Connect(t.Context(), active.Name, active.Remote, "session-key", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	job := &jobs.Job{Remote: client.Models[0]}
-	s := &store.Store{Settings: cfg, Remote: client, Runner: &jobs.Runner{Current: job}, Toasts: giode.Toaster()}
+	s := &store.Store{Settings: cfg, Runner: &jobs.Runner{Current: job}, Toasts: giode.Toaster()}
+	if err := s.UseRemote(client); err != nil {
+		t.Fatal(err)
+	}
 	r := NewRemoteSection(s)
 	labels := func(width int) []string {
 		var out []string
@@ -46,7 +49,7 @@ func TestAddConnectionDuringRemoteJob(t *testing.T) {
 	if r.selected().ID != "" || r.config().URL != "" || r.secret.Text() != "" || r.models.Text() != "" {
 		t.Fatal("new connection inherited active settings")
 	}
-	if got := labels(288); !slices.Contains(got, "Save") || !slices.Contains(got, "Cancel") || slices.Contains(got, "Connect") || slices.Contains(got, "Delete") {
+	if got := labels(288); !slices.Contains(got, "Save") || !slices.Contains(got, "Cancel") || !slices.Contains(got, "Connect") || slices.Contains(got, "Delete") {
 		t.Fatalf("unexpected actions while connected: %v", got)
 	}
 	r.secret.SetText("discard")
@@ -62,7 +65,7 @@ func TestAddConnectionDuringRemoteJob(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.commitProfile(r.selected(), next)
-	if s.Remote != client || s.Runner.Current != job || r.selected() != active || r.previous != nil {
+	if !slices.Equal(s.Connections, []*remote.Client{client}) || s.Runner.Current != job || r.selected() != next || r.previous != nil {
 		t.Fatal("saving interrupted the current session")
 	}
 	reloaded, err := settings.LoadMobile(dir)
@@ -70,7 +73,7 @@ func TestAddConnectionDuringRemoteJob(t *testing.T) {
 		t.Fatalf("expected both profiles after reload: %v", err)
 	}
 	s.Runner.Current = nil
-	s.Disconnect()
+	s.Disconnect(client)
 	r.selectProfile(2)
 	if r.selected() != next || r.config() != next.Remote {
 		t.Fatal("new connection unavailable after disconnect")

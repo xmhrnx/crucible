@@ -20,13 +20,22 @@ func (r *RemoteSection) names() []string {
 }
 
 func (r *RemoteSection) selected() settings.RemoteProfile {
-	if i := r.saved.Selected() - 1; i >= 0 && i < len(r.s.Settings.Remotes) {
+	if i := r.profileIndex - 1; i >= 0 && i < len(r.s.Settings.Remotes) {
 		return r.s.Settings.Remotes[i]
 	}
 	return settings.RemoteProfile{}
 }
 
+func (r *RemoteSection) chooseProfile(i int) {
+	if i == 0 {
+		r.beginAdding()
+		return
+	}
+	r.selectProfile(i)
+}
+
 func (r *RemoteSection) selectProfile(i int) {
+	r.profileIndex = i
 	r.saved.SetSelected(i)
 	p := r.selected()
 	r.fillProfile(p.Remote, p.Name, r.profiles.Workflow(p))
@@ -62,11 +71,11 @@ type remoteDraft struct {
 }
 
 func (r *RemoteSection) beginAdding() {
-	if r.previous != nil || r.busy != "" || r.s.Remote == nil {
+	if r.previous != nil || r.busy != "" {
 		return
 	}
 	r.previous = &remoteDraft{
-		selected: r.saved.Selected(), config: r.config(), name: r.name.Text(),
+		selected: r.profileIndex, config: r.config(), name: r.name.Text(),
 		workflow: r.workflow, forget: r.forget,
 	}
 	r.selectProfile(0)
@@ -78,6 +87,7 @@ func (r *RemoteSection) finishAdding() {
 		return
 	}
 	r.previous = nil
+	r.profileIndex = prev.selected
 	r.saved.SetSelected(prev.selected)
 	r.fillProfile(prev.config, prev.name, prev.workflow)
 	r.forget = prev.forget
@@ -93,10 +103,11 @@ func (r *RemoteSection) addressChanged(address string) {
 
 func (r *RemoteSection) selectURL(url string) {
 	// Discovery never selects an existing key, even for a recycled LAN IP.
-	name := r.name.Text()
-	newProfile := r.selected().ID == ""
-	r.selectProfile(0)
-	if newProfile {
+	if r.selected().ID != "" {
+		r.beginAdding()
+	} else {
+		name := r.name.Text()
+		r.selectProfile(0)
 		r.name.SetText(name)
 	}
 	r.address.SetText(url)
@@ -121,6 +132,10 @@ func (r *RemoteSection) saveProfile() {
 	}
 	previous := r.selected()
 	cfg, name, workflow := r.config(), strings.TrimSpace(r.name.Text()), r.workflow
+	if r.s.Connected(name) {
+		r.message = "This connection name is already in use."
+		return
+	}
 	if name == "" {
 		r.message = "Enter a connection name to save."
 		return
@@ -158,11 +173,8 @@ func (r *RemoteSection) commitProfile(previous, next settings.RemoteProfile) {
 	}
 	r.cleanup(previous)
 	r.saved.SetOptions(r.names()...)
-	if r.previous != nil {
-		r.finishAdding()
-	} else {
-		r.selectProfile(slices.Index(r.s.Settings.Remotes, next) + 1)
-	}
+	r.previous = nil
+	r.selectProfile(slices.Index(r.s.Settings.Remotes, next) + 1)
 	r.s.Toast(giode.ToastSuccess, "Saved %s", next.Name)
 }
 
@@ -200,15 +212,4 @@ func (r *RemoteSection) confirmDelete() {
 			})
 		}()
 	})
-}
-
-func (r *RemoteSection) connectedLabel(c *remote.Client) string {
-	label := providers[r.index].name
-	if p := r.selected(); p.ID != "" && p.Remote == c.Config() {
-		label = p.Name
-	}
-	if len(c.Models) == 1 {
-		return label + " · 1 model"
-	}
-	return fmt.Sprintf("%s · %d models", label, len(c.Models))
 }

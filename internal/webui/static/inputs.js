@@ -48,12 +48,13 @@ function selectImages(f, mode, ids) {
   set(f.id, { mode, uploads, per_image }, true);
 }
 
-async function addFiles(f, files, fromGallery = false) {
+async function addFiles(f, files, fromGallery = false, replaceId = null) {
   if (!files.length) return;
   if (pendingInputs.has(f.id)) return toast("An upload is already in progress.", "warn");
   const mask = f.type === "mask";
   const mode = mask ? "single" : S.values[f.id]?.mode || f.modes[0];
-  const available = fileLimit(f, mode) - (mode === "single" ? 0 : S.values[f.id]?.uploads?.length || 0);
+  if (replaceId !== null && (mode !== "multi_ref" || f.type !== "image" || !S.values[f.id]?.uploads?.includes(replaceId))) return;
+  const available = replaceId !== null ? 1 : fileLimit(f, mode) - (mode === "single" ? 0 : S.values[f.id]?.uploads?.length || 0);
   if (files.length > available) {
     toast("This input accepts up to " + fileLimit(f, mode) + " file(s).", "warn");
     files = files.slice(0, Math.max(0, available));
@@ -82,6 +83,17 @@ async function addFiles(f, files, fromGallery = false) {
       }
     }
     if (!added.length) return;
+    if (replaceId !== null) {
+      // Follow the original upload if it moved, and never restore a removed slot.
+      const current = S.values[f.id];
+      const index = current?.uploads?.indexOf(replaceId) ?? -1;
+      if (index < 0 || current.mode !== mode) return;
+      const ids = [...current.uploads];
+      ids[index] = added[0].id;
+      S.uploads[added[0].id] = added[0];
+      selectImages(f, mode, ids);
+      return true;
+    }
     for (const item of added) S.uploads[item.id] = item;
     if (mask) {
       delete S.uploads[S.values[f.id]];
@@ -126,12 +138,24 @@ function imageField(f, v) {
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); });
   const batch = v.mode === "batch";
+  const references = f.type === "image" && v.mode === "multi_ref";
   const thumbs = h("div", { class: "thumbs" + (batch ? " batch" : "") }, ...v.uploads.map((id, index) => {
     const u = S.uploads[id] || { url: "" };
     const kids = [media ? h(f.type, { controls: true, preload: "metadata", src: u.url }) : h("img", { src: u.url ? u.url + "?w=256" : "", loading: "lazy", draggable: "false", alt: u.name || "" }),
       h("button", { class: "x", type: "button", title: "Remove", onclick: () => {
         selectImages(f, v.mode, v.uploads.filter((x) => x !== id));
       } }, icon("x"))];
+    if (references) {
+      kids.push(h("span", { class: "ref-number", text: index + 1 }),
+        h("button", { type: "button", class: "replace-ref", text: "Replace",
+          "aria-label": "Replace reference " + (index + 1),
+          onclick: () => {
+            const picker = h("input", { type: "file", accept });
+            picker.onchange = () => addFiles(f, [...picker.files], false, id);
+            picker.click();
+          },
+        }));
+    }
     if (batch) {
       const ta = h("textarea", { placeholder: "Its own prompt (optional)" });
       ta.value = v.per_image?.[id]?.prompt || "";
@@ -152,6 +176,10 @@ function imageField(f, v) {
       item.addEventListener("dragover", e => e.preventDefault());
       item.addEventListener("drop", e => {
         e.preventDefault();
+        if (references && e.dataTransfer.files.length) {
+          if (e.dataTransfer.files.length > 1) return toast("Drop one image to replace this reference.", "warn");
+          return addFiles(f, [...e.dataTransfer.files], false, id);
+        }
         const ids = [...v.uploads];
         const from = ids.indexOf(e.dataTransfer.getData(key));
         if (from < 0 || from === index) return;

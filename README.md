@@ -235,6 +235,11 @@ the same after that long without a job (the process stays when "Keep the worker 
 
 ### Prompts per image
 
+In **Multi-ref** mode (**References** on the web), choose **Replace** on a
+numbered thumbnail to change just that image. Replacing the first reference
+keeps the second in slot 2, even when the model's reference limit is full.
+On the web you can also drop a file directly onto a thumbnail.
+
 In **History** or the web **Gallery**, check outputs in the order you want them.
 **Use as input** replaces the image list and keeps your current prompt and generation settings.
 With multiple images it chooses Batch when available. Models that only take references
@@ -272,9 +277,10 @@ folder can't be written to (the app says so).
 ### Remote models
 
 On desktop, Android, iPhone or iPad, open **Settings → Remote models** and
-choose a provider. Save as many connections as you need and connect to one at a time. Its models appear alongside
-local models with a **Remote** label. Pick one in **Models**, fill in the usual
-Create form and generate. You can switch back to a local model while connected.
+choose a provider. You can keep several servers and cloud accounts connected.
+**Models** lists their models alongside local ones. Each remote model shows its
+connection name, so you can tell which server will receive your prompt and files.
+On desktop, you can also filter the list by connection name.
 
 To use another computer running Crucible on your network, follow these steps.
 
@@ -304,15 +310,18 @@ if required. Never put credentials in the URL, workflow or extra model inputs.
 For Replicate and fal, **Advanced** lets you set the model’s image parameter name
 and additional JSON inputs. Reference images use data URLs with an 8 MiB file
 limit. Model-specific limits may be lower. The client saves PNG images and MP4
-videos in local History. Reconnect to the same model before reusing parameters.
+videos in local History. To reuse a remote job’s parameters, reconnect to the
+same server with the same connection name and model.
 
 #### Saved connections
 
-While connected, choose **New connection** next to **Disconnect**, enter the
-new server details and choose **Save**. Your current session and queued jobs
-keep running. To switch servers, finish or cancel any remote jobs, choose
-**Disconnect**, select the other name under **Saved connections** and choose
-**Connect**. You can also choose **New connection** from that list.
+To connect another server, choose **New connection**, enter a distinct name
+and the server details, then choose **Save** and **Connect**. To use an existing
+profile, select it under **Saved connections** and choose **Connect**. Each
+connection has its own **Disconnect** button. Finish or cancel that server's
+queued and running jobs before disconnecting it. Jobs from all connections
+use the same queue and keep the model and server chosen at submission.
+
 To edit a profile, select it and choose **Update** after making changes. Leave the
 credential blank to keep it, type a replacement to update it, or choose **Forget**
 and **Update** to remove it. Changing the address, provider or trusted certificate

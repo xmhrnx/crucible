@@ -106,13 +106,13 @@ func TestCrucibleTLSQueueAndHistory(t *testing.T) {
 	h, cfg := hostServer(t, false)
 	untrusted := cfg
 	untrusted.Certificate = ""
-	if _, err := Connect(t.Context(), untrusted, "test-pass", ""); err == nil {
+	if _, err := Connect(t.Context(), "Workstation", untrusted, "test-pass", ""); err == nil {
 		t.Fatal("accepted an untrusted certificate")
 	}
-	if _, err := Connect(t.Context(), cfg, "", ""); err == nil {
+	if _, err := Connect(t.Context(), "Workstation", cfg, "", ""); err == nil {
 		t.Fatal("missing password accepted")
 	}
-	c, err := Connect(t.Context(), cfg, "test-pass", "")
+	c, err := Connect(t.Context(), "Workstation", cfg, "test-pass", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestCrucibleTLSQueueAndHistory(t *testing.T) {
 
 func TestRemoteCancel(t *testing.T) {
 	h, cfg := hostServer(t, true)
-	c, err := Connect(t.Context(), cfg, "test-pass", "")
+	c, err := Connect(t.Context(), "Workstation", cfg, "test-pass", "")
 	if err != nil {
 		t.Fatal(err)
 	}

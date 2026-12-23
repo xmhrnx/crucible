@@ -37,6 +37,7 @@ const (
 )
 
 type Client struct {
+	Name   string
 	cfg    settings.Remote
 	http   *http.Client
 	key    string
@@ -79,10 +80,16 @@ func newClient(cfg settings.Remote) (*Client, error) {
 
 // Connect validates the endpoint and authenticates without sending any
 // prompts or starting a potentially billable generation.
-func Connect(ctx context.Context, cfg settings.Remote, secret, workflow string) (*Client, error) {
+func Connect(ctx context.Context, name string, cfg settings.Remote, secret, workflow string) (*Client, error) {
 	c, err := newClient(cfg)
 	if err != nil {
 		return nil, err
+	}
+	c.Name = strings.TrimSpace(name)
+	if c.Name == "" {
+		// newClient has already validated the URL and rejected userinfo.
+		u, _ := url.Parse(c.cfg.URL)
+		c.Name = u.Host
 	}
 	switch cfg.Provider {
 	case Crucible:

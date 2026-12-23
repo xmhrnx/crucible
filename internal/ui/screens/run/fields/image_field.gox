@@ -94,7 +94,7 @@ func newImageField(c Ctx) Field {
 	f.batch = <newBatchFolder f={f} />
 	f.thumbs = <components.NewLazyGrid
 		           count={func() int { return len(f.value().Paths) }}
-		           cell={func(i int) giode.Element { return <imageThumb s={c.S} path={f.value().Paths[i]} index={i} onRemove={func() { f.remove(i) }} /> }}
+		           cell={func(i int) giode.Element { return <imageThumb f={f} path={f.value().Paths[i]} index={i} /> }}
 		           minCell={84}
 		           rowHeight={thumbRowHeight}
 		           gap={theme.Gap2}
@@ -122,6 +122,7 @@ const thumbRowHeight = 84 + 4 + 16
 
 func (f *imageField) View() giode.Element {
 	v := f.value()
+	f.add.Disabled(v.Mode == engine.ModeMultiRef && len(v.Paths) >= f.limit())
 	hint := "PNG, JPEG or WebP · drop, paste or browse"
 	switch v.Mode {
 	case engine.ModeBatch:
@@ -139,7 +140,7 @@ func (f *imageField) View() giode.Element {
 		var thumbs []giode.Element
 		if len(v.Paths) <= components.MaxVisibleImages {
 			for i, p := range v.Paths {
-				thumbs = append(thumbs, <imageThumb s={f.c.S} path={p} index={i} onRemove={func() { f.remove(i) }} />)
+				thumbs = append(thumbs, <imageThumb f={f} path={p} index={i} />)
 			}
 		}
 		border := giode.Color("transparent")

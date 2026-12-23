@@ -1,0 +1,78 @@
+package components
+
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"crucible/internal/remote"
+	"crucible/internal/ui/theme"
+)
+
+func (r *RemoteSection) profileForm() giode.Element {
+	p := providers[r.index]
+	adding := r.previous != nil
+	local := p.id == remote.Crucible || p.id == remote.Comfy
+	selected := r.selected()
+	hasKey := selected.Credential && remote.SameServer(selected.Remote, r.config())
+	if selected.ID == "" {
+		r.save.Label("Save")
+	} else {
+		r.save.Label("Update")
+	}
+	return <stack style={{Width: -1, Gap: theme.Gap3}}>
+		       <visible if={adding}>
+			       <text style={theme.Body()}>New connection</text>
+		       </visible>
+		       {r.name}
+		       {r.provider}
+		       <visible if={p.id == remote.Crucible}>
+			       <r.nearby.View />
+		       </visible>
+		       <text style={theme.Caption()}>{p.hint}</text>
+		       {r.address}
+		       <visible if={!local}>{r.models}</visible>
+		       <visible if={p.id == remote.Comfy}>
+			       {r.pick}
+			       <visible if={r.workflow != ""}>
+				       <text style={theme.Caption()}>{filepath.Base(r.workflow)}</text>
+			       </visible>
+		       </visible>
+		       <visible if={selected.Credential && !hasKey}>
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>Server details changed. Updating replaces the saved credential. Enter a new one if required.</text>
+		       </visible>
+		       <visible if={hasKey}>
+			       <row style={{Width: -1, Gap: 8, Wrap: giode.WrapWrap}}>
+				       <visible if={!r.forget}>
+					       <text style={theme.Caption()}>Saved credential · leave blank to reuse</text>
+					       <TextLink scope={r} key="forget" label="Forget" onClick={func() { r.forget = true; r.secret.SetText("") }} />
+				       </visible>
+				       <visible if={r.forget}>
+					       <text style={theme.Caption()}>Choose Update to remove the credential.</text>
+					       <TextLink scope={r} key="undo" label="Undo" onClick={func() { r.forget = false }} />
+				       </visible>
+			       </row>
+		       </visible>
+		       {r.secret}
+		       <visible if={local && strings.HasPrefix(r.address.Text(), "https://")}>
+			       <text style={theme.Caption()}>For a self-signed server, paste its public certificate. In Crucible, use Copy certificate under Web access.</text>
+			       {r.certificate}
+		       </visible>
+		       <visible if={strings.HasPrefix(r.address.Text(), "http://")}>
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Warning}}>HTTP sends passwords and files unencrypted. Use HTTPS on shared networks.</text>
+		       </visible>
+		       <text style={theme.Caption()}>Save keeps passwords and API keys in device secure storage.</text>
+		       <text style={theme.Caption()}>Generating sends your prompt and files to the model’s server. Cloud providers may charge for each job.</text>
+		       <visible if={r.message != ""}>
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Danger}}>{r.message}</text>
+		       </visible>
+		       <row style={{Width: -1, Wrap: giode.WrapWrap, Gap: 8}}>
+			       {r.connect}
+			       {r.save}
+			       <visible if={adding}>{r.cancelAdd}</visible>
+			       <visible if={selected.ID != ""}>{r.remove}</visible>
+		       </row>
+		       <r.confirm.View />
+	       </stack>
+}

@@ -68,8 +68,14 @@ func (l *ManifestLibrary) items() giode.Element {
 	q := strings.ToLower(strings.TrimSpace(l.filter.Text()))
 	var rows []giode.Element
 	for _, e := range l.s.Models() {
-		if q != "" && !strings.Contains(strings.ToLower(e.Name()+" "+e.Arch()), q) {
-			continue
+		if q != "" {
+			search := e.Name() + " " + e.Arch()
+			if l.s.RemoteModel(e.Doc.Path) != nil {
+				search = "Remote " + search
+			}
+			if !strings.Contains(strings.ToLower(search), q) {
+				continue
+			}
 		}
 		rows = append(rows, <ManifestItem s={l.s} e={e} menu={l.menu} />)
 	}
