@@ -12,6 +12,7 @@ import (
 )
 
 type preferences struct {
+	remote      *components.RemoteSection
 	s           *store.Store
 	scroll      *giode.ScrollElement
 	light       *giode.SwitchElement
@@ -22,6 +23,7 @@ type preferences struct {
 
 func newPreferences(s *store.Store) *preferences {
 	p := &preferences{s: s}
+	p.remote = <components.NewRemoteSection s={s} />
 	p.light = <giode.Input.Switch label="Light theme" setChecked={s.Settings.Theme == "light"} onChange={func(light bool) {
 		          s.Settings.Theme = map[bool]string{true: "light", false: "dark"}[light]
 		          theme.SetMode(s.Settings.Theme)
@@ -39,6 +41,7 @@ func (p *preferences) View() giode.Element { return p.scroll }
 func (p *preferences) content() giode.Element {
 	return <stack style={{Width: -1, MaxWidth: 640, Padding: giode.UniformInset(16), Gap: 16}}>
 		       <text style={theme.Title()}>Settings</text>
+		       <p.remote.View />
 		       <components.Section title="Appearance" trailing={nil}>{p.light}</components.Section>
 		       <components.Section title="Local generation" trailing={nil}>
 			       <row style={{Width: -1, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter}}>

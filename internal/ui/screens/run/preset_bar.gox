@@ -20,6 +20,10 @@ func presetBar(s *store.Store, f *store.Form, save func()) giode.Element {
 			                      key={f.Path + "/" + p.Name}
 			                      onClick={func(giode.ClickEvent) {
 				                      giode.AfterLayout(func() {
+					                      if f.IsRemote() {
+						                      s.ApplyRemotePreset(f, p.Name)
+						                      return
+					                      }
 					                      v := f.Values.Clone()
 					                      if err := jobs.ApplyPreset(f.Manifest, v, f.Manifest.Presets[i]); err != nil {
 						                      s.Error(err)
@@ -45,8 +49,10 @@ func presetBar(s *store.Store, f *store.Form, save func()) giode.Element {
 	return <row style={{Width: -1, Gap: 6, Align: giode.AlignCenter}}>
 		       {...chips}
 		       <components.Spacer />
-		       <components.TextLink scope="savepreset" key={f.Path} label="Save as preset" onClick={save} />
-		       <text style={{FontSize: theme.SizeSM, Color: theme.Muted}}>·</text>
+		       <visible if={!f.IsRemote()}>
+			       <components.TextLink scope="savepreset" key={f.Path} label="Save as preset" onClick={save} />
+			       <text style={{FontSize: theme.SizeSM, Color: theme.Muted}}>·</text>
+		       </visible>
 		       <components.TextLink scope="resetall" key={f.Path} label="Reset all" onClick={func() { giode.AfterLayout(f.ResetAll) }} />
 	       </row>
 }

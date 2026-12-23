@@ -79,7 +79,7 @@ func (h *WebHost) State(f webui.Files) webui.State {
 			st.Models = append(st.Models, h.model(e))
 		}
 	}
-	if s.Active != "" {
+	if s.Active != "" && s.RemoteModel(s.Active) == nil {
 		st.Active = webID(s.Active)
 	}
 	return st
@@ -109,4 +109,19 @@ func jobView(f webui.Files, j *jobs.Job) webui.JobView {
 		v.Outputs = append(v.Outputs, f.URL(o.Path))
 	}
 	return v
+}
+
+func (h *WebHost) Job(f webui.Files, id string) (webui.JobView, bool) {
+	r := h.s.Runner
+	if j := r.Current; j != nil && !j.Warmup && j.ID == id {
+		return jobView(f, j), true
+	}
+	for _, list := range [][]*jobs.Job{r.Queue, r.Recent} {
+		for _, j := range list {
+			if !j.Warmup && j.ID == id {
+				return jobView(f, j), true
+			}
+		}
+	}
+	return webui.JobView{}, false
 }

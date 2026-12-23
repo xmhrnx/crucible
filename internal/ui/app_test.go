@@ -2,6 +2,9 @@ package ui
 
 import (
 	"image"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -16,6 +19,7 @@ import (
 	"crucible/internal/jobs"
 	"crucible/internal/library"
 	"crucible/internal/manifest"
+	"crucible/internal/remote"
 	"crucible/internal/settings"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -84,4 +88,21 @@ func TestDesktopScreens(t *testing.T) {
 	check(store.ScreenLogs, "Logs")
 	check(store.ScreenDownloads, "No downloads")
 	check(store.ScreenPrompts, "Prompts per image")
+	check(store.ScreenSettings, "Connect")
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, `{"data":[{"id":"gpt-image-1"}]}`) }))
+	defer ts.Close()
+	c, err := remote.Connect(t.Context(), settings.Remote{Provider: remote.Images, URL: ts.URL}, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	s.Remote = c
+	s.Active = c.Models[0].Entry.Doc.Path
+	if labels := renderScreen(root, store.ScreenRun); !slices.Contains(labels, "Generate") || slices.Contains(labels, "Save as preset") || slices.Contains(labels, "Edit manifest") {
+		t.Fatalf("remote actions: %v", labels)
+	}
+	check(store.ScreenSettings, "Disconnect")
+	if st := store.NewWebHost(s).State(nil); len(st.Models) != 2 || st.Active != "" {
+		t.Fatal("remote models exposed on web server")
+	}
 }

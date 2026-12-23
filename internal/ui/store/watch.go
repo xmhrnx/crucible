@@ -47,6 +47,9 @@ func (s *Store) WatchFiles() {
 // file changed since it was loaded, it is reloaded (and re-checked) on the
 // spot, so a job never runs an outdated copy.
 func (s *Store) FreshEntry(path string) *library.Entry {
+	if m := s.RemoteModel(path); m != nil {
+		return m.Entry
+	}
 	e := s.Entry(path)
 	if e == nil {
 		return nil

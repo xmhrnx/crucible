@@ -53,7 +53,7 @@ func (b *runBar) View(f *store.Form) giode.Element {
 	b.run.Disabled(hint != "")
 	b.queue.Disabled(hint != "")
 	label := "Generate"
-	if caps, ok := engine.Lookup(f.Manifest.Architecture); ok && caps.Video {
+	if caps, ok := engine.Lookup(f.Manifest.Architecture); ok && caps.Video || f.IsRemote() && len(f.Manifest.Tasks) > 0 && f.Manifest.Tasks[0] == "txt2vid" {
 		label = "Generate video"
 	} else if len(f.Manifest.Tasks) > 0 && f.Manifest.Tasks[0] == "edit" {
 		label = "Apply edit"
@@ -86,7 +86,7 @@ func (b *runBar) View(f *store.Form) giode.Element {
 			       </row>
 		       </stack>
 	}
-	warn := r.Busy() && !r.CanCancel
+	warn := r.Busy() && r.Current.Remote == nil && !r.CanCancel
 	return <stack style={{Width: -1, Gap: 10, Padding: giode.UniformInset(16), Background: theme.Surface,
 		       BorderColor: theme.Border}}>
 		       <visible if={r.Starting()}>
@@ -98,7 +98,9 @@ func (b *runBar) View(f *store.Form) giode.Element {
 		       <visible if={!r.Starting() && !r.Busy()}>
 			       <failureNote r={r} path={f.Path} />
 		       </visible>
-		       <b.engine.View props={f} />
+		       <visible if={!f.IsRemote()}>
+			       <b.engine.View props={f} />
+		       </visible>
 		       <row style={{Width: -1, Gap: theme.Gap2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <box style={{FlexGrow: 1}}>{b.run}</box>
 			       {b.queue}

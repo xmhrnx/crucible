@@ -29,14 +29,28 @@ func submit(s *store.Store, f *store.Form, now bool) error {
 	if e == nil {
 		return errors.New("the manifest is gone")
 	}
-	if issues := manifest.Validate(e.Doc, true); issues.HasErrors() {
+	model := s.RemoteModel(f.Path)
+	if f.IsRemote() && model == nil {
+		return errors.New("reconnect to the remote model first")
+	}
+	if model != nil && model.Problem != "" {
+		return errors.New(model.Problem)
+	}
+	if model == nil && manifest.Validate(e.Doc, true).HasErrors() {
 		return errors.New("the manifest has errors; fix them in the editor first")
 	}
 	vals := f.Values.Clone()
 	if err := writeMasks(s, f, vals); err != nil {
 		return err
 	}
-	planned, skipped, err := jobs.Plan(e.Doc, vals)
+	var planned []*jobs.Job
+	var skipped []string
+	var err error
+	if model != nil {
+		planned, skipped, err = jobs.PlanRemote(e.Doc, vals, model)
+	} else {
+		planned, skipped, err = jobs.Plan(e.Doc, vals)
+	}
 	if err != nil {
 		return err
 	}
@@ -108,7 +122,11 @@ func writeMasks(s *store.Store, f *store.Form, vals jobs.Values) error {
 
 // missing returns why the form can't run yet, or "".
 func missing(s *store.Store, f *store.Form) string {
-	if items := s.Missing(s.Entry(f.Path)); len(items) > 0 {
+	if m := s.RemoteModel(f.Path); m != nil {
+		if m.Problem != "" {
+			return m.Problem
+		}
+	} else if items := s.Missing(s.Entry(f.Path)); len(items) > 0 {
 		return "Download the model files first"
 	}
 	for _, in := range f.Manifest.Inputs {

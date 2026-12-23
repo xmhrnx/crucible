@@ -23,14 +23,15 @@ type Ctx struct {
 }
 
 type fieldKey struct {
-	path, id, typ string
-	rev           int
+	form    *store.Form
+	id, typ string
+	rev     int
 }
 
 // For returns the field for an input, created once per form revision so
 // it rebuilds when values are replaced (preset, reset, restore).
 func For(c Ctx) Field {
-	k := fieldKey{c.F.Path, c.In.ID, c.In.Type, c.F.Rev}
+	k := fieldKey{c.F, c.In.ID, c.In.Type, c.F.Rev}
 	return giode.Keyed("field", k, func() Field { return <build c={c} /> })
 }
 

@@ -9,6 +9,7 @@ import (
 )
 
 var phaseNames = map[string]string{
+	"remote":           "Remote generation",
 	engine.PhaseLoad:   "Loading model",
 	engine.PhaseEncode: "Encoding prompt and images",
 	engine.PhaseSample: "Sampling",
@@ -25,7 +26,7 @@ func phaseLabel(j *jobs.Job) string {
 	if phase == engine.PhaseLoad {
 		return name
 	}
-	if phase == engine.PhaseSample {
+	if phase == engine.PhaseSample || phase == "remote" && j.Total > 0 {
 		name += fmt.Sprintf(" · step %d of %d", j.Step, j.Total)
 	}
 	if b := j.Params.BatchCount; b > 1 {

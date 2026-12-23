@@ -9,6 +9,9 @@ import (
 
 // Entry finds a library entry by path.
 func (s *Store) Entry(path string) *library.Entry {
+	if m := s.RemoteModel(path); m != nil {
+		return m.Entry
+	}
 	for _, e := range s.Entries {
 		if e.Doc.Path == path {
 			return e

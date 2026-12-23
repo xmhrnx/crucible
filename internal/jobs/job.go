@@ -85,7 +85,8 @@ type Job struct {
 	Phases     []PhaseTime
 	phaseStart time.Time
 
-	reqID string
+	Remote Remote `json:"-"`
+	reqID  string
 }
 
 // Reading is a model file whose weights are being read: Tensors of the
@@ -175,6 +176,10 @@ func newID() string {
 // empty, an image without one has nothing to run with: it is skipped and
 // its path returned in skipped. With none left that's an error.
 func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error) {
+	return plan(doc, v, nil)
+}
+
+func plan(doc *manifest.Doc, v Values, provider Remote) (jobs []*Job, skipped []string, err error) {
 	m := manifest.Clone(doc.Manifest)
 	groups, err := imageGroups(m, v)
 	if err != nil {
@@ -220,9 +225,14 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 				}
 			}
 		}
-		p, err := Resolve(m, doc.Dir(), jv, imgs, s)
-		if err != nil {
-			return nil, nil, err
+		var p engine.Params
+		if provider != nil {
+			p = remoteParams(m, jv, imgs, s)
+		} else {
+			p, err = Resolve(m, doc.Dir(), jv, imgs, s)
+			if err != nil {
+				return nil, nil, err
+			}
 		}
 		if prompt != "" {
 			p.Prompt = prompt
@@ -246,7 +256,7 @@ func Plan(doc *manifest.Doc, v Values) (jobs []*Job, skipped []string, err error
 		jobs = append(jobs, &Job{
 			ID: newID(), Group: group, GroupIndex: i, GroupSize: len(groups),
 			ManifestPath: doc.Path, Manifest: m, Values: jv, Params: p,
-			InputName: name, InputImages: imgs,
+			InputName: name, InputImages: imgs, Remote: provider,
 		})
 	}
 	return jobs, skipped, nil

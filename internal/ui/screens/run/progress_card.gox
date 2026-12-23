@@ -27,7 +27,7 @@ func progressCard(r *jobs.Runner) giode.Element {
 		if j.LoadTotal > 1 {
 			stepFrac = float64(j.LoadDone) / float64(j.LoadTotal)
 		}
-	case engine.PhaseSample:
+	case engine.PhaseSample, "remote":
 		if j.Total > 0 {
 			stepFrac = float64(j.Step) / float64(j.Total)
 		}

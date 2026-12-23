@@ -35,7 +35,7 @@ func newModels(s *store.Store) *models {
 func (m *models) View() giode.Element { return m.scroll }
 func (m *models) content() giode.Element {
 	var cards []giode.Element
-	for _, e := range m.s.Entries {
+	for _, e := range m.s.Models() {
 		cards = append(cards, <modelCard s={m.s} e={e} />)
 	}
 	return <stack style={{Width: -1, MaxWidth: 680, Padding: giode.UniformInset(16), Gap: 14}}>

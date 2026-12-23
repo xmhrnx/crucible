@@ -22,7 +22,9 @@ func manifestHeader(e *library.Entry, edit *components.IconAction) giode.Element
 				       <text style={{FontSize: theme.SizeLG, FontWeight: giode.FontWeightSemiBold,
 					       Color: theme.Text, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{m.Name}</text>
 			       </box>
-			       <edit.View props={false} />
+			       <visible if={m.Backend != "remote"}>
+				       <edit.View props={false} />
+			       </visible>
 		       </row>
 		       <row style={{Gap: 5}}>
 			       <components.ArchBadge arch={m.Architecture} />

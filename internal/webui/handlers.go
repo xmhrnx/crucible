@@ -56,6 +56,7 @@ func (s *Server) routes() http.Handler {
 	api("GET /api/models/{id}", s.handleModel)
 	api("POST /api/models/{id}/preset", s.handlePreset)
 	api("POST /api/run", s.handleRun)
+	api("GET /api/jobs/{id}", s.handleJob)
 	api("POST /api/jobs/{id}/cancel", s.handleCancel)
 	api("GET /api/history", s.handleHistory)
 	api("POST /api/history/inputs", s.handleHistoryInputs)
@@ -422,4 +423,28 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filepath.Base(path)}))
 	}
 	http.ServeContent(w, r, "", st.ModTime(), f)
+}
+
+// A native client follows just its own job even in a long shared queue.
+func (s *Server) handleJob(w http.ResponseWriter, r *http.Request) {
+	h, ok := s.host.(interface {
+		Job(Files, string) (JobView, bool)
+	})
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	var view JobView
+	err := s.call(r.Context(), func() error {
+		view, ok = h.Job(s.files, r.PathValue("id"))
+		if !ok {
+			return errors.New("unknown job")
+		}
+		return nil
+	})
+	if err != nil {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	writeJSON(w, view)
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"crucible/internal/engine"
 	"crucible/internal/jobs"
@@ -15,6 +16,15 @@ func (s *Store) RestoreFromPNG(path string) error {
 	rec, err := jobs.ReadRecord(path)
 	if err != nil {
 		return err
+	}
+	// Embedded metadata is untrusted. Never let a dropped PNG select files for upload.
+	if m := s.RemoteModel(rec.ManifestPath); m != nil {
+		for _, in := range m.Entry.Doc.Manifest.Inputs {
+			switch in.Type {
+			case "image", "audio", "video", "mask":
+				delete(rec.Values, in.ID)
+			}
+		}
 	}
 	return s.RestoreRecord(rec)
 }
@@ -36,6 +46,9 @@ func (s *Store) RestoreRecord(rec jobs.Record) error {
 // not change the model, prompt or settings the user is currently editing.
 func (s *Store) RecordForm(rec jobs.Record) (*Form, error) {
 	e := s.Entry(rec.ManifestPath)
+	if strings.HasPrefix(rec.ManifestPath, "remote://") && e == nil {
+		return nil, fmt.Errorf("reconnect to the remote model in Settings first")
+	}
 	if e == nil {
 		for _, x := range s.Entries {
 			if x.Doc.Manifest != nil && x.Doc.Manifest.ID == rec.ManifestID {
@@ -51,6 +64,9 @@ func (s *Store) RecordForm(rec jobs.Record) (*Form, error) {
 		return nil, fmt.Errorf("cannot restore parameters: invalid manifest %q", e.Doc.Path)
 	}
 	f := newForm(&manifestEntry{path: e.Doc.Path, m: e.Doc.Manifest, raw: string(e.Doc.Raw)})
+	if m := s.RemoteModel(e.Doc.Path); m != nil {
+		f.remoteDefaults = m.Defaults
+	}
 	vals, err := jobs.DecodeValues(f.Manifest, rec.Values)
 	if err != nil {
 		return nil, err

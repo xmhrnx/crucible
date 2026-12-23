@@ -88,9 +88,14 @@ func (p *formPanel) content() giode.Element {
 		       </visible>
 		       <visible if={p.s.Mobile}>
 			       <text style={theme.Title()}>{f.Manifest.Name}</text>
+			       <visible if={f.IsRemote()}>
+				       <text style={theme.Caption()}>{f.Manifest.Description}</text>
+			       </visible>
 		       </visible>
-		       <p.download.View props={e} />
-		       <visible if={!p.s.Mobile}>
+		       <visible if={!f.IsRemote()}>
+			       <p.download.View props={e} />
+		       </visible>
+		       <visible if={!p.s.Mobile && !f.IsRemote()}>
 			       <fitCard s={p.s} f={f} />
 		       </visible>
 		       <visible if={needsTorch && !p.s.Mobile}>

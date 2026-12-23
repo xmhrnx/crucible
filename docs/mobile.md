@@ -7,7 +7,11 @@ Run image generation models on your mobile device. Download Stable Diffusion 1.5
 | Android 7 or newer | 64-bit ARM (arm64-v8a) or Intel/AMD (x86_64) | CPU. No vendor GPU driver or Vulkan requirement for inference. |
 | iPhone and iPad | iOS or iPadOS 15 or newer, arm64 | Metal and Accelerate |
 
-These are build targets. Available memory, storage and heat limits determine which models will run. Even on high-memory devices the OS may terminate an app under memory pressure. Android requires a 64-bit OS. Video generation, the MLX and Torch workers, the manifest editor and the web server remain desktop features.
+These are build targets. Available memory, storage and heat limits determine which models will run. Even on high-memory devices the OS may terminate an app under memory pressure. Android requires a 64-bit OS. On-device video generation, the MLX and Torch workers, the manifest editor and the web server remain desktop features.
+
+## Use another computer or a cloud service
+
+Open **Settings → Remote models** to [connect to a desktop running Crucible, ComfyUI or a cloud provider](../README.md#remote-models). Allow local network access when prompted. You can generate images and videos without downloading the model to your device. Keep Crucible open while it waits for results. Tap **Share or save** to export a finished image or video.
 
 ## Try it
 

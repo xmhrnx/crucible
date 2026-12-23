@@ -30,6 +30,12 @@ min_os = 15
 icon = "assets/mobile/ios.png"
 launch_image = "assets/mobile/launch.png"
 
+[ios.usage]
+local_network = "Connect to a Crucible or ComfyUI server you choose on your network."
+
+[macos.usage]
+local_network = "Connect to your model servers and share Crucible with other devices on your network."
+
 [macos.dmg]
 # The disk image's window: drawn by scripts/installer-art.py in the app's
 # look, with the app on the ember glow and the arrow to Applications.
@@ -46,7 +52,7 @@ desktop_shortcut = true
 welcome_image = "assets/installer/windows-welcome.png"
 header_image = "assets/installer/windows-header.png"
 welcome_title = "Welcome to Crucible"
-welcome_text = "Crucible runs image models on your own computer: no node graph, no cloud.\n\nSetup installs the app for you alone; it doesn't need administrator rights.\n\nOn its first start Crucible downloads the stable-diffusion.cpp engine built for your graphics card."
+welcome_text = "Crucible runs image and video models locally or connects to a remote model server.\n\nSetup installs the app for you alone; it doesn't need administrator rights.\n\nOn its first start Crucible downloads the stable-diffusion.cpp engine built for your graphics card."
 finish_title = "Crucible is ready"
 finish_text = "Open Crucible from the Start menu or the desktop.\n\nPick a model from the examples, or import a ComfyUI workflow, and start creating."
 

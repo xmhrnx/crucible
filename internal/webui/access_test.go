@@ -60,7 +60,7 @@ func TestWebAccessPasswordLifecycle(t *testing.T) {
 			t.Errorf("login asset %s returned %d", path, resp.StatusCode)
 		}
 	}
-	for _, path := range []string{"/app.js", "/api/models/m1", "/api/state", "/api/events", "/api/history", file, file + "?w=160", file + "?download=1"} {
+	for _, path := range []string{"/app.js", "/api/models/m1", "/api/jobs/j1", "/api/state", "/api/events", "/api/history", file, file + "?w=160", file + "?download=1"} {
 		if resp, _ := do(t, c, "GET", ts.URL+path, nil); resp.StatusCode != http.StatusUnauthorized {
 			t.Errorf("unauthenticated GET %s returned %d", path, resp.StatusCode)
 		}

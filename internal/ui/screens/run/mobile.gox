@@ -68,6 +68,9 @@ func (m *Mobile) panel(scroll *giode.ScrollElement) giode.Element {
 }
 
 func mobileRestriction(f *store.Form) string {
+	if f.IsRemote() {
+		return ""
+	}
 	caps, ok := engine.Lookup(f.Manifest.Architecture)
 	if !ok || !caps.SDCpp || caps.Video || f.Manifest.Backend != "" && f.Manifest.Backend != "sdcpp" {
 		return "This model needs the desktop app. Choose a stable-diffusion.cpp image model for local generation."
@@ -91,6 +94,13 @@ func (m *Mobile) preview() giode.Element {
 		return <livePreview s={m.s} j={j} />
 	}
 	path := m.output()
+	if store.IsVideo(path) {
+		return <stack style={{Width: -1, Height: -1, Gap: 8, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+			       <theme.Icon name="video" size={30} color={theme.Primary} />
+			       <text style={theme.Body()}>Video ready</text>
+			       {m.share}
+		       </stack>
+	}
 	if path == "" {
 		return <components.EmptyState icon="images" title="Your preview" body="Generated images will appear here." action={nil} />
 	}

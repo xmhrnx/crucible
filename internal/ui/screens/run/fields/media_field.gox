@@ -27,7 +27,7 @@ func newMediaField(c Ctx) Field {
 		        label={"Add " + c.In.Type}
 		        onClick={func() { c.S.PickFiles(jobs.MediaExtensions(c.In.Type), true, f.addPaths) }}
 	        />
-	if c.In.Type == manifest.TypeVideo {
+	if c.In.Type == manifest.TypeVideo && !c.F.IsRemote() {
 		f.folder = <components.NewButton
 			           kind={components.ButtonSecondary}
 			           icon="folder-open"

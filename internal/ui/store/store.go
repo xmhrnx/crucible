@@ -16,6 +16,7 @@ import (
 	"crucible/internal/jobs"
 	"crucible/internal/library"
 	"crucible/internal/manifest"
+	"crucible/internal/remote"
 	"crucible/internal/settings"
 	"crucible/internal/webui"
 )
@@ -36,7 +37,8 @@ type Store struct {
 	// HW is the machine's graphics hardware and memory.
 	HW hwinfo.Info
 	// Web serves the app to browsers (nil until StartWeb).
-	Web *webui.Server
+	Web    *webui.Server
+	Remote *remote.Client
 
 	FlushEditor func() error
 	Screen      Screen
@@ -122,6 +124,10 @@ func New(app *giode.App, r *jobs.Runner, s *settings.Settings, toasts *giode.Toa
 // manifest selected in the sidebar; editor drafts of others keep their
 // unsaved changes.
 func (s *Store) Go(sc Screen) {
+	if sc == ScreenEditor && s.RemoteModel(s.Active) != nil {
+		s.Toast(giode.ToastInfo, "Select a local model to edit its manifest")
+		return
+	}
 	if s.Screen == ScreenEditor && sc != s.Screen && s.FlushEditor != nil {
 		s.Error(s.FlushEditor())
 	}
@@ -192,6 +198,9 @@ func (s *Store) Select(path string) {
 	}
 	s.Active = path
 	s.Viewing = ""
+	if s.RemoteModel(path) != nil {
+		return
+	}
 	s.Settings.LastManifest = path
 	s.SaveSettings()
 }

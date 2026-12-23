@@ -20,11 +20,13 @@ func ManifestItem(s *store.Store, e *library.Entry, menu *ManifestMenu) giode.El
 		      key={path}
 		      onClick={func(ev giode.ClickEvent) {
 			      if ev.Button == giode.MouseSecondary {
-				      menu.Open(e, ev)
+				      if s.RemoteModel(path) == nil {
+					      menu.Open(e, ev)
+				      }
 				      return
 			      }
 			      s.Select(path)
-			      if s.Screen != store.ScreenEditor {
+			      if s.Screen != store.ScreenEditor || s.RemoteModel(path) != nil {
 				      s.Go(store.ScreenRun)
 			      } else {
 				      s.Editing = path

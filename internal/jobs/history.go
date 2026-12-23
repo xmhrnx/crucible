@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -35,6 +36,17 @@ func OpenMobileHistory(dir string) (*History, error) {
 }
 
 func (e *HistoryEntry) relocate(dir string) {
+	// Remote models have a stable URI instead of a file in manifests.
+	if strings.HasPrefix(e.Record.ManifestPath, "remote://") {
+		const marker = "/outputs/"
+		path := filepath.ToSlash(e.Path)
+		if i := strings.LastIndex(path, marker); i >= 0 {
+			if rel := filepath.FromSlash(path[i+len(marker):]); filepath.IsLocal(rel) {
+				e.Path = filepath.Join(dir, "outputs", rel)
+			}
+		}
+		return
+	}
 	manifests := filepath.Dir(e.Record.ManifestPath)
 	if filepath.Base(manifests) != "manifests" {
 		return

@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -62,7 +63,8 @@ type Runner struct {
 	batches map[string]*BatchStats
 	// stopping keeps the worker down after ShutDown instead of restarting
 	// it when it exits.
-	stopping bool
+	stopping     bool
+	cancelRemote context.CancelFunc
 
 	Queue   []*Job // pending, in order
 	Current *Job
@@ -168,6 +170,10 @@ func (r *Runner) StartWorkerFor(backend string) {
 // StartWorker launches the worker if it isn't running, for the backend
 // the next job needs.
 func (r *Runner) StartWorker() {
+	if j := r.peek(); j != nil && j.Remote != nil && r.Current == nil && r.State != WorkerStarting {
+		r.pump()
+		return
+	}
 	if r.Client.Alive() {
 		return
 	}
@@ -193,6 +199,7 @@ func (r *Runner) StartWorker() {
 		r.failQueuedFor(r.workerBackend, err)
 		r.State = WorkerCrashed
 		r.CrashMsg = err.Error()
+		r.pumpRemote()
 	}
 	r.changed()
 }
@@ -226,6 +233,7 @@ func (r *Runner) cannotStart(err error) {
 		return
 	}
 	r.State, r.CrashMsg = WorkerCrashed, err.Error()
+	r.pumpRemote()
 	r.changed()
 }
 
@@ -328,6 +336,10 @@ func (r *Runner) Cancel() {
 	j.Cancelling = true
 	r.dropQueued(j)
 	r.changed()
+	if r.cancelRemote != nil {
+		r.cancelRemote()
+		return
+	}
 	if r.CanCancel && j.reqID != "" {
 		if _, err := r.Client.Send(worker.Request{Type: worker.ReqCancel, Target: j.reqID}); err == nil {
 			if r.Client.InProcess() {
@@ -375,6 +387,7 @@ func (r *Runner) Starting() bool {
 const maxRecent = 50
 
 func (r *Runner) addRecent(j *Job) {
+	j.Remote = nil // release the connection and any in-memory credentials
 	r.countBatch(j)
 	r.Recent = append([]*Job{j}, r.Recent...)
 	if len(r.Recent) > maxRecent {
@@ -580,6 +593,9 @@ func (r *Runner) peek() *Job {
 // DynamicVRAM's patcher, and DynamicVRAM can't be turned off in a process
 // once it is on.
 func BackendOf(j *Job) string {
+	if j.Remote != nil {
+		return "remote"
+	}
 	if j.Manifest != nil && j.Manifest.Backend == "mlx" {
 		return "mlx"
 	}
@@ -695,6 +711,9 @@ func (r *Runner) pump() {
 		r.switchBackend(r.workerBackend)
 		return
 	}
+	if r.pumpRemote() {
+		return
+	}
 	if r.State != WorkerReady {
 		if len(r.Queue) > 0 {
 			r.StartWorker()
@@ -793,7 +812,7 @@ func (r *Runner) finish(j *Job, s Status, msg string) {
 	if r.Current == j {
 		r.Current = nil
 	}
-	if s == Done && r.Loaded != nil {
+	if s == Done && r.Loaded != nil && j.Remote == nil {
 		r.Loaded.Warm = true
 	}
 	if !j.Warmup {
@@ -917,7 +936,11 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) error {
 				r.fail(fmt.Errorf("keeping the input's transparency: %w", err))
 			}
 		}
-		rec, err := NewRecord(j, out, r.Backend, r.Commit)
+		backend, commit := r.Backend, r.Commit
+		if j.Remote != nil {
+			backend, commit = "remote", ""
+		}
+		rec, err := NewRecord(j, out, backend, commit)
 		if err == nil {
 			err = Finalize(raw, out.Path, rec)
 			if err != nil && beside != "" {
@@ -985,6 +1008,11 @@ func (r *Runner) onExit(err error) {
 		}
 		return
 	}
+	if j := r.Current; j != nil && j.Remote != nil {
+		r.State = WorkerStopped
+		r.changed()
+		return
+	}
 	if j := r.Current; j != nil && j.Status == Running {
 		msg := "the worker stopped"
 		if err != nil {
@@ -1002,6 +1030,7 @@ func (r *Runner) onExit(err error) {
 		if r.CrashMsg == "" {
 			r.CrashMsg = err.Error()
 		}
+		r.pumpRemote()
 		r.changed()
 		return
 	}

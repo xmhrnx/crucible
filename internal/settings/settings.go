@@ -47,9 +47,18 @@ type Settings struct {
 	// uses what was detected.
 	GPUMemoryGB float64 `json:"gpu_memory_gb,omitempty"`
 	// Web serves the app to browsers, on this computer or the network.
-	Web Web `json:"web"`
+	Web    Web    `json:"web"`
+	Remote Remote `json:"remote,omitzero"`
 
 	path string
+}
+
+// Remote remembers connection details. Passwords and API keys stay in memory.
+type Remote struct {
+	Provider    string `json:"provider"`
+	URL         string `json:"url"`
+	Models      string `json:"models,omitempty"`
+	Certificate string `json:"certificate,omitempty"`
 }
 
 // Web is the web server's settings.

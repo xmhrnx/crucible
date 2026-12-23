@@ -1,7 +1,7 @@
 # Crucible
 
 Run image and video models locally without a node graph. Each model is described by a JSON **manifest** ([reference](docs/manifest.md)); the
-app builds its run form from it.
+app builds its run form from it. You can also [connect to remote models](#remote-models) on another computer or a cloud service.
 
 Crucible uses Go, [Giode](https://github.com/xmhrnx/giode) and GOX. On desktop,
 stable-diffusion.cpp runs through cgo in a separate worker process so a crash in ggml
@@ -254,6 +254,43 @@ Settings → Output → **Save next to the input image** saves the results of jo
 image in that image's folder, named after it. Text-to-image jobs, inputs from the app's temp
 folder and jobs from a browser still save to the output folder, and so does a job whose input
 folder can't be written to (the app says so).
+
+### Remote models
+
+On desktop, Android, iPhone or iPad, open **Settings → Remote models** and
+choose a provider. Connect to one server at a time. Its models appear alongside
+local models with a **Remote** label. Pick one in **Models**, fill in the usual
+Create form and generate. You can switch back to a local model while connected.
+
+To use another computer running Crucible on your network, follow these steps.
+
+1. On the computer with the GPU, open **Settings → Web access**. Enable **Require password**, **Use HTTPS**, **Allow other devices** and **Web server**. Download the models you want to use there.
+2. On the other device, select **Crucible** in **Remote models**. Enter the host’s LAN address, including the scheme and port, and the web password. For the built-in HTTPS server, use **Copy certificate** on the host and transfer that public certificate over a trusted channel. Paste it into the certificate field.
+3. Choose **Connect**. The host supplies the models, controls, presets and available LoRAs. Selected media and masks upload when a job runs, with a 64 MiB limit per input. The host keeps its own copy of the outputs.
+
+Other options use your own account or server. Enter a base URL and the API key
+if required. Never put credentials in the URL, workflow or extra model inputs.
+
+| Provider | Setup and supported inputs |
+| --- | --- |
+| OpenAI-compatible images | Enter the API base including `/v1`. Leave model IDs empty to discover GPT Image and DALL·E models, or enter comma-separated IDs. A prompt uses the generations endpoint. Adding a reference image uses edits on supported models. |
+| OpenAI-compatible video | Use a base with a Sora-compatible Videos API. Choose size, duration and an optional first frame. |
+| ComfyUI | Enter the server base, such as `http://192.168.1.10:8188`. Select a trusted workflow JSON saved with **Export (API)**. The app sends the workflow, including custom nodes, with edited text, a shared seed and an optional replacement for the first LoadImage node. Install its nodes and weights on the server. Include a save node for images or MP4 video. |
+| Replicate | Enter an official model ID such as `black-forest-labs/flux-schnell`. The model must accept a prompt and return a file URL or list of URLs. |
+| fal | Enter a queue model ID such as `fal-ai/flux/schnell`. The first generation validates the model and key. The response must contain an image, images or a video. |
+
+For Replicate and fal, **Advanced** lets you set the model’s image parameter name
+and additional JSON inputs. Reference images use data URLs with an 8 MiB file
+limit. Model-specific limits may be lower. The client saves PNG images and MP4
+videos in local History. Reconnect to the same model before reusing parameters.
+
+Crucible remembers the last endpoint, model IDs and public certificate. Passwords
+and API keys stay in memory for the session. Connecting does not start generation.
+Running a remote job sends prompts, selected files and model settings to that
+server. A cloud service may charge for the job. Keep the app open until results
+arrive. Cancel stops local waiting and requests cancellation where supported.
+A provider may continue processing or billing, especially for in-progress ComfyUI
+workflows and OpenAI-compatible requests. Disconnect in Settings when finished.
 
 ### Web access
 

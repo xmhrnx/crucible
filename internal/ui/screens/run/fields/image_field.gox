@@ -44,7 +44,7 @@ func newImageField(c Ctx) Field {
 		modes = []engine.Mode{engine.ModeSingle}
 	}
 	for _, m := range modes {
-		if caps.HasMode(m) {
+		if c.F.IsRemote() || caps.HasMode(m) {
 			f.modes = append(f.modes, m)
 		}
 	}

@@ -2,6 +2,9 @@ package mobile
 
 import (
 	"image"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +20,7 @@ import (
 	"crucible/internal/jobs"
 	"crucible/internal/library"
 	"crucible/internal/manifest"
+	"crucible/internal/remote"
 	"crucible/internal/settings"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -101,6 +105,35 @@ func TestMobileScreens(t *testing.T) {
 			}
 		}
 	}
+	local := s.Active
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, `{"data":[{"id":"sora-2"}]}`) }))
+	defer ts.Close()
+	c, err := remote.Connect(t.Context(), settings.Remote{Provider: remote.Videos, URL: ts.URL}, "session-key", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.UseRemote(c)
+	if !s.ActiveForm().IsRemote() || len(s.Models()) != 3 || s.Settings.LastManifest != local {
+		t.Fatal("remote models replaced local state")
+	}
+	for _, size := range []image.Point{{320, 568}, {768, 1024}} {
+		elements.BeginFrame()
+		elements.BeginSemantics()
+		r.View().Layout(layout.Context{Ops: new(op.Ops), Now: time.Now(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(size)})
+		var labels []string
+		for _, n := range elements.EndSemantics() {
+			labels = append(labels, n.Label)
+		}
+		elements.EndFrame()
+		if !slices.Contains(labels, "Generate video") {
+			t.Errorf("%v remote video unavailable %v", size, labels)
+		}
+	}
+	s.Disconnect()
+	if s.Active != local || s.ActiveForm().IsRemote() || len(s.Models()) != 2 {
+		t.Fatal("disconnect did not restore local selection")
+	}
+
 }
 
 func TestMobileCheckpoint(t *testing.T) {
@@ -154,6 +187,13 @@ func TestContainerMove(t *testing.T) {
 	if err := h.Add(jobs.HistoryEntry{Path: file, Record: jobs.Record{ManifestPath: cfg.LastManifest}}); err != nil {
 		t.Fatal(err)
 	}
+	video := filepath.Join(cfg.OutputFolder, "images", "remote.mp4")
+	if err := os.WriteFile(video, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Add(jobs.HistoryEntry{Path: video, Record: jobs.Record{ManifestPath: "remote://test"}}); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Rename(old, current); err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +205,7 @@ func TestContainerMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(h.Entries) != 1 || h.Entries[0].Path != filepath.Join(current, "outputs", "images", "result.png") ||
+	if len(h.Entries) != 2 || h.Entries[1].Record.ManifestPath != "remote://test" || h.Entries[1].Path != filepath.Join(current, "outputs", "images", "remote.mp4") || h.Entries[0].Path != filepath.Join(current, "outputs", "images", "result.png") ||
 		h.Entries[0].Record.ManifestPath != cfg.LastManifest || cfg.LastManifest != filepath.Join(current, "manifests", "sdxl.json") {
 		t.Fatalf("lost history after container move: %+v", h.Entries)
 	}

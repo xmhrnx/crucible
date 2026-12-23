@@ -67,7 +67,7 @@ func NewManifestLibrary(s *store.Store, onNew func()) *ManifestLibrary {
 func (l *ManifestLibrary) items() giode.Element {
 	q := strings.ToLower(strings.TrimSpace(l.filter.Text()))
 	var rows []giode.Element
-	for _, e := range l.s.Entries {
+	for _, e := range l.s.Models() {
 		if q != "" && !strings.Contains(strings.ToLower(e.Name()+" "+e.Arch()), q) {
 			continue
 		}
@@ -93,7 +93,7 @@ func (l *ManifestLibrary) View() giode.Element {
 	return <stack style={{Width: -1, Height: -1, FlexGrow: 1, Gap: theme.Gap2}}>
 		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 10}}}>
 			       <box style={{FlexGrow: 1}}>
-				       <text style={theme.Overline()}>{fmt.Sprintf("Models · %d", len(l.s.Entries))}</text>
+				       <text style={theme.Overline()}>{fmt.Sprintf("Models · %d", len(l.s.Models()))}</text>
 			       </box>
 			       <l.rescan.View props={false} />
 			       <l.imp.View props={false} />

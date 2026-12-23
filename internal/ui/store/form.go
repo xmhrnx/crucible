@@ -11,9 +11,10 @@ import (
 
 // Form is the run form's state for one manifest.
 type Form struct {
-	Path     string
-	Manifest *manifest.Manifest
-	Values   jobs.Values
+	Path           string
+	Manifest       *manifest.Manifest
+	Values         jobs.Values
+	remoteDefaults jobs.Values
 	// Rev changes whenever Values are replaced from outside the fields
 	// (preset, reset, restore from PNG); fields are keyed by it so they
 	// rebuild from the new values.
@@ -54,17 +55,33 @@ func (f *Form) Replace(v jobs.Values) {
 	f.Rev++
 }
 
+func (f *Form) IsRemote() bool { return f.remoteDefaults != nil }
+func (f *Form) defaultValue(in manifest.Input) any {
+	if f.IsRemote() {
+		return f.remoteDefaults[in.ID]
+	}
+	return jobs.DefaultFor(f.Manifest, in)
+}
+
 // Reset puts one field back to its default.
 func (f *Form) Reset(id string) {
 	if in, ok := f.Input(id); ok {
-		f.Values[id] = jobs.DefaultFor(f.Manifest, in)
+		if f.IsRemote() {
+			f.Values[id] = f.remoteDefaults.Clone()[id]
+		} else {
+			f.Values[id] = f.defaultValue(in)
+		}
 		f.Rev++
 	}
 }
 
 // ResetAll puts every field back to its default.
 func (f *Form) ResetAll() {
-	f.Replace(jobs.Defaults(f.Manifest))
+	if f.IsRemote() {
+		f.Replace(f.remoteDefaults.Clone())
+	} else {
+		f.Replace(jobs.Defaults(f.Manifest))
+	}
 	f.Masks = map[string]*maskpaint.Mask{}
 }
 
@@ -74,7 +91,7 @@ func (f *Form) IsDefault(id string) bool {
 	if !ok {
 		return true
 	}
-	return equalish(f.Values[id], jobs.DefaultFor(f.Manifest, in))
+	return equalish(f.Values[id], f.defaultValue(in))
 }
 
 // Mask returns the mask for an image input, creating it.
@@ -133,6 +150,10 @@ func (s *Store) Form(e *library.Entry) *Form {
 	f := s.forms[e.Doc.Path]
 	if f == nil || f.Raw != string(e.Doc.Raw) {
 		f = newForm(&manifestEntry{path: e.Doc.Path, m: e.Doc.Manifest, raw: string(e.Doc.Raw)})
+		if m := s.RemoteModel(e.Doc.Path); m != nil {
+			f.remoteDefaults = m.Defaults
+			f.Values = m.Defaults.Clone()
+		}
 		if old := s.forms[e.Doc.Path]; old != nil {
 			carry(old, f)
 		}
