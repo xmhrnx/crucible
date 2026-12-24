@@ -8,7 +8,8 @@ require (
 	github.com/miekg/dns v1.1.74
 	github.com/nlpodyssey/gopickle v0.3.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
-	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e
+	github.com/xmhrnx/giode/autoupdate v0.0.0-20261224221919-4a6220df63a5
+	github.com/xmhrnx/giode/autoupdate/controls v0.0.0-20261224222026-39c5c9ea667e
 	github.com/xmhrnx/giode/v2 v2.0.27-alpha.1
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.63.0

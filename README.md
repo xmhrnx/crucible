@@ -14,12 +14,12 @@ checkpoint. The guide covers hardware, installation and signing.
 ## App updates
 
 Published builds check GitHub at launch and every six hours. Direct builds
-download and install verified updates automatically. Store copies check
-release metadata only. Android and Linux may ask for system approval.
+ask before downloading a verified update and again before installing it.
+Store copies check release metadata only. Android and Linux may ask for system approval.
 
 Choose **Settings → App updates → Check for updates** to run the same check
-immediately. If an update is already running, the button shows its result.
-You can cancel a manual check from Settings.
+immediately. Turn off **Check for updates automatically** there to stop
+background checks.
 
 ## Desktop engines
 

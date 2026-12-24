@@ -16,6 +16,7 @@ import (
 	"crucible/internal/appinfo"
 	"crucible/internal/engine"
 	"crucible/internal/jobs"
+	"crucible/internal/selfupdate"
 	"crucible/internal/settings"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -103,5 +104,5 @@ func Launch() error {
 	securestore.Service = appinfo.ID
 	s.LoadHFToken()
 	s.ReloadLibrary()
-	return app.Run(root.View)
+	return selfupdate.Updates.Run(app, root.View)
 }

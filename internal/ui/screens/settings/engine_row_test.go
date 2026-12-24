@@ -16,38 +16,6 @@ import (
 	"crucible/internal/ui/theme"
 )
 
-func TestUpdateControls(t *testing.T) {
-	giode.UseGofont()
-	theme.Apply("dark")
-	if err := theme.RegisterIcons(); err != nil {
-		t.Fatal(err)
-	}
-	u := newUpdateSection(&store.Store{})
-	check := func(want, hidden string) {
-		t.Helper()
-		elements.BeginFrame()
-		defer elements.EndFrame()
-		elements.BeginSemantics()
-		u.View().Layout(layout.Context{
-			Ops: new(op.Ops), Now: time.Now(),
-			Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
-			Constraints: layout.Constraints{Max: image.Pt(640, 420)},
-		})
-		var labels []string
-		for _, n := range elements.EndSemantics() {
-			labels = append(labels, n.Label)
-		}
-		if !slices.Contains(labels, want) || slices.Contains(labels, hidden) {
-			t.Errorf("want %q without %q, got %v", want, hidden, labels)
-		}
-	}
-	check("Check for updates", "Open installer")
-	u.cancel = func() {}
-	check("Cancel", "Check for updates")
-	u.cancel = nil
-	check("Check for updates", "Cancel")
-}
-
 func TestEngineUpdateControls(t *testing.T) {
 	giode.UseGofont()
 	theme.Apply("dark")

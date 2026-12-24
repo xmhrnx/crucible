@@ -6,6 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"crucible/internal/jobs"
+	"crucible/internal/selfupdate"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -62,6 +63,7 @@ func (p *preferences) content() giode.Element {
 				       <visible if={p.s.HasHFToken()}>{p.clear}</visible>
 			       </row>
 		       </components.Section>
+		       <components.Section title="App updates" trailing={nil}>{selfupdate.Updates.Panel()}</components.Section>
 		       <text style={theme.Caption()}>{"Crucible " + jobs.AppVersion + " · stable-diffusion.cpp"}</text>
 	       </stack>
 }

@@ -20,6 +20,7 @@ import (
 	"crucible/internal/engine/sdcpp"
 	"crucible/internal/engine/torchenv"
 	"crucible/internal/jobs"
+	"crucible/internal/selfupdate"
 	"crucible/internal/settings"
 	"crucible/internal/ui/shell"
 	"crucible/internal/ui/store"
@@ -160,7 +161,7 @@ func Launch() error {
 		}
 	})
 	defer client.Kill()
-	return app.Run(root.View)
+	return selfupdate.Updates.Run(app, root.View)
 }
 
 // unloadWhenIdle frees the model after Settings' idle time without a job.

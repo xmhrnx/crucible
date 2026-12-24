@@ -6,6 +6,7 @@ import (
 	"crucible/internal/engine/mlxenv"
 	"crucible/internal/enginedir"
 	"crucible/internal/jobs"
+	"crucible/internal/selfupdate"
 	"crucible/internal/ui/components"
 	"crucible/internal/ui/store"
 	"crucible/internal/ui/theme"
@@ -27,7 +28,6 @@ type Screen struct {
 	restart           *giode.ButtonElement
 	engines           []*engineRow
 	downloads         *downloadsSection
-	updates           *updateSection
 	web               *webSection
 	remote, enhancers *components.RemoteSection
 	enginesAt         *giode.ButtonElement
@@ -118,7 +118,6 @@ func New(s *store.Store) *Screen {
 	         />
 	sc.restart = <components.NewButton kind={components.ButtonOutline} label="Restart worker" icon="refresh" onClick={s.Runner.RestartWorker} />
 	sc.downloads = <newDownloadsSection s={s} />
-	sc.updates = <newUpdateSection s={s} />
 	sc.web = <newWebSection s={s} />
 	sc.engines = []*engineRow{<newEngineRow s={s} engine={store.EngineSDCpp} />, <newEngineRow s={s} engine={store.EngineTorch} />}
 	if mlxenv.Supported() {
@@ -152,7 +151,7 @@ func (sc *Screen) content() giode.Element {
 	}
 	threads := "Threads for CPU work; 0 uses one per physical core."
 	return <stack style={{Width: -1, Gap: theme.Gap4, MaxWidth: 860, Padding: giode.Inset{Right: 24, Bottom: 24, Left: 24}}}>
-		       <sc.updates.View />
+		       <components.Section title="App updates" trailing={nil}>{selfupdate.Updates.Panel()}</components.Section>
 		       <sc.enhancers.View />
 		       <sc.remote.View />
 		       <components.Section title="Output" trailing={nil}>
