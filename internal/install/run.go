@@ -36,6 +36,9 @@ func run(ctx context.Context, p *Progress, env []string, exe string, args ...str
 				last = last[1:]
 			}
 		}
+		// The scanner stops at an overlong line; keep reading so the
+		// program never blocks on its output.
+		_, _ = io.Copy(io.Discard, pr)
 	}()
 	err := cmd.Run()
 	_ = pw.Close() // a pipe writer's Close never fails

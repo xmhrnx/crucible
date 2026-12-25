@@ -3,6 +3,7 @@ package manifest
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,7 +47,7 @@ func Parse(raw []byte) (*Manifest, error) {
 		return nil, fmt.Errorf("invalid JSON: %w", err)
 	}
 	if m == nil || len(bytes.TrimSpace(raw[dec.InputOffset():])) != 0 {
-		return nil, fmt.Errorf("invalid JSON: expected one complete manifest object")
+		return nil, errors.New("invalid JSON: expected one complete manifest object")
 	}
 	normalizeModel(m)
 	return m, nil

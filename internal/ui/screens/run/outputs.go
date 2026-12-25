@@ -1,6 +1,7 @@
 package run
 
 import (
+	"slices"
 	"time"
 
 	"crucible/internal/jobs"
@@ -21,7 +22,7 @@ func (r *recentOutputs) forManifest(s *store.Store, path string) []jobs.HistoryE
 	const limit = 60
 	cleared := s.Settings.RecentCleared[path]
 	history := s.Runner.History
-	if r.path == path && r.revision == history.Revision() && r.cleared == cleared {
+	if r.path == path && r.revision == history.Revision() && r.cleared.Equal(cleared) {
 		return r.entries
 	}
 	r.path, r.cleared, r.revision = path, cleared, history.Revision()
@@ -44,9 +45,9 @@ func (r *recentOutputs) forManifest(s *store.Store, path string) []jobs.HistoryE
 // in the recent strip.
 func entryFor(s *store.Store, path string) jobs.HistoryEntry {
 	h := s.Runner.History.Entries
-	for i := len(h) - 1; i >= 0; i-- {
-		if h[i].Path == path {
-			return h[i]
+	for _, v := range slices.Backward(h) {
+		if v.Path == path {
+			return v
 		}
 	}
 	return jobs.HistoryEntry{}

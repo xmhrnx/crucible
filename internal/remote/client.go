@@ -50,10 +50,16 @@ func newClient(cfg settings.Remote) (*Client, error) {
 		return nil, errors.New("enter a server URL with http:// or https:// and no credentials or query")
 	}
 	host := u.Hostname()
-	if u.Scheme == "http" && !loopback(host) && !((cfg.Provider == Crucible || cfg.Provider == Comfy || cfg.Provider == Chat) && privateHost(host)) {
+	selfHosted := cfg.Provider == Crucible || cfg.Provider == Comfy || cfg.Provider == Chat
+	plainAllowed := loopback(host) || (selfHosted && privateHost(host))
+	if u.Scheme == "http" && !plainAllowed {
 		return nil, errors.New("use HTTPS for cloud servers or enter a private LAN address for Crucible, ComfyUI or a text model")
 	}
-	tr := http.DefaultTransport.(*http.Transport).Clone()
+	base, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return nil, errors.New("unexpected default HTTP transport")
+	}
+	tr := base.Clone()
 	tr.MaxIdleConnsPerHost = 4
 	tr.ResponseHeaderTimeout = 10 * time.Minute
 	if cfg.Certificate != "" {
@@ -234,7 +240,7 @@ func (c *Client) multipart(ctx context.Context, path string, fields map[string]s
 			return errors.New("select a file for the remote input, not a folder")
 		}
 		if c.cfg.Provider == Crucible && st.Size() > 64<<20 {
-			return errors.New("Crucible accepts remote inputs up to 64 MiB each")
+			return errors.New("remote inputs to Crucible can be up to 64 MiB each")
 		}
 		size = st.Size()
 		src = f

@@ -1,8 +1,14 @@
 package jobs
 
 import (
+	"errors"
 	"testing"
 	"time"
+
+	"crucible/internal/engine"
+	"crucible/internal/manifest"
+	"crucible/internal/settings"
+	"crucible/internal/worker"
 )
 
 // Cancelling while the worker starts drops the first queued job and the
@@ -51,5 +57,29 @@ func TestBatchCountsPastRecent(t *testing.T) {
 	r.addRecent(&Job{ID: "single", GroupSize: 1, Status: Done})
 	if len(r.batches) != 1 {
 		t.Errorf("single jobs shouldn't be counted as batches: %v", r.batches)
+	}
+}
+
+// Killing the worker to cancel a job must not hand the next queued job to
+// the dying process, which would fail it too.
+func TestForceCancelKeepsNextJob(t *testing.T) {
+	opened := make(chan struct{})
+	defer close(opened)
+	client := worker.NewLocalClient(func() (engine.Backend, error) {
+		<-opened
+		return nil, errors.New("test finished")
+	}, func(func()) {})
+	if err := client.Start(); err != nil {
+		t.Fatal(err)
+	}
+	cur := &Job{ID: "cur", Status: Running}
+	next := &Job{ID: "next", Manifest: &manifest.Manifest{Architecture: "sd1"}}
+	r := &Runner{Client: client, Settings: &settings.Settings{}, workerBackend: "sdcpp", State: WorkerReady, Current: cur, Queue: []*Job{next}}
+	r.forceCancel(cur)
+	if cur.Status != Canceled {
+		t.Fatalf("canceled job is %v", cur.Status)
+	}
+	if r.Current != nil || len(r.Queue) != 1 || r.Queue[0] != next || r.State != WorkerStarting {
+		t.Fatalf("next job is %v (%s), queue %d, worker %v", next.Status, next.Err, len(r.Queue), r.State)
 	}
 }

@@ -36,7 +36,7 @@ func fetchOutput(ctx context.Context, link string, r jobs.RemoteRequest, index i
 		}
 		return nil, errors.New("output host unreachable")
 	}}
-	req, err := http.NewRequestWithContext(ctx, "GET", link, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return result, errors.New("invalid output link")
 	}

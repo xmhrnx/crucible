@@ -50,6 +50,9 @@ type Task struct {
 
 	cancel  context.CancelFunc
 	pausing bool
+	// live is set until the background run has ended, which is after a
+	// cancel; a retry waits for it.
+	live    bool
 	samples []sample
 }
 

@@ -21,7 +21,7 @@ func (c *Client) hostedModels(ctx context.Context) error {
 		return errors.New("enter your API key")
 	}
 	seen := map[string]bool{}
-	for _, raw := range strings.Split(c.cfg.Models, ",") {
+	for raw := range strings.SplitSeq(c.cfg.Models, ",") {
 		id := strings.Trim(strings.TrimSpace(raw), "/")
 		if id == "" || seen[id] {
 			continue

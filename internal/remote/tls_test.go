@@ -43,7 +43,7 @@ func TestChatServerVerification(t *testing.T) {
 		if r.URL.Path != "/v1/models" {
 			t.Errorf("unexpected path %q", r.URL.Path)
 		}
-		if r.Method == "HEAD" {
+		if r.Method == http.MethodHead {
 			if r.Header.Get("Authorization") != "" {
 				t.Error("probe sent a key")
 			}

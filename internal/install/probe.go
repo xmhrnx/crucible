@@ -52,8 +52,7 @@ func probe(ctx context.Context, engine, dir, version string, p *Progress) error 
 		return ctx.Err()
 	}
 	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 			msg := strings.TrimSpace(string(exit.Stderr))
 			if msg != "" {
 				return fmt.Errorf("worker test failed: %s", msg[max(0, len(msg)-600):])

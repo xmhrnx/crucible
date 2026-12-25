@@ -65,7 +65,7 @@ func (s *Server) routes() http.Handler {
 	api("POST /api/outputs/{id}/input", s.handleOutputAsInput)
 	api("POST /api/uploads", s.handleUpload)
 	api("GET /files/{id}", s.handleFile)
-	return secureHeaders(mux)
+	return secureHeaders(s.checkHost(mux))
 }
 
 // secureHeaders keeps the page from being framed, sniffed or made to load
@@ -77,6 +77,19 @@ func secureHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Frame-Options", "DENY")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// checkHost refuses public domain names while no password is set. A web
+// page can point its own domain at this computer (DNS rebinding) and would
+// then count as same-origin. With a password it has no session cookie.
+func (s *Server) checkHost(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.auth.isRequired() && !localName(r.Host) {
+			writeError(w, http.StatusForbidden, errors.New("open Crucible by its IP address, or set a web password in Settings to use a domain name"))
+			return
+		}
 		next.ServeHTTP(w, r)
 	})
 }

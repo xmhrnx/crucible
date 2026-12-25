@@ -4,6 +4,7 @@ package discovery
 
 import (
 	"context"
+	"errors"
 	"net"
 	"strings"
 	"time"
@@ -30,8 +31,8 @@ func Browse(ctx context.Context, found func(Server)) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
-	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	defer func() { _ = conn.Close() }()
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 	pc := ipv4.NewPacketConn(conn)
 	target := &net.UDPAddr{IP: net.IPv4(224, 0, 0, 251), Port: 5353}
@@ -60,7 +61,7 @@ func Browse(ctx context.Context, found func(Server)) error {
 		for ctx.Err() == nil && len(seen) < 32 {
 			n, from, err := conn.ReadFromUDP(buf)
 			if err != nil {
-				if e, ok := err.(net.Error); ok && e.Timeout() {
+				if e, ok := errors.AsType[net.Error](err); ok && e.Timeout() {
 					break
 				}
 				if ctx.Err() != nil {

@@ -55,7 +55,7 @@ func TestVideoManifests(t *testing.T) {
 			var total int64
 			for _, s := range manifest.Slots(m) {
 				d := s.Download
-				if d == nil || !(strings.HasPrefix(d.URL, "https://huggingface.co/Comfy-Org/") || strings.HasPrefix(d.URL, "https://huggingface.co/leejet/MiniMax-H3-GGUF/")) || !strings.Contains(d.URL, "/resolve/") || d.Size <= 0 || len(d.SHA256) != 64 {
+				if d == nil || (!strings.HasPrefix(d.URL, "https://huggingface.co/Comfy-Org/") && !strings.HasPrefix(d.URL, "https://huggingface.co/leejet/MiniMax-H3-GGUF/")) || !strings.Contains(d.URL, "/resolve/") || d.Size <= 0 || len(d.SHA256) != 64 {
 					t.Fatalf("missing or incomplete download for %s", s.Role)
 				}
 				total += d.Size

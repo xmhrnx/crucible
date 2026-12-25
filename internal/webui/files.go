@@ -88,6 +88,9 @@ func idOf(url string) string { return strings.TrimPrefix(url, "/files/") }
 // maxUpload is the largest file a browser may upload.
 const maxUpload = 64 << 20
 
+// maxPixels is the largest image a browser may upload.
+const maxPixels = 200_000_000
+
 // uploadStore keeps files uploaded from browsers for the session.
 type uploadStore struct {
 	dir  string
@@ -121,6 +124,10 @@ func (u *uploadStore) save(r io.ReadSeeker, length int64, name, kind string) (id
 	ext := map[string]string{"png": ".png", "jpeg": ".jpg", "webp": ".webp"}[format]
 	if ext == "" {
 		return "", "", size, errNotImage
+	}
+	// A small file can declare a huge image; decoding it would exhaust memory.
+	if int64(cfg.Width)*int64(cfg.Height) > maxPixels {
+		return "", "", size, fmt.Errorf("images up to %d megapixels only", maxPixels/1_000_000)
 	}
 	return u.store(r, length, ext, image.Pt(cfg.Width, cfg.Height))
 }

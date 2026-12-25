@@ -112,7 +112,7 @@ func TestPromptToImageEditAndVideo(t *testing.T) {
 			f, _, err := r.FormFile(key)
 			if err != nil {
 				t.Error(err)
-				http.Error(w, "missing image", 400)
+				http.Error(w, "missing image", http.StatusBadRequest)
 				return
 			}
 			defer f.Close()

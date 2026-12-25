@@ -2,8 +2,11 @@ package webui
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"hash/crc32"
 	"image"
 	"image/png"
 	"io"
@@ -219,14 +222,14 @@ func TestReferenceMediaUpload(t *testing.T) {
 		{"sound.wav", "audio", "RIFF....WAVE"},
 	} {
 		resp, out := uploadMedia(t, ts.Client(), ts.URL, tc.name, tc.kind, []byte(tc.header))
-		if resp.StatusCode != 200 {
+		if resp.StatusCode != http.StatusOK {
 			t.Fatal(resp.Status, out)
 		}
 		path, ok := s.uploads.path(out["id"].(string))
 		if !ok || filepath.Ext(path) != filepath.Ext(tc.name) {
 			t.Fatal(path)
 		}
-		if resp, _ := uploadMedia(t, ts.Client(), ts.URL, tc.name, tc.kind, []byte("invalid media file")); resp.StatusCode != 400 {
+		if resp, _ := uploadMedia(t, ts.Client(), ts.URL, tc.name, tc.kind, []byte("invalid media file")); resp.StatusCode != http.StatusBadRequest {
 			t.Fatal("accepted invalid media")
 		}
 	}
@@ -239,6 +242,14 @@ func TestImageUploadsAreImagesOnly(t *testing.T) {
 		t.Fatalf("a script was accepted: %d", resp.StatusCode)
 	}
 	data, _ := os.ReadFile(host.output)
+	// A few bytes can declare an image too large to decode.
+	huge := bytes.Clone(data)
+	binary.BigEndian.PutUint32(huge[16:], 60000)
+	binary.BigEndian.PutUint32(huge[20:], 60000)
+	binary.BigEndian.PutUint32(huge[29:], crc32.ChecksumIEEE(huge[12:29]))
+	if resp, out := upload(t, c, ts.URL, huge); resp.StatusCode != http.StatusBadRequest || !strings.Contains(fmt.Sprint(out["error"]), "megapixels") {
+		t.Fatalf("a 3600 megapixel image was accepted: %d %v", resp.StatusCode, out)
+	}
 	resp, out := upload(t, c, ts.URL, data)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("png upload: %d %v", resp.StatusCode, out)
@@ -314,7 +325,7 @@ func TestHistoryActionsOnlyAcceptOutputIDs(t *testing.T) {
 			}
 		}
 		resp, data := do(t, c, "POST", url, map[string]any{"ids": []string{output}})
-		if resp.StatusCode != 200 || bytes.Contains(data, []byte(host.output)) {
+		if resp.StatusCode != http.StatusOK || bytes.Contains(data, []byte(host.output)) {
 			t.Fatalf("response %d %s", resp.StatusCode, data)
 		}
 		if endpoint == "inputs" {

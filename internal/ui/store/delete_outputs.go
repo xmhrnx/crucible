@@ -23,8 +23,8 @@ func (s *Store) ValidateOutputs(paths []string) error {
 		return errors.New("select an output first")
 	}
 	entries := s.Runner.History.Entries
-	for i := len(entries) - 1; i >= 0; i-- {
-		delete(want, entries[i].Path)
+	for _, e := range slices.Backward(entries) {
+		delete(want, e.Path)
 		if len(want) == 0 {
 			return nil
 		}

@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -247,10 +248,19 @@ func (r *Runner) EngineChanged(engine string) {
 	r.pump()
 }
 
+// killWorker kills the worker for onExit to restart. Until then jobs wait:
+// one sent to the dying process would fail with it.
+func (r *Runner) killWorker() {
+	if r.Client.Alive() {
+		r.State = WorkerStarting
+	}
+	r.Client.Kill()
+}
+
 // RestartWorker kills and restarts the worker; the model is unloaded.
 func (r *Runner) RestartWorker() {
 	if r.Client.Alive() {
-		r.Client.Kill()
+		r.killWorker()
 		return // onExit restarts it
 	}
 	r.StartWorker()
@@ -471,8 +481,8 @@ func (r *Runner) groupPending(group string) bool {
 
 // forceCancel ends a job by killing the worker; it restarts on its own.
 func (r *Runner) forceCancel(j *Job) {
+	r.killWorker()
 	r.finish(j, Canceled, "stopped by restarting the engine (the model will reload)")
-	r.Client.Kill()
 }
 
 // CancelAll cancels the running job and clears the queue.
@@ -985,7 +995,7 @@ func (r *Runner) saveOutputs(j *Job, ev worker.Event) error {
 		j.Preview = ""
 	}
 	if len(ev.Paths) == 0 {
-		return fmt.Errorf("worker returned no outputs")
+		return errors.New("worker returned no outputs")
 	}
 	return saveErr
 }

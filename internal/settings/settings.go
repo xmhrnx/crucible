@@ -263,7 +263,9 @@ func copyManifests(src, dst string) {
 	}
 }
 
-// Save writes the settings.
+// Save writes the settings, replacing the file in one step so a crash
+// can't leave half of it. Only the user can read it: it holds the web
+// password's hash.
 func (s *Settings) Save() error {
 	if s.path == "" {
 		s.path = filepath.Join(Dir(), "settings.json")
@@ -275,7 +277,20 @@ func (s *Settings) Save() error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(s.path, data, 0o644)
+	path := s.path
+	if target, err := filepath.EvalSymlinks(path); err == nil {
+		path = target // keep a linked settings file linked
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".settings-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // gone already once renamed
+	_, err = tmp.Write(data)
+	if err := errors.Join(err, tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 // WorkflowsDir holds named generation sequences and their private inputs.

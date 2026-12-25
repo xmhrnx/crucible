@@ -146,7 +146,7 @@ func (m *Manager) schedule() {
 		if busy >= max(m.Parallel, 1) {
 			return
 		}
-		if t.State == Queued {
+		if t.State == Queued && !t.live {
 			m.start(t)
 			busy++
 		}
@@ -156,6 +156,7 @@ func (m *Manager) schedule() {
 func (m *Manager) start(t *Task) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.State, t.cancel, t.pausing, t.Started, t.Err = Running, cancel, false, time.Now(), nil
+	t.live = true
 	var done, total atomic.Int64
 	var verifying atomic.Bool
 	total.Store(t.Total)
@@ -191,10 +192,14 @@ func (m *Manager) start(t *Task) {
 
 func (m *Manager) end(t *Task, done int64, err error) {
 	t.cancel()
+	t.live = false
 	t.Done, t.Speed, t.Finished = done, 0, time.Now()
 	switch {
 	case t.State == Canceled:
 		removePart(t.Dest)
+	case t.State == Queued: // canceled, then retried before this run ended
+		removePart(t.Dest)
+		t.Done, t.Finished = 0, time.Time{}
 	case t.pausing:
 		t.State = Paused
 	case err == nil:

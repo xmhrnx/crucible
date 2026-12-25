@@ -193,14 +193,15 @@ func (c *ImageCache) request(path string, side int, s string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	r := c.pending[path]
-	if r == nil || r.stamp != s {
+	switch {
+	case r == nil || r.stamp != s:
 		r = &decodeRequest{path: path, stamp: s, sides: map[int]bool{}}
 		c.pending[path] = r
-	} else if r.active {
+	case r.active:
 		// The full source is still being decoded for another size.
 		r.sides[side] = true
 		return
-	} else {
+	default:
 		c.unqueue(r)
 	}
 	r.sides[side] = true

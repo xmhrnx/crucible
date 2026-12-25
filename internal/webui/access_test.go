@@ -18,7 +18,7 @@ func TestWebAccessPasswordLifecycle(t *testing.T) {
 		t.Helper()
 		resp, data := do(t, c, "GET", ts.URL+"/", nil)
 		page := string(data)
-		if resp.StatusCode != 200 || resp.Header.Get("Cache-Control") != "no-store" ||
+		if resp.StatusCode != http.StatusOK || resp.Header.Get("Cache-Control") != "no-store" ||
 			strings.Contains(page, `id="login-form"`) != locked || strings.Contains(page, `id="gallery"`) == locked {
 			t.Fatalf("wrong page for locked=%v: HTTP %d, %s", locked, resp.StatusCode, page)
 		}
@@ -72,7 +72,7 @@ func TestWebAccessPasswordLifecycle(t *testing.T) {
 	}
 	login(" shared passphrase ")
 	checkPage(false)
-	if resp, _ := do(t, c, "GET", ts.URL+file, nil); resp.StatusCode != 200 || !strings.Contains(resp.Header.Get("Cache-Control"), "no-store") {
+	if resp, _ := do(t, c, "GET", ts.URL+file, nil); resp.StatusCode != http.StatusOK || !strings.Contains(resp.Header.Get("Cache-Control"), "no-store") {
 		t.Fatal("protected output should be available only without caching")
 	}
 	change("replacement")

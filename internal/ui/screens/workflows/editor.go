@@ -181,7 +181,7 @@ func (sc *Screen) invalid(p *step) string {
 		}
 		switch v := p.form.Values[in.ID].(type) {
 		case string:
-			if strings.TrimSpace(v) == "" && !(in.Bind.First() == "prompt" && jobs.UsesOwnPrompts(p.form.Images())) {
+			if strings.TrimSpace(v) == "" && (in.Bind.First() != "prompt" || !jobs.UsesOwnPrompts(p.form.Images())) {
 				return "Fill in " + in.DisplayLabel()
 			}
 		case jobs.ImageValue:

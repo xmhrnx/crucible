@@ -45,8 +45,7 @@ func InsecureNetworkURL(address string) bool {
 }
 
 func serverError(cfg settings.Remote, err error) error {
-	var unknown x509.UnknownAuthorityError
-	if !errors.As(err, &unknown) {
+	if _, ok := errors.AsType[x509.UnknownAuthorityError](err); !ok {
 		return err
 	}
 	untrusted := errors.New("untrusted HTTPS certificate. Check the server’s certificate chain or your device’s trusted authorities")
@@ -54,7 +53,8 @@ func serverError(cfg settings.Remote, err error) error {
 	if parseErr != nil || u.Scheme != "https" || u.Hostname() == "" {
 		return untrusted
 	}
-	if cfg.Provider != Crucible && !((cfg.Provider == Comfy || cfg.Provider == Chat) && privateHost(u.Hostname())) {
+	reviewable := cfg.Provider == Crucible || ((cfg.Provider == Comfy || cfg.Provider == Chat) && privateHost(u.Hostname()))
+	if !reviewable {
 		return untrusted
 	}
 	var verification *tls.CertificateVerificationError

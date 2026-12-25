@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -67,7 +68,7 @@ func (s *Store) RecordForm(rec jobs.Record) (*Form, error) {
 	if strings.HasPrefix(rec.ManifestPath, "remote://") {
 		m := s.recordModel(rec.ManifestPath)
 		if m == nil {
-			return nil, fmt.Errorf("connect to the matching remote model in Settings first")
+			return nil, errors.New("connect to the matching remote model in Settings first")
 		}
 		rec.ManifestPath = m.Entry.Doc.Path
 	}
@@ -112,20 +113,20 @@ func (s *Store) UseAsInput(path string) error {
 // UseAsInputs stages a complete selection without importing any saved settings.
 func (s *Store) UseAsInputs(paths []string) error {
 	if len(paths) == 0 {
-		return fmt.Errorf("select an output first")
+		return errors.New("select an output first")
 	}
 	video := IsVideo(paths[0])
 	for _, path := range paths {
 		if path == "" {
-			return fmt.Errorf("choose a file to use as input")
+			return errors.New("choose a file to use as input")
 		}
 		if IsVideo(path) != video {
-			return fmt.Errorf("select images or videos separately to use as input")
+			return errors.New("select images or videos separately to use as input")
 		}
 	}
 	f := s.ActiveForm()
 	if f == nil {
-		return fmt.Errorf("choose a model with an image input first")
+		return errors.New("choose a model with an image input first")
 	}
 	if video {
 		for _, in := range f.Manifest.Inputs {
@@ -149,7 +150,7 @@ func (s *Store) UseAsInputs(paths []string) error {
 			s.Go(ScreenRun)
 			return nil
 		}
-		return fmt.Errorf("choose a model with a video reference input first")
+		return errors.New("choose a model with a video reference input first")
 	}
 	in, ok := f.ImageInput()
 	if !ok || !jobs.Visible(in, f.Values) {
@@ -166,7 +167,7 @@ func (s *Store) UseAsInputs(paths []string) error {
 			}
 			iv.Mode = engine.ModeMultiRef
 		default:
-			return fmt.Errorf("choose a model that supports batch images")
+			return errors.New("choose a model that supports batch images")
 		}
 	} else if iv.Mode == "" || iv.Mode == engine.ModeBatch {
 		iv.Mode = engine.ModeSingle

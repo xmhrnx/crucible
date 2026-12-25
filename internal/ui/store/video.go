@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,9 +23,9 @@ func IsVideo(path string) bool { return strings.EqualFold(filepath.Ext(path), ".
 
 // LatestImage skips clips when offering a previous result as image input.
 func LatestImage(entries []jobs.HistoryEntry) string {
-	for i := len(entries) - 1; i >= 0; i-- {
-		if !IsVideo(entries[i].Path) {
-			return entries[i].Path
+	for _, e := range slices.Backward(entries) {
+		if !IsVideo(e.Path) {
+			return e.Path
 		}
 	}
 	return ""

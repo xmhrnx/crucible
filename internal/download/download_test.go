@@ -177,3 +177,41 @@ func TestGatedIsPermanent(t *testing.T) {
 		t.Fatalf("err = %v after %d calls", err, calls.Load())
 	}
 }
+
+// Retrying right after a cancel waits for the canceled run to end, so it
+// can't stop the new one or write to the same partial file.
+func TestRetryRightAfterCancel(t *testing.T) {
+	fs, _ := newServer(t, 2<<20)
+	var hold atomic.Bool
+	hold.Store(true)
+	started := make(chan struct{}, 16)
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hold.Load() {
+			started <- struct{}{}
+			<-r.Context().Done()
+			return
+		}
+		fs.ServeHTTP(w, r)
+	}))
+	t.Cleanup(slow.Close)
+	p := &syncPost{}
+	m := NewManager(p.post)
+	dest := filepath.Join(t.TempDir(), "x.bin")
+	p.mu.Lock()
+	m.Add(Item{URL: slow.URL, Dest: dest})
+	task := m.Tasks[0]
+	p.mu.Unlock()
+	<-started
+	p.mu.Lock()
+	m.Cancel(task)
+	hold.Store(false)
+	m.Retry(task)
+	p.mu.Unlock()
+	if st := waitFor(t, p, task, Done, Paused, Failed, Canceled); st != Done {
+		t.Fatalf("retried download ended %v", st)
+	}
+	got, err := os.ReadFile(dest)
+	if err != nil || !bytes.Equal(got, fs.data) {
+		t.Fatalf("content differs (%v)", err)
+	}
+}

@@ -3,6 +3,7 @@ package settings
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -48,5 +49,37 @@ func TestRemoteMigrationAndUpdate(t *testing.T) {
 	s, err = LoadMobile(dir)
 	if err != nil || len(s.Remotes) != 1 || s.Remotes[0] != p {
 		t.Fatal("saved edit lost", err)
+	}
+}
+
+func TestSaveIsPrivateAndAtomic(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "settings.json")
+	if err := os.WriteFile(path, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Settings{Theme: "light", path: path}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.SameFile(before, after) {
+		t.Error("saved in place: a crash while writing would lose the settings")
+	}
+	if runtime.GOOS != "windows" && after.Mode().Perm() != 0o600 {
+		t.Errorf("settings hold a password hash but are %v", after.Mode().Perm())
+	}
+	if files, _ := os.ReadDir(dir); len(files) != 1 {
+		t.Errorf("temporary files left behind: %v", files)
+	}
+	if got, err := load(dir, &Settings{}); err != nil || got.Theme != "light" {
+		t.Errorf("reloaded %+v, %v", got, err)
 	}
 }

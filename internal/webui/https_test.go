@@ -54,7 +54,7 @@ func TestWebHTTPS(t *testing.T) {
 	login := func(base string) {
 		t.Helper()
 		res, _ := do(t, c, "POST", base+"/api/login", map[string]string{"password": "secure test"})
-		if res.StatusCode != 200 || len(res.Cookies()) != 1 {
+		if res.StatusCode != http.StatusOK || len(res.Cookies()) != 1 {
 			t.Fatalf("sign-in failed: %d", res.StatusCode)
 		}
 		cookie := res.Cookies()[0]
@@ -97,10 +97,10 @@ func TestWebHTTPS(t *testing.T) {
 		}
 	}
 	login(base)
-	if res, _ := do(t, c, "GET", base+"/api/state", nil); res.StatusCode != 200 {
+	if res, _ := do(t, c, "GET", base+"/api/state", nil); res.StatusCode != http.StatusOK {
 		t.Fatalf("state: %d", res.StatusCode)
 	}
-	if res, data := do(t, c, "GET", base+s.files.URL(h.output)+"?download=1", nil); res.StatusCode != 200 || !strings.HasPrefix(string(data), "\x89PNG") || res.TLS == nil {
+	if res, data := do(t, c, "GET", base+s.files.URL(h.output)+"?download=1", nil); res.StatusCode != http.StatusOK || !strings.HasPrefix(string(data), "\x89PNG") || res.TLS == nil {
 		t.Fatal("HTTPS output download failed")
 	}
 	if res, err := c.Get(plain + "/"); err == nil {
@@ -125,7 +125,7 @@ func TestWebHTTPS(t *testing.T) {
 	if public != s.CertificatePEM() {
 		t.Fatal("certificate changed after restart")
 	}
-	if res, _ := do(t, c, "GET", base+"/", nil); res.StatusCode != 200 {
+	if res, _ := do(t, c, "GET", base+"/", nil); res.StatusCode != http.StatusOK {
 		t.Fatal("restarted HTTPS listener failed")
 	}
 }
@@ -173,7 +173,7 @@ func TestHTTPSNeverFallsBackToHTTP(t *testing.T) {
 	if err := s.Apply(cfg, true); err != nil {
 		t.Fatal(err)
 	}
-	if res, _ := do(t, client(t), "GET", fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port), nil); res.StatusCode != 200 {
+	if res, _ := do(t, client(t), "GET", fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port), nil); res.StatusCode != http.StatusOK {
 		t.Fatal("HTTP not running")
 	}
 	cfg.HTTPS = true

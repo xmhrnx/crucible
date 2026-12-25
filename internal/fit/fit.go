@@ -152,11 +152,12 @@ func CheckClip(m *manifest.Manifest, base string, hw hwinfo.Info, width, height,
 	}
 	r.Diffusion = dit.weights + ditWork
 	torch := m.Backend == "torch"
-	if !estimated {
+	switch {
+	case !estimated:
 		r.add(Info, "Working memory unknown", "The model files total %s. Generation requires additional memory that has not been measured for this architecture.", gbs(r.Weights))
-	} else if budget > 0 && hw.Accelerator != "cpu" {
+	case budget > 0 && hw.Accelerator != "cpu":
 		checkGPU(&r, hw, opts, torch, budget, te, dit, vae, teWork, ditWork, vaeWork)
-	} else if hw.Accelerator != "cpu" {
+	case hw.Accelerator != "cpu":
 		r.add(Info, "GPU memory unknown", "Set it in Settings → Downloads to get fit warnings for this GPU.")
 	}
 	checkRAM(&r, hw, budget, te, dit, vae, ditWork)

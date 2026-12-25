@@ -137,7 +137,17 @@ func (c *Client) readEvents(r io.Reader) {
 		}
 		c.event(ev)
 	}
+	if err := sc.Err(); err != nil {
+		// Events are lost from here on, so the job could never finish.
+		c.Logs.Add(LogLine{"error", "reading worker events: " + err.Error()})
+		c.Kill()
+	}
+	drain(r)
 }
+
+// drain discards what a scanner left unread (it stops at a line longer
+// than its buffer), so the process never blocks writing to a full pipe.
+func drain(r io.Reader) { _, _ = io.Copy(io.Discard, r) }
 
 func (c *Client) event(ev Event) {
 	if ev.Type == EvLog {
@@ -159,6 +169,7 @@ func (c *Client) event(ev Event) {
 
 func (c *Client) readStderr(r io.Reader) {
 	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	var dump dumpFilter
 	for sc.Scan() {
 		c.noteCause(sc.Text())
@@ -166,6 +177,10 @@ func (c *Client) readStderr(r io.Reader) {
 			c.Logs.Add(LogLine{"stderr", l})
 		}
 	}
+	if err := sc.Err(); err != nil {
+		c.Logs.Add(LogLine{"warn", "worker output cut short: " + err.Error()})
+	}
+	drain(r)
 }
 
 // Send writes a request, assigning it an id when it has none.

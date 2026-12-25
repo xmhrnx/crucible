@@ -410,6 +410,9 @@ do this before enabling **Web server**. Each browser must sign in to generate,
 follow the queue, browse history or open files. Crucible saves only a salted password
 hash. **Change password** signs out all browsers. To remove protection, turn off
 **Require password** and confirm the removal.
+Without a password, open Crucible by IP address, `localhost` or a local name such as
+`studio.local`. Public domain names require one, which stops other websites from
+reaching the server through your browser.
 
 Turn on **Use HTTPS** to encrypt passwords, prompts and files in transit. Then turn on
 **Web server** and open the address shown in Settings. The default port is 7880.

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -51,7 +52,7 @@ func (s *Store) HasWebPassword() bool { return s.Settings.Web.PasswordHash != ""
 // turn off protection, even if a browser is already connected.
 func (s *Store) SetWebPassword(pw string) error {
 	if strings.TrimSpace(pw) == "" {
-		return fmt.Errorf("enter a password")
+		return errors.New("enter a password")
 	}
 	hash, err := webui.HashPassword(pw)
 	if err != nil {

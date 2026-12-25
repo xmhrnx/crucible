@@ -3,6 +3,7 @@ package webui
 import (
 	"errors"
 	"net"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,25 @@ func isAddrInUse(err error) bool {
 		}
 	}
 	return false
+}
+
+// localName reports whether a Host header is an IP address or a name that
+// public DNS can't resolve, so no outside web page can own it.
+func localName(hostport string) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
+	if host == "" {
+		return false
+	}
+	if _, err := netip.ParseAddr(host); err == nil || !strings.Contains(host, ".") {
+		return true
+	}
+	return slices.ContainsFunc([]string{".local", ".localhost", ".lan", ".internal", ".home.arpa"}, func(suffix string) bool {
+		return strings.HasSuffix(host, suffix)
+	})
 }
 
 // lanIPs lists addresses other devices on the network can open, best

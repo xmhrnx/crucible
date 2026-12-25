@@ -69,7 +69,9 @@ func process(src io.Reader, dst *bufio.Writer, text string) (string, error) {
 		return "", errors.New("not a PNG file")
 	}
 	if dst != nil {
-		dst.Write(signature)
+		if _, err := dst.Write(signature); err != nil {
+			return "", err
+		}
 	}
 	var job strings.Builder
 	found := false
@@ -92,7 +94,9 @@ func process(src io.Reader, dst *bufio.Writer, text string) (string, error) {
 		}
 		if isJob && dst == nil && !found {
 			found = true
-			r.Discard(len(prefix))
+			if _, err := r.Discard(len(prefix)); err != nil {
+				return "", err
+			}
 			if _, err := io.CopyN(&job, r, n-int64(len(prefix))); err != nil {
 				return "", err
 			}
@@ -101,7 +105,9 @@ func process(src io.Reader, dst *bufio.Writer, text string) (string, error) {
 		var out io.Writer
 		if dst != nil && !isJob {
 			if typ == "IEND" {
-				writeJob(dst, text)
+				if err := writeJob(dst, text); err != nil {
+					return "", err
+				}
 			}
 			if _, err := dst.Write(header[:]); err != nil {
 				return "", err
@@ -133,19 +139,21 @@ func transfer(r *bufio.Reader, dst io.Writer, n int64) error {
 				return err
 			}
 		}
-		r.Discard(size)
+		if _, err := r.Discard(size); err != nil {
+			return err
+		}
 		n -= int64(size)
 	}
 	return nil
 }
 
-// The buffered writer reports any write errors on the next write or Flush.
-func writeJob(w *bufio.Writer, text string) {
+// writeJob writes the tEXt chunk that holds the job.
+func writeJob(w *bufio.Writer, text string) error {
 	data := []byte("tEXt" + prefix + text)
-	var word [4]byte
-	binary.BigEndian.PutUint32(word[:], uint32(len(data)-4))
-	w.Write(word[:])
-	w.Write(data)
-	binary.BigEndian.PutUint32(word[:], crc32.ChecksumIEEE(data))
-	w.Write(word[:])
+	chunk := make([]byte, 0, len(data)+8)
+	chunk = binary.BigEndian.AppendUint32(chunk, uint32(len(data)-4))
+	chunk = append(chunk, data...)
+	chunk = binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(data))
+	_, err := w.Write(chunk)
+	return err
 }

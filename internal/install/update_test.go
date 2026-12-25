@@ -30,7 +30,7 @@ func feeds(t *testing.T, data map[string]string) {
 		if !ok {
 			return nil, fmt.Errorf("no response for %s", r.URL)
 		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(v))}, nil
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(v))}, nil
 	})}
 }
 

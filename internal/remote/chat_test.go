@@ -21,7 +21,7 @@ func TestChatDiscoveryAndErrors(t *testing.T) {
 			body, _ := io.ReadAll(r.Body)
 			switch {
 			case strings.Contains(string(body), "denied"):
-				w.WriteHeader(401)
+				w.WriteHeader(http.StatusUnauthorized)
 				io.WriteString(w, `{"error":{"message":"test-key denied"}}`)
 			case strings.Contains(string(body), "nothing"):
 				io.WriteString(w, `{"choices":[]}`)

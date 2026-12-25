@@ -14,6 +14,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -104,12 +105,7 @@ func (c *webCertificate) ensure(now time.Time, ips []net.IP) error {
 }
 
 func containsIP(addrs []net.IP, ip net.IP) bool {
-	for _, addr := range addrs {
-		if ip.Equal(addr) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(addrs, ip.Equal)
 }
 
 func validFor(leaf *x509.Certificate, now time.Time, ips []net.IP) bool {
@@ -129,7 +125,7 @@ func validHost(host string) bool {
 		return false
 	}
 	for _, r := range host {
-		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '-') {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '.' && r != '-' {
 			return false
 		}
 	}

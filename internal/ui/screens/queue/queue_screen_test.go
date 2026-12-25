@@ -79,18 +79,18 @@ func TestClearQueueClick(t *testing.T) {
 				}
 			}
 			nodes := frame()
-			clear := nodes["Clear"]
-			if clear.Disabled || clear.Bounds.Empty() || clear.Bounds.Max.X > tc.width {
-				t.Fatalf("Clear unavailable: %v, disabled=%v", clear.Bounds, clear.Disabled)
+			clearButton := nodes["Clear"]
+			if clearButton.Disabled || clearButton.Bounds.Empty() || clearButton.Bounds.Max.X > tc.width {
+				t.Fatalf("Clear unavailable: %v, disabled=%v", clearButton.Bounds, clearButton.Disabled)
 			}
 			pause := "Pause queue"
 			if r.Paused {
 				pause = "Resume queue"
 			}
-			if b := nodes[pause].Bounds; b.Empty() || b.Max.X > tc.width || b.Overlaps(clear.Bounds) {
-				t.Fatalf("header controls overlap or clip: %v %v", clear.Bounds, b)
+			if b := nodes[pause].Bounds; b.Empty() || b.Max.X > tc.width || b.Overlaps(clearButton.Bounds) {
+				t.Fatalf("header controls overlap or clip: %v %v", clearButton.Bounds, b)
 			}
-			pos := f32.Pt(float32(clear.Bounds.Min.X+clear.Bounds.Dx()/2), float32(clear.Bounds.Min.Y+clear.Bounds.Dy()/2))
+			pos := f32.Pt(float32(clearButton.Bounds.Min.X+clearButton.Bounds.Dx()/2), float32(clearButton.Bounds.Min.Y+clearButton.Bounds.Dy()/2))
 			source := pointer.Mouse
 			if mobile {
 				source = pointer.Touch

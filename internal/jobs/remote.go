@@ -65,14 +65,15 @@ func remoteParams(m *manifest.Manifest, v Values, images []string, seed int64) e
 			size, _ := val.(string)
 			p.Width, p.Height, _ = ParseSize(size)
 		case manifest.TypeImage:
-			if in.Bind.First() == "end_image" {
+			switch {
+			case in.Bind.First() == "end_image":
 				media, _ := val.(ImageValue)
 				if len(media.Paths) > 0 {
 					p.EndImage = media.Paths[0]
 				}
-			} else if in.Bind.First() == "init_image" && len(images) > 0 {
+			case in.Bind.First() == "init_image" && len(images) > 0:
 				p.InitImage = images[0]
-			} else {
+			default:
 				p.RefImages = images
 			}
 		case manifest.TypeInt, manifest.TypeFloat, manifest.TypeEnum, manifest.TypeBool, manifest.TypeText:

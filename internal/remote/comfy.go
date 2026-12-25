@@ -92,11 +92,12 @@ func (c *Client) comfyModel(ctx context.Context, path string) error {
 			in.Label = title + " · " + id
 			in.Required = false
 			in.Default = text
-			if neg[id] || strings.Contains(strings.ToLower(title), "negative") {
+			switch {
+			case neg[id] || strings.Contains(strings.ToLower(title), "negative"):
 				in.Bind = manifest.Bind{"negative_prompt"}
-			} else if hasPrompt {
+			case hasPrompt:
 				in.Bind = nil
-			} else {
+			default:
 				hasPrompt = true
 			}
 			m.Inputs = append(m.Inputs, in)

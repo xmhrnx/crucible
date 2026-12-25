@@ -24,7 +24,7 @@ func server(name string, ip net.IP, port int, scheme string) (Server, bool) {
 		return Server{}, false
 	}
 	for _, c := range name {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-') {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '-' {
 			return Server{}, false
 		}
 	}

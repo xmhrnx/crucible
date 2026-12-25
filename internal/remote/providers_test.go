@@ -225,7 +225,7 @@ func TestRejectUnsafeEndpoints(t *testing.T) {
 		}
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(401)
+		w.WriteHeader(http.StatusUnauthorized)
 		fmt.Fprint(w, `{"error":{"message":"invalid secret"}}`)
 	}))
 	defer server.Close()
