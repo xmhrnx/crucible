@@ -38,7 +38,13 @@ func importCheckpoint(source, arch, dir, models string) (string, error) {
 	m.Name = strings.TrimSuffix(filepath.Base(source), filepath.Ext(source))
 	path := library.NewPath(dir, arch+"-local")
 	m.ID = strings.TrimSuffix(filepath.Base(path), ".json")
-	m.EngineOptions.VAETiling = true
+	// Most checkpoints include the full VAE, which takes a phone longer than
+	// sampling does.
+	decoder, err := tinyDecoder(arch)
+	if err != nil {
+		return "", err
+	}
+	m.Components.PreviewDecoder = decoder
 	if err := os.MkdirAll(models, 0700); err != nil {
 		return "", err
 	}

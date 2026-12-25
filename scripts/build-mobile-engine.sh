@@ -39,11 +39,32 @@ for arch in "$@"; do
   else
     platform=("-DCMAKE_OSX_ARCHITECTURES=$apple" "-DCMAKE_SYSTEM_PROCESSOR=$apple")
   fi
+  # Phones that share arm64 differ widely in what their processors can do.
+  # The faster matrix code needs newer instructions, so the backend is built
+  # once per generation and picked at startup.
+  variants=()
+  if [[ $target == android && $arch == arm64 ]]; then
+    platform+=(-DGGML_LLAMAFILE=ON)
+    variants=(dotprod=armv8.2-a+dotprod+fp16 i8mm=armv8.2-a+dotprod+fp16+i8mm)
+  fi
   cmake -S "$src" -B "$dir" "${flags[@]}" "${platform[@]}"
   cmake --build "$dir" --config Release -j "${JOBS:-3}" --target stable-diffusion
   shopt -s nullglob
   libs=("$dir/libstable-diffusion.a" "$dir"/ggml/src/libggml*.a "$dir"/ggml/src/*/libggml*.a)
   shopt -u nullglob
+  if [[ ${#variants[@]} -gt 0 ]]; then
+    llvm=("$ndk"/toolchains/llvm/prebuilt/*/bin)
+    cpu=("baseline=$dir/ggml/src/libggml-cpu.a")
+    for v in "${variants[@]}"; do
+      cmake -S "$src" -B "$dir-${v%%=*}" "${flags[@]}" "${platform[@]}" "-DGGML_CPU_ARM_ARCH=${v#*=}"
+      cmake --build "$dir-${v%%=*}" --config Release -j "${JOBS:-3}" --target ggml-cpu
+      cpu+=("${v%%=*}=$dir-${v%%=*}/ggml/src/libggml-cpu.a")
+    done
+    scripts/android-cpu-variants.sh "${llvm[0]}" "${llvm[0]}/clang" "$dir/libcpu-variants.a" "${cpu[@]}"
+    for i in "${!libs[@]}"; do
+      if [[ ${libs[i]} == */libggml-cpu.a ]]; then libs[i]=$dir/libcpu-variants.a; fi
+    done
+  fi
   if [[ $target == android ]]; then
     ar=("$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-ar)
     { echo "CREATE $dir/libcrucible_sd.a"; printf 'ADDLIB %s\n' "${libs[@]}"; echo SAVE; echo END; } | "${ar[0]}" -M

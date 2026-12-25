@@ -9,7 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 if [[ ${1:-} == --catalog ]]; then
   jq -r '.[] | [.url, .size, .sha256] | @tsv' cmd/presetgen/video.json > "$tmp/files"
 else
-  jq -sr '[.[] | .components | (.model, .diffusion_model, .vae, .audio_vae, .text_encoders[]?) | .download | select(.url) |
+  jq -sr '[.[] | .components | (.model, .diffusion_model, .vae, .audio_vae, .preview_decoder, .text_encoders[]?) | .download | select(.url) |
   [.url, .size, .sha256]] | unique[] | @tsv' site/presets/mobile/*.json site/presets/video/*.json site/presets/video/*/*.json > "$tmp/files"
 fi
 test -s "$tmp/files"
@@ -22,7 +22,12 @@ while read -r url size sha; do
     https://huggingface.co/Comfy-Org/*/resolve/main/split_files/*.safetensors|\
     https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors|\
     https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/main/sdxl_vae.safetensors|\
-    https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/main/v1-5-pruned-emaonly.safetensors) ;;
+    https://huggingface.co/madebyollin/taesd/resolve/*/diffusion_pytorch_model.safetensors|\
+    https://huggingface.co/madebyollin/taesdxl/resolve/*/diffusion_pytorch_model.safetensors|\
+    https://huggingface.co/concedo/sdxs-512-tinySDdistilled-GGUF/resolve/*.gguf|\
+    https://huggingface.co/haven-ai-companion/dreamshaper8-lcm-gguf/resolve/*.gguf|\
+    https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF/resolve/*.gguf|\
+    https://huggingface.co/off-grid-ai/dreamshaper-xl-v2-turbo-GGUF/resolve/*.gguf) ;;
     *) echo "::error::Unexpected source for $name"; exit 1 ;;
   esac
   # The Hub supplies Git LFS size and SHA-256 on the redirect. Check the

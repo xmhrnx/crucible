@@ -27,6 +27,68 @@ import (
 	"crucible/internal/worker"
 )
 
+// starters is the number of manifests in examples/mobile.
+const starters = 5
+
+// TestStartersUpdate checks what an app update does to the starters an
+// earlier version wrote.
+func TestStartersUpdate(t *testing.T) {
+	old, err := os.ReadFile(filepath.Join("testdata", "sd1-old.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const checkpoint = "v1-5-pruned-emaonly.safetensors"
+	edited := append(slices.Clone(old), '\n')
+	for _, tc := range []struct {
+		name, weights string
+		have          []byte
+		model         string
+		decoder       bool
+	}{
+		{"nothing downloaded", "", old, "stable-diffusion-v1-5-pruned-emaonly-Q8_0.gguf", true},
+		{"weights downloaded", checkpoint, old, checkpoint, true},
+		{"download unfinished", checkpoint + ".part", old, checkpoint, true},
+		{"edited", "", edited, checkpoint, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			manifests, models := filepath.Join(dir, "manifests"), filepath.Join(dir, "models")
+			path := filepath.Join(manifests, "sd1.json")
+			if err := manifest.WriteAtomic(path, tc.have); err != nil {
+				t.Fatal(err)
+			}
+			if tc.weights != "" {
+				if err := manifest.WriteAtomic(filepath.Join(models, "checkpoints", tc.weights), nil); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// Later launches must leave the result alone.
+			for range 2 {
+				if err := seed(manifests, models); err != nil {
+					t.Fatal(err)
+				}
+			}
+			doc, err := manifest.Load(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if issues := manifest.Validate(doc, false); issues.HasErrors() {
+				t.Fatal(issues)
+			}
+			m := doc.Manifest
+			if got := m.Components.Model.Download.FileName(); got != tc.model {
+				t.Errorf("model is %s, want %s", got, tc.model)
+			}
+			if got := m.Components.PreviewDecoder != nil; got != tc.decoder {
+				t.Errorf("tiny decoder present: %v, want %v", got, tc.decoder)
+			}
+			if tc.model == checkpoint && m.EngineOptions.WeightType != "q4_0" {
+				t.Errorf("full checkpoint would load as %q", m.EngineOptions.WeightType)
+			}
+		})
+	}
+}
+
 func TestMobileScreens(t *testing.T) {
 	giode.UseGofont()
 	theme.Apply("dark")
@@ -38,7 +100,7 @@ func TestMobileScreens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := seed(cfg.ManifestFolders[0]); err != nil {
+	if err := seed(cfg.ManifestFolders[0], cfg.ModelsFolder); err != nil {
 		t.Fatal(err)
 	}
 	app := giode.New(giode.Config{EdgeToEdge: true})
@@ -49,7 +111,7 @@ func TestMobileScreens(t *testing.T) {
 	r := newRoot(app, jobs.NewRunner(worker.NewClient("", nil, app.Post), cfg, hist, dir), cfg)
 	s := r.s
 	s.Entries = library.Scan(cfg.ManifestFolders)
-	if len(s.Entries) != 2 {
+	if len(s.Entries) != starters {
 		t.Fatalf("found %d starters", len(s.Entries))
 	}
 	for _, e := range s.Entries {
@@ -66,8 +128,18 @@ func TestMobileScreens(t *testing.T) {
 			}
 		}
 	}
-	if f := s.ActiveForm(); f == nil || f.Manifest.Architecture != "sd1" {
-		t.Fatal("first launch must use the smaller checkpoint")
+	smallest, size := "", int64(0)
+	for _, e := range s.Entries {
+		var total int64
+		for _, d := range store.MissingDownloads(e) {
+			total += d.Size
+		}
+		if smallest == "" || total < size {
+			smallest, size = e.Doc.Path, total
+		}
+	}
+	if s.ActiveForm() == nil || s.Active != smallest {
+		t.Fatalf("first launch uses %s, want the smallest download %s", s.Active, smallest)
 	}
 	r.previous = store.ScreenDownloads
 	s.Go(store.ScreenSettings)
@@ -115,7 +187,7 @@ func TestMobileScreens(t *testing.T) {
 	if err := s.UseRemote(c); err != nil {
 		t.Fatal(err)
 	}
-	if !s.ActiveForm().IsRemote() || len(s.Models()) != 3 || s.Settings.LastManifest != local {
+	if !s.ActiveForm().IsRemote() || len(s.Models()) != starters+1 || s.Settings.LastManifest != local {
 		t.Fatal("remote models replaced local state")
 	}
 	for _, size := range []image.Point{{320, 568}, {768, 1024}} {
@@ -152,7 +224,7 @@ func TestMobileScreens(t *testing.T) {
 	}
 	s.Disconnect(office)
 	s.Disconnect(c)
-	if s.Active != local || s.ActiveForm().IsRemote() || len(s.Models()) != 2 {
+	if s.Active != local || s.ActiveForm().IsRemote() || len(s.Models()) != starters {
 		t.Fatal("disconnect did not restore local selection")
 	}
 
@@ -175,6 +247,9 @@ func TestMobileCheckpoint(t *testing.T) {
 	if issues := manifest.Validate(doc, false); issues.HasErrors() {
 		t.Fatal(issues)
 	}
+	if d := doc.Manifest.Components.PreviewDecoder; d == nil || d.Download == nil {
+		t.Fatal("imported checkpoints need the tiny decoder")
+	}
 	files, err := doc.Manifest.Components.Model.Path.Expand(dir)
 	if err != nil || len(files) != 1 || !store.FileExists(files[0]) {
 		t.Fatalf("%v %v", files, err)
@@ -188,7 +263,7 @@ func TestContainerMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := seed(cfg.ManifestFolders[0]); err != nil {
+	if err := seed(cfg.ManifestFolders[0], cfg.ModelsFolder); err != nil {
 		t.Fatal(err)
 	}
 	cfg.LastManifest = filepath.Join(cfg.ManifestFolders[0], "sdxl.json")

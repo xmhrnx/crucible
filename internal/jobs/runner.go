@@ -588,6 +588,27 @@ func (r *Runner) UnloadIdle(after time.Duration) bool {
 	return r.ShutDown()
 }
 
+// UnloadWhenIdle frees the model after the idle time SetIdleUnload set. It
+// reads the runner's idle clock off the UI goroutine and posts only when
+// it's time, so an idle app isn't woken up to check. It never returns.
+func (r *Runner) UnloadWhenIdle(post func(func())) {
+	for range time.Tick(20 * time.Second) {
+		after := r.IdleUnloadAfter()
+		if after <= 0 || r.IdleFor() < after {
+			continue
+		}
+		post(func() {
+			name := ""
+			if r.Loaded != nil {
+				name = r.Loaded.Name
+			}
+			if r.UnloadIdle(after) && name != "" {
+				r.Client.Logs.Add(worker.LogLine{Level: "info", Msg: fmt.Sprintf("freed %s after %s idle", name, after)})
+			}
+		})
+	}
+}
+
 // Busy reports whether a job is running.
 func (r *Runner) Busy() bool { return r.Current != nil }
 

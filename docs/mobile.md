@@ -1,6 +1,6 @@
 # Crucible on Android, iPhone and iPad
 
-Run image generation models on your mobile device. Download Stable Diffusion 1.5 or SDXL, or import your own checkpoint. Once the model is on your device, you can generate images from text and edit photos offline.
+Run image generation models on your mobile device. Download one of five [models](#models), or import your own checkpoint. Once the model is on your device, you can generate images from text and edit photos offline.
 
 | Device | Build target | Inference |
 | --- | --- | --- |
@@ -8,6 +8,24 @@ Run image generation models on your mobile device. Download Stable Diffusion 1.5
 | iPhone and iPad | iOS or iPadOS 15 or newer, arm64 | Metal and Accelerate |
 
 These are build targets. Available memory, storage and heat limits determine which models will run. Even on high-memory devices the OS may terminate an app under memory pressure. Android requires a 64-bit OS. On-device video generation, the MLX and Torch workers, the manifest editor and the web server remain desktop features.
+
+## Models
+
+| Model | Download | Steps | Use it for |
+| --- | --- | --- | --- |
+| SDXS 512 | 0.7 GB | 1 | The fastest images, on any device. Text to image only. |
+| DreamShaper 8 LCM | 1.8 GB | 4 | Better quality, photo editing and inpainting |
+| Stable Diffusion 1.5 | 1.8 GB | 12 | LoRAs and negative prompts |
+| DreamShaper XL Turbo | 2.8 GB | 5 | Sharper 768 × 768 images, on high-memory devices |
+| SDXL Base 1.0 | 6.9 GB | 16 | SDXL LoRAs, on high-memory devices |
+
+Time per image grows with steps and image size. A CFG scale above 1 doubles the work of each step. SDXS and DreamShaper 8 LCM default to 1.
+
+All of them turn the result into pixels with a tiny decoder (TAESD) of about 10 MB, because the full one takes a phone's processor longer than sampling. Fine texture can be slightly softer. For full decoding, import a manifest without `preview_decoder` and with `vae_tiling` on.
+
+The model stays in memory for two minutes after an image, so the next one starts sooner. Crucible frees it when you switch to another app.
+
+On 64-bit ARM, the Android app picks its matrix code at startup from three builds: baseline, dot product (most phones since about 2019) and int8 matrix multiply (most high-end phones since about 2022).
 
 ## Use another computer or a cloud service
 
@@ -34,11 +52,11 @@ then **Connect** to use it in Create or Workflows.
 
 Check [Mobile builds](https://github.com/xmhrnx/crucible/actions/workflows/mobile.yml) for Android test APKs. Download the Android artifact from a successful run, extract it and open the APK on the device. A debug build has a different signing key from a release build. Export any images you want to keep before uninstalling. Installing on an iPhone or iPad requires a build signed for the device. On an Apple silicon Mac with Xcode, extract the **ios-simulator** artifact and drag Crucible.app onto a running iPhone or iPad simulator.
 
-1. Open **Models** and select **Stable Diffusion 1.5**. Download its weights in **Create**. Allow about 4.3 GB of storage plus room for outputs. **Models → Downloads** shows progress. SDXL needs about 7.3 GB of downloads and more working memory.
+1. Open **Models** and select **SDXS 512**. Download its weights in **Create**. Allow about 0.7 GB of storage plus room for outputs. **Models → Downloads** shows progress. See [Models](#models) for the others.
 2. Enter a prompt and start at 512 × 512 with a single image. Tap **Generate**. Keep the app open while downloading or generating. Lower the thread count in Settings if the device gets hot.
 3. Open **History**, select an image and share or save it outside the app. Completed outputs stay in app storage until removed. Picked input images are temporary copies for the current session.
 
-Once the weights are present, generation works offline. **Models** also accepts a single-file SD 1.x or SDXL checkpoint through the system picker. Allow space for a private copy. For **Import JSON**, use a trusted stable-diffusion.cpp image manifest with downloadable components. Paths on a desktop computer are unavailable on a phone.
+Once the weights are present, generation works offline. **Models** also accepts a single-file SD 1.x or SDXL checkpoint through the system picker. Allow space for a private copy. The first use downloads the 10 MB decoder. For **Import JSON**, use a trusted stable-diffusion.cpp image manifest with downloadable components. Paths on a desktop computer are unavailable on a phone.
 
 ## Build locally
 
@@ -48,7 +66,7 @@ Install Go as specified in [go.mod](../go.mod), Git and CMake (3.31 recommended)
 go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.27-alpha.1
 ```
 
-The build script initializes stable-diffusion.cpp and ggml from the pinned submodules. When updating an existing checkout, sync both submodules to the pinned revisions before building. Set `JOBS` to adjust C++ build parallelism. Mobile builds link the engine directly into the application. There is no separate desktop worker process to isolate native crashes.
+The build script initializes stable-diffusion.cpp and ggml from the pinned submodules. When updating an existing checkout, sync both submodules to the pinned revisions before building. Set `JOBS` to adjust C++ build parallelism. The ARM Android build compiles the CPU backend three times and joins the copies with `scripts/android-cpu-variants.sh`. Mobile builds link the engine directly into the application. There is no separate desktop worker process to isolate native crashes.
 
 ### Android
 

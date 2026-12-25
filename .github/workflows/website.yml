@@ -44,10 +44,10 @@ jobs:
         run: |
           grep -Fq 'id="mobile"' index.html
           file mobile.png | grep -F "PNG image data"
-          for arch in sd1 sdxl; do
-            grep -Fq "href=\"presets/mobile/$arch.json\"" index.html
-            jq -e --arg arch "$arch" '.architecture == $arch and .backend == "sdcpp" and
-              (.components.model.download.url | startswith("https://"))' "presets/mobile/$arch.json"
+          for file in presets/mobile/*.json; do
+            grep -Fq "href=\"$file\"" index.html
+            jq -e '.backend == "sdcpp" and
+              (.components.model.download.url | startswith("https://"))' "$file"
           done
       - name: Verify video manifests
         working-directory: site

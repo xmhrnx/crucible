@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sd1-mobile",
   "name": "Stable Diffusion 1.5",
-  "description": "Start here for 512 × 512 images. About 4.3 GB to download.",
+  "description": "The original model, for LoRAs and negative prompts. About 1.8 GB to download.",
   "architecture": "sd1",
   "backend": "sdcpp",
   "tasks": [
@@ -13,16 +13,23 @@
   "components": {
     "model": {
       "download": {
-        "url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/main/v1-5-pruned-emaonly.safetensors",
-        "sha256": "6ce0161689b3853acaa03779ec93eafe75a02f4ced659bee03f50797806fa2fa",
-        "size": 4265146304
+        "url": "https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF/resolve/031b5f5df991f511b3f5fa8fed6d99048ababb69/stable-diffusion-v1-5-pruned-emaonly-Q8_0.gguf",
+        "sha256": "d0555243938c62faeefb4ac93f6c7a053ad373a4290c5256bce229aeb193bf94",
+        "size": 1763578176
       }
+    },
+    "preview_decoder": {
+      "download": {
+        "url": "https://huggingface.co/madebyollin/taesd/resolve/614f76814bbe30edbe2e627ace1c2234c81a2c0e/diffusion_pytorch_model.safetensors",
+        "sha256": "db169d69145ec4ff064e49d99c95fa05d3eb04ee453de35824a6d0f325513549",
+        "size": 9793292,
+        "file": "taesd.safetensors"
+      },
+      "notes": "Tiny decoder; the full VAE takes longer than sampling on a phone's CPU"
     }
   },
   "engine_options": {
     "flash_attention": true,
-    "vae_tiling": true,
-    "weight_type": "q4_0",
     "threads": "auto"
   },
   "inputs": [

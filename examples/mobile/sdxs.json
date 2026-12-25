@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "sdxs-mobile",
+  "name": "SDXS 512",
+  "description": "Fastest. One step per image, about 0.7 GB to download. Start here on any device.",
+  "architecture": "sd1",
+  "backend": "sdcpp",
+  "tasks": [
+    "generate"
+  ],
+  "components": {
+    "model": {
+      "download": {
+        "url": "https://huggingface.co/concedo/sdxs-512-tinySDdistilled-GGUF/resolve/3144d898d61492f8382ffcabec055733fc5b2a0e/sdxs-512-tinySDdistilled_Q8_0.gguf",
+        "sha256": "409ab23582ee074c6b9d5395784fc0741b0599fb9d138686c69087c71678eb6a",
+        "size": 682847200
+      }
+    }
+  },
+  "engine_options": {
+    "flash_attention": true,
+    "threads": "auto"
+  },
+  "inputs": [
+    {
+      "id": "prompt",
+      "type": "text",
+      "bind": "prompt",
+      "label": "Prompt",
+      "multiline": true,
+      "placeholder": "Describe the image",
+      "required": true
+    },
+    {
+      "id": "size",
+      "type": "size",
+      "bind": [
+        "width",
+        "height"
+      ],
+      "label": "Size",
+      "options": [
+        "512x512",
+        "512x768",
+        "768x512"
+      ],
+      "default": "512x512",
+      "multiple_of": 8
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "bind": "seed",
+      "label": "Seed",
+      "default": -1,
+      "seed_modes": [
+        "random",
+        "fixed",
+        "increment"
+      ]
+    },
+    {
+      "id": "sampler",
+      "type": "enum",
+      "bind": "sample_method",
+      "label": "Sampler",
+      "options": [
+        "euler",
+        "euler_a",
+        "er_sde",
+        "dpm++2m",
+        "dpm++2m_sde",
+        "dpm++2s_a",
+        "heun",
+        "lcm"
+      ],
+      "default": "euler_a",
+      "advanced": true
+    },
+    {
+      "id": "scheduler",
+      "type": "enum",
+      "bind": "scheduler",
+      "label": "Scheduler",
+      "advanced": true,
+      "options": [
+        "default",
+        "karras",
+        "exponential",
+        "sgm_uniform",
+        "beta",
+        "kl_optimal",
+        "simple"
+      ],
+      "default": "default"
+    },
+    {
+      "id": "batch_count",
+      "type": "int",
+      "bind": "batch_count",
+      "label": "Batch count",
+      "advanced": true,
+      "min": 1,
+      "max": 4,
+      "default": 1
+    }
+  ],
+  "output": {
+    "filename_template": "{date}/{manifest}_{input_name}_{seed}_{index}.png"
+  },
+  "fixed": {
+    "sample_steps": 1,
+    "cfg_scale": 1
+  }
+}

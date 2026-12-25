@@ -7,6 +7,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync/atomic"
+	"time"
 
 	gioapp "gioui.org/app"
 	"github.com/xmhrnx/giode/v2"
@@ -23,6 +25,10 @@ import (
 	"crucible/internal/worker"
 )
 
+// idleUnload is how long the model stays loaded after the last image. The
+// system closes apps that hold gigabytes of memory for long.
+const idleUnload = 2 * time.Minute
+
 // Launch starts local inference on demand. Mobile systems may suspend the
 // app at any point, so settings and completed jobs are persisted as they change.
 func Launch() error {
@@ -32,7 +38,7 @@ func Launch() error {
 	}
 	dir := filepath.Join(base, appinfo.Name)
 	cfg, settingsErr := settings.LoadMobile(dir)
-	if err := seed(cfg.ManifestFolders[0]); err != nil {
+	if err := seed(cfg.ManifestFolders[0], cfg.ModelsFolder); err != nil {
 		return err
 	}
 	if err := theme.RegisterFonts(); err != nil {
@@ -54,9 +60,12 @@ func Launch() error {
 		return err
 	}
 	var runner *jobs.Runner
+	var background atomic.Bool
 	app := giode.New(giode.Config{
 		Title: appinfo.Name, EdgeToEdge: true, Background: theme.Bg, Font: theme.FontUI,
+		OnForeground: func() { background.Store(false) },
 		OnBackground: func() {
+			background.Store(true)
 			if runner != nil && !runner.Working() {
 				runner.ShutDown()
 			}
@@ -79,12 +88,19 @@ func Launch() error {
 	runner.OnError = s.Error
 	runner.OnFinish = func(j *jobs.Job) {
 		s.JobFinished(j)
-		app.Post(func() {
-			if !runner.Working() {
-				runner.ShutDown()
-			}
-		})
+		// Reading and converting the weights again for the next image takes
+		// a while, so keep them as long as the app is in use. A failure may
+		// have been for lack of memory.
+		if j.Status == jobs.Failed || background.Load() {
+			app.Post(func() {
+				if !runner.Working() {
+					runner.ShutDown()
+				}
+			})
+		}
 	}
+	runner.SetIdleUnload(idleUnload)
+	go runner.UnloadWhenIdle(app.Post)
 	runner.OnOutput = func(j *jobs.Job, e jobs.HistoryEntry) {
 		s.LastOutput = e.Path
 		if s.Screen == store.ScreenRun {

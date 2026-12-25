@@ -181,7 +181,7 @@ func LoadMobile(dir string) (*Settings, error) {
 	s.ModelsFolder = filepath.Join(dir, "models")
 	s.ManifestFolders = []string{filepath.Join(dir, "manifests")}
 	if s.LastManifest == "" {
-		s.LastManifest = "sd1.json"
+		s.LastManifest = "sdxs.json"
 	}
 	s.LastManifest = filepath.Join(s.ManifestFolders[0], filepath.Base(s.LastManifest))
 	s.SaveNextToInput, s.MCP, s.Web.Enabled = false, false, false
